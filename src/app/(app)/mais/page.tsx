@@ -1,0 +1,70 @@
+'use client';
+
+import Link from 'next/link';
+import { Bell, CalendarDays, ChevronRight, LogOut, RotateCcw, Settings, UserCog, Users, type LucideIcon } from 'lucide-react';
+import { toast } from 'sonner';
+import { PageHeader } from '@/components/common/PageHeader';
+import { UserAvatar } from '@/components/common/UserAvatar';
+import { Button } from '@/components/ui/button';
+import { MANAGER_NAV } from '@/components/shell/nav';
+import { userById } from '@/lib/mock/selectors';
+import { useMockStore } from '@/lib/mock/store';
+
+const LINKS: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: '/agenda', label: 'Minha agenda pessoal', icon: CalendarDays },
+  { href: '/notificacoes', label: 'Notificações', icon: Bell },
+  { href: '/notificacoes/preferencias', label: 'Preferências de notificação', icon: Settings },
+  { href: '/gerente/membros', label: 'Membros do grupo', icon: UserCog },
+  { href: '/grupo', label: 'Grupo', icon: Users },
+];
+
+function Row({ href, label, icon: Icon }: { href: string; label: string; icon: LucideIcon }) {
+  return (
+    <li>
+      <Link href={href} className="flex items-center gap-3 px-3 py-3 text-sm font-medium hover:bg-muted/60">
+        <Icon className="size-5 text-muted-foreground" aria-hidden />
+        <span className="flex-1">{label}</span>
+        <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+      </Link>
+    </li>
+  );
+}
+
+export default function MaisPage() {
+  const { state, currentUserId, viewAs, resetMock } = useMockStore();
+  const me = userById(state, currentUserId);
+  return (
+    <div>
+      <PageHeader title="Mais" />
+      <div className="mb-4 flex items-center gap-3 rounded-xl border bg-card p-3">
+        <UserAvatar user={me} size="lg" />
+        <div className="min-w-0">
+          <p className="truncate font-medium">{me?.name}</p>
+          <p className="truncate text-sm text-muted-foreground">{me?.email}</p>
+        </div>
+      </div>
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+        {LINKS.map((l) => (
+          <Row key={l.href} {...l} />
+        ))}
+        {viewAs === 'manager'
+          ? MANAGER_NAV.filter((m) => m.href !== '/gerente/membros').map((m) => <Row key={m.href} href={m.href} label={m.label} icon={m.icon} />)
+          : null}
+      </ul>
+      <div className="mt-4 flex flex-col gap-2">
+        <Button
+          variant="outline"
+          onClick={() => {
+            resetMock();
+            toast.success('Dados do mock restaurados');
+          }}
+        >
+          <RotateCcw /> Resetar dados do mock
+        </Button>
+        <Link href="/login" className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium text-destructive hover:bg-destructive/10">
+          <LogOut className="size-4" /> Sair
+        </Link>
+      </div>
+    </div>
+  );
+}

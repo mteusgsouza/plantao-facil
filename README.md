@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Escala (mock navegável)
 
-## Getting Started
+PWA de escalas de plantão, só front-end com dados falsos (pt-BR). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+npm run dev     # http://localhost:3000  (abre em /calendario)
+npm run build
+npm test        # vitest
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+"Hoje" do mock = **2026-12-01 09:00** (`MOCK_NOW`). Usuário atual = `u1` Mateus Lima (membro em UTI Adulto `g1` e Pronto-Socorro `g2`); `u2` Carla Souza é gerente da UTI, `u9` Helena é gerente do PS. O toggle "Ver como: Membro/Gerente" no header só muda a navegação/visão (`viewAs`), não o usuário.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Estrutura
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `src/lib/types.ts` contrato de tipos (+ `MockState`, `StaffingLevel`).
+- `src/lib/schedule/generate.ts` `generateShifts(pattern, group, from, to)`, `periodFor`, `shiftId`, `eachDay`. Ciclo a partir de `anchorStart` (nada antes da âncora); período pela hora de início vs `dayStart/nightStart`.
+- `src/lib/schedule/availability.ts` `isAvailable(userId, startsAt, endsAt, state, minRestHours, opts?)` -> `{ok, reason?: 'overlap'|'absence'|'rest'|'personal'}`. Considera plantões `scheduled/swapped` do usuário em qualquer grupo. `opts.ignoreShiftIds` ignora plantões (ex.: o que seria cedido na troca).
+- `src/lib/format.ts` formatadores pt-BR: `formatDayShort` ("seg, 02/12"), `formatHour` ("07h"), `formatRange` ("07h–19h"), `formatMonth` ("dezembro 2026"), `formatDayLong`, `formatShiftWhen`, `formatRelative`, `firstName`, `initials`...
+- `src/lib/ui/colors.ts` `TONES[tone]` (`soft`, `solid`, `text`, `bg`, `border`, `dot`), `PERIOD_TONE`, `LEVEL_TONE`, `STATUS_TONE`, rótulos. Tons: `day night swapped absent medical extra personal ok warn critical`. Em `globals.css` cada tom tem vars `--tone-X`, `-soft`, `-fg`, `-border` (claro/escuro via `prefers-color-scheme`), cores Tailwind (`bg-day-soft text-day-fg border-day-border bg-day`) e utilitários `.tone-day`, `.tone-day-solid`...
+- `src/lib/mock/seed.ts` `createSeedState()`, `MOCK_NOW`, `CURRENT_USER_ID`, `SEED_FROM/SEED_TO` (nov/2026–fev/2027). Seed: trocas `sw1`(aceita, passada) `sw2`(aceita, u1↔u6, 09–10/12) `sw3`(pendente recebida pelo u1, de u5) `sw4`(pendente enviada pelo u1 a u6) `sw5`(recusada); falta `ab1` (u5, 04/12 diurno) e atestado `ab2` (u6, 02/12, com `attachmentName`); extra `x1` (UTI, 04/12 diurno, 2 vagas, u3 já aceitou); 4 eventos pessoais do u1 (1 `google`); 10 notificações (algumas com `sendAt` futuro: filtre por `sendAt <= now`). Dezembro na UTI tem dias ok, warn e critical.
+- `src/lib/mock/actions.ts` transições puras `(state, ...) => state` (testáveis sem React).
+- `src/lib/mock/store.tsx` `MockStoreProvider` (já no `app/layout.tsx`) + `useMockStore()`; persiste em `localStorage` (`escala-mock-v1`), SSR renderiza o seed e troca para o salvo ao hidratar (`hydrated`).
+- `src/lib/mock/selectors.ts` seletores puros (recebem `state`).
+- `src/components/` `calendar/MonthGrid`, `calendar/AgendaList`, `shift/ShiftChip`, `shift/ShiftCard`, `common/{UserAvatar,StatusBadge,PageHeader,EmptyState,StatTile,Placeholder}`, `shell/{AppShell,nav}`, `ui/*` (shadcn).
 
-## Learn More
+## Store: `useMockStore()`
 
-To learn more about Next.js, take a look at the following resources:
+Estado: `state` (`users groups members patterns shifts swaps absences personalEvents extras notifications prefs`), `now`, `hydrated`, `currentUserId`, `viewAs`/`setViewAs`, `activeGroupId`/`setActiveGroupId`. Ações:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`createPattern({groupId, anchorStart, dutyHours, cycleHours, label}) -> id` (gera plantões; desativa padrão anterior do mesmo grupo e remove seus plantões futuros) ·
+`requestSwap({requesterShiftId, targetId, offeredShiftIds, message?}) -> id` ·
+`acceptSwap(swapId, acceptedShiftId?)` (inverte `assignedUserId` dos dois plantões, `status: 'swapped'`, mantém `originalUserId`; sem `acceptedShiftId` usa a 1ª oferecida) · `rejectSwap` · `cancelSwap` ·
+`markAbsence({shiftId, type, note?, attachmentName?}) -> id` (status do plantão vira `absent`/`medical_leave`; notifica gerentes) ·
+`addPersonalEvent({title, startsAt, endsAt, allDay?, source?}) -> id` · `removePersonalEvent(id)` ·
+`createExtra({groupId, startsAt, endsAt, period, slots, note?, inviteUserIds?}) -> id` (sem `inviteUserIds` convida todos os livres) ·
+`respondExtra(extraId, userId, 'accepted'|'declined'|'pending')` (aceitar cria Shift `kind:'extra'` com id `extra_<extraId>_<userId>` se houver vaga) ·
+`markNotificationRead(id)` · `markAllNotificationsRead()` · `updatePrefs(patch)` · `updateGroup(groupId, patch)` · `setMemberRole(groupId, userId, role)` · `resetMock()` (também exportada avulsa).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Seletores (`@/lib/mock/selectors`)
 
-## Deploy on Vercel
+`shiftsForUser(state, userId, from, to, groupId?)` · `shiftsForGroupDay(state, groupId, date)` (turnos que *começam* no dia) · `staffingForDay(state, groupId, date) -> {day:{count,min,level}, night:{...}}` (ok: >= min; warn: min-1; critical: <= min-2; só `scheduled/swapped`) · `freeMembersFor(state, groupId, startsAt, endsAt) -> {user, role, available}[]` (sem motivo) · `monthlyStats(state, userId, groupId|undefined, month, now?) -> {scheduled, done, hours, doneHours, swapsGiven, swapsReceived, extras, absences, medicalCertificates}` · `swapCandidates(state, requesterShiftId, targetUserId, now?)` · `userById` `groupById` `shiftById` `swapById` `groupsForUser` `membersOfGroup` `roleIn` `personalEventsForUser` `pendingSwapsForUser` `unreadNotifications` `staffingLevel`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Componentes
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `MonthGrid {month?, defaultMonth?, onMonthChange?, selected?, onSelectDay?, renderDay?(date), today?, cellClassName?}`
+- `AgendaList<T> {items, getDate, getKey, renderItem, empty?}`
+- `ShiftChip {shift | period/status/kind, label?: 'letter'|'time'|'icon'}` · `ShiftCard {shift, showGroup?, showCoworkers?, href?, footer?}` (não coloque botões em `footer` junto com `href`)
+- `UserAvatar {user, size?}` · `StatusBadge {tone}` / `ShiftStatusBadge` / `SwapStatusBadge` / `LevelBadge` · `PageHeader {title, subtitle?, action?, back?: string|boolean}` · `EmptyState {icon?, title, description?, action?}` · `StatTile {label, value, hint?, tone?, icon?}`
+
+## Rotas
+
+Fora do shell: `/login`, `/onboarding`, `/escala/nova`. Dentro de `(app)` (shell com bottom nav no mobile / sidebar em md+): `/calendario`, `/grupo`, `/plantao/[id]`, `/trocas`, `/trocas/nova`, `/agenda`, `/meu-mes`, `/notificacoes`, `/notificacoes/preferencias`, `/gerente`, `/gerente/extra`, `/gerente/relatorio`, `/gerente/membros`, `/mais` (pronta). `/` redireciona para `/calendario`. Todas as demais são `Placeholder` ("Em construção"): troque o conteúdo mantendo o caminho.
+
+Dicas Next 16 (`cacheComponents`): hooks de URL (`usePathname`, `useSearchParams`) em componentes cliente precisam estar dentro de `<Suspense>`; em `plantao/[id]` use `useParams()` num componente cliente (ou `await params` dentro de Suspense).
+
+## PWA
+
+`src/app/manifest.ts` + ícones em `public/`. TODO: service worker/offline (serwist) numa etapa futura.

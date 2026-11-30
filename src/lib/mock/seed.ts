@@ -1,0 +1,190 @@
+import { generateShifts } from '../schedule/generate';
+import type {
+  Absence, AppNotification, ExtraRequest, Group, GroupMember, MockState, NotificationPrefs,
+  PersonalEvent, SchedulePattern, Shift, SwapRequest, User,
+} from '../types';
+
+/** "Hoje" do mock: 2026-12-01 09:00 (horário local). Os seletores usam isto como `now` padrão. */
+export const MOCK_NOW = new Date(2026, 11, 1, 9, 0);
+export const CURRENT_USER_ID = 'u1';
+/** Janela de geração das escalas do seed (e de createPattern): [SEED_FROM, SEED_TO). */
+export const SEED_FROM = new Date(2026, 10, 1);
+export const SEED_TO = new Date(2027, 2, 1);
+
+/** Data local -> ISO. `m` é 1-12. */
+const iso = (y: number, m: number, d: number, h = 0, min = 0) => new Date(y, m - 1, d, h, min).toISOString();
+
+const quiet = { quietStart: '22:00', quietEnd: '07:00' };
+const user = (id: string, name: string): User => ({
+  id, name, email: `${name.split(' ')[0]!.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}@hospital.exemplo`, ...quiet,
+});
+
+export const users: User[] = [
+  user('u1', 'Mateus Lima'),
+  user('u2', 'Carla Souza'),
+  user('u3', 'Rafael Alves'),
+  user('u4', 'Beatriz Nunes'),
+  user('u5', 'Diego Martins'),
+  user('u6', 'Fernanda Costa'),
+  user('u7', 'Paulo Ribeiro'),
+  user('u8', 'Juliana Prado'),
+  user('u9', 'Helena Duarte'),
+  user('u10', 'Lucas Barros'),
+  user('u11', 'Camila Freitas'),
+  user('u12', 'Thiago Moreira'),
+];
+
+export const groups: Group[] = [
+  { id: 'g1', name: 'UTI Adulto', timezone: 'America/Sao_Paulo', dayStart: '07:00', nightStart: '19:00', minStaffDay: 3, minStaffNight: 2, minRestHours: 11 },
+  { id: 'g2', name: 'Pronto-Socorro', timezone: 'America/Sao_Paulo', dayStart: '07:00', nightStart: '19:00', minStaffDay: 2, minStaffNight: 1, minRestHours: 11 },
+];
+
+export const members: GroupMember[] = [
+  ...['u1', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8'].map((userId): GroupMember => ({ groupId: 'g1', userId, role: 'member' })),
+  { groupId: 'g1', userId: 'u2', role: 'manager' },
+  ...['u1', 'u10', 'u11', 'u12'].map((userId): GroupMember => ({ groupId: 'g2', userId, role: 'member' })),
+  { groupId: 'g2', userId: 'u9', role: 'manager' },
+];
+
+// Âncoras (dias ímpares de nov/dez = "ímpar"; pares = "par"). 12x36 => duty 12, cycle 48.
+const pat = (id: string, userId: string, groupId: string, anchor: string, label = '12x36', duty = 12, cycle = 48): SchedulePattern => ({
+  id, userId, groupId, anchorStart: anchor, dutyHours: duty, cycleHours: cycle, label, active: true,
+});
+
+export const patterns: SchedulePattern[] = [
+  // UTI diurno, dias ímpares: u1, u3, u4 (3 = mínimo)
+  pat('p1', 'u1', 'g1', iso(2026, 11, 1, 7)),
+  pat('p3', 'u3', 'g1', iso(2026, 11, 1, 7)),
+  pat('p4', 'u4', 'g1', iso(2026, 10, 30, 7)),
+  // UTI diurno, dias pares: u5, u6 (2 < 3 => atenção)
+  pat('p5', 'u5', 'g1', iso(2026, 11, 2, 7)),
+  pat('p6', 'u6', 'g1', iso(2026, 10, 31, 7)),
+  // UTI noturno, ímpar: u7, u8 (2 = mínimo); par: u2 (1 < 2 => atenção)
+  pat('p7', 'u7', 'g1', iso(2026, 11, 1, 19)),
+  pat('p8', 'u8', 'g1', iso(2026, 10, 28, 19)),
+  pat('p2', 'u2', 'g1', iso(2026, 11, 2, 19)),
+  // Pronto-Socorro
+  pat('p9', 'u9', 'g2', iso(2026, 11, 1, 7)),
+  pat('p10', 'u10', 'g2', iso(2026, 11, 2, 7)),
+  pat('p11', 'u11', 'g2', iso(2026, 11, 1, 19)),
+  pat('p12', 'u12', 'g2', iso(2026, 11, 2, 19)),
+  // u1 no PS: um plantão diurno a cada 14 dias (dias pares, não colide com a UTI)
+  pat('p1b', 'u1', 'g2', iso(2026, 11, 4, 7), 'Quinzenal', 12, 336),
+];
+
+function buildShifts(): Shift[] {
+  const gById = new Map(groups.map((g) => [g.id, g]));
+  return patterns.flatMap((p) => generateShifts(p, gById.get(p.groupId)!, SEED_FROM, SEED_TO));
+}
+
+const allShifts = buildShifts();
+const find = (userId: string, groupId: string, m: number, d: number, period: 'day' | 'night'): Shift => {
+  const day = new Date(2026, m - 1, d);
+  const s = allShifts.find(
+    (x) => x.originalUserId === userId && x.groupId === groupId && x.period === period && new Date(x.startsAt).toDateString() === day.toDateString(),
+  );
+  if (!s) throw new Error(`seed: plantão não encontrado ${userId} ${m}/${d} ${period}`);
+  return s;
+};
+const mut = (s: Shift, patch: Partial<Shift>) => Object.assign(s, patch);
+
+// ---- Trocas ----
+const swaps: SwapRequest[] = [];
+
+// 1) Passada, aceita: u3 cede 19/11 (diurno) a u5, que cede 20/11 a u3.
+{
+  const a = find('u3', 'g1', 11, 19, 'day');
+  const b = find('u5', 'g1', 11, 20, 'day');
+  mut(a, { assignedUserId: 'u5', status: 'swapped', swapRequestId: 'sw1' });
+  mut(b, { assignedUserId: 'u3', status: 'swapped', swapRequestId: 'sw1' });
+  swaps.push({ id: 'sw1', requesterId: 'u3', targetId: 'u5', requesterShiftId: a.id, offeredShiftIds: [b.id], acceptedShiftId: b.id, status: 'accepted', message: 'Preciso do dia 19, cubro seu dia 20!', createdAt: iso(2026, 11, 12, 10), respondedAt: iso(2026, 11, 12, 15) });
+}
+// 2) Futura, aceita, envolve u1: u1 cede 09/12 a u6; u6 cede 10/12 a u1.
+{
+  const a = find('u1', 'g1', 12, 9, 'day');
+  const b = find('u6', 'g1', 12, 10, 'day');
+  mut(a, { assignedUserId: 'u6', status: 'swapped', swapRequestId: 'sw2' });
+  mut(b, { assignedUserId: 'u1', status: 'swapped', swapRequestId: 'sw2' });
+  swaps.push({ id: 'sw2', requesterId: 'u1', targetId: 'u6', requesterShiftId: a.id, offeredShiftIds: [b.id], acceptedShiftId: b.id, status: 'accepted', message: 'Consulta no dia 9, posso cobrir o dia 10?', createdAt: iso(2026, 11, 26, 18), respondedAt: iso(2026, 11, 27, 9) });
+}
+// 3) Pendente RECEBIDA por u1: u5 pede que u1 cubra 08/12 e oferece 13/12 ou 15/12.
+{
+  const a = find('u5', 'g1', 12, 8, 'day');
+  const o1 = find('u1', 'g1', 12, 13, 'day');
+  const o2 = find('u1', 'g1', 12, 15, 'day');
+  mut(a, { swapRequestId: 'sw3' });
+  swaps.push({ id: 'sw3', requesterId: 'u5', targetId: 'u1', requesterShiftId: a.id, offeredShiftIds: [o1.id, o2.id], status: 'pending', message: 'Consegue cobrir meu plantão de 08/12? Posso pagar com o dia 13 ou 15.', createdAt: iso(2026, 12, 1, 8, 10) });
+}
+// 4) Pendente ENVIADA por u1: u1 pede a u6 que cubra 17/12; oferece cobrir 22/12 ou 24/12 dela.
+{
+  const a = find('u1', 'g1', 12, 17, 'day');
+  const o1 = find('u6', 'g1', 12, 22, 'day');
+  const o2 = find('u6', 'g1', 12, 24, 'day');
+  mut(a, { swapRequestId: 'sw4' });
+  swaps.push({ id: 'sw4', requesterId: 'u1', targetId: 'u6', requesterShiftId: a.id, offeredShiftIds: [o1.id, o2.id], status: 'pending', message: 'Posso cobrir 22 ou 24 em troca do dia 17?', createdAt: iso(2026, 11, 30, 21) });
+}
+// 5) Recusada: u1 pediu a u5 que cobrisse 25/11, sem contrapartida.
+{
+  const a = find('u1', 'g1', 11, 25, 'day');
+  swaps.push({ id: 'sw5', requesterId: 'u1', targetId: 'u5', requesterShiftId: a.id, offeredShiftIds: [], status: 'rejected', message: 'Alguém pode cobrir 25/11? Surgiu um compromisso.', createdAt: iso(2026, 11, 22, 9), respondedAt: iso(2026, 11, 23, 11) });
+}
+
+// ---- Falta e atestado ----
+const absences: Absence[] = [];
+{
+  const f = find('u5', 'g1', 12, 4, 'day');
+  mut(f, { status: 'absent' });
+  absences.push({ id: 'ab1', shiftId: f.id, userId: 'u5', type: 'absence', note: 'Problema familiar, não consigo comparecer.', createdAt: iso(2026, 12, 1, 7, 30) });
+  const m = find('u6', 'g1', 12, 2, 'day');
+  mut(m, { status: 'medical_leave' });
+  absences.push({ id: 'ab2', shiftId: m.id, userId: 'u6', type: 'medical_certificate', note: 'Atestado de 1 dia (procedimento agendado).', attachmentName: 'atestado-fernanda-2026-12-02.pdf', createdAt: iso(2026, 12, 1, 8, 5) });
+}
+
+// ---- Extra: UTI diurno 04/12 (u5 faltou). u3 já aceitou -> cria Shift extra. ----
+const extras: ExtraRequest[] = [
+  {
+    id: 'x1', groupId: 'g1', createdBy: 'u2', startsAt: iso(2026, 12, 4, 7), endsAt: iso(2026, 12, 4, 19), period: 'day', slots: 2,
+    note: 'Cobertura de falta. Plantão extra remunerado.',
+    invites: [{ userId: 'u1', status: 'pending' }, { userId: 'u3', status: 'accepted' }, { userId: 'u4', status: 'declined' }],
+    createdAt: iso(2026, 12, 1, 8, 30),
+  },
+];
+allShifts.push({
+  id: 'extra_x1_u3', groupId: 'g1', originalUserId: 'u3', assignedUserId: 'u3',
+  startsAt: iso(2026, 12, 4, 7), endsAt: iso(2026, 12, 4, 19), period: 'day', kind: 'extra', status: 'scheduled',
+});
+
+// ---- Agenda pessoal do u1 ----
+const personalEvents: PersonalEvent[] = [
+  { id: 'pe1', userId: 'u1', title: 'Consulta no dentista', startsAt: iso(2026, 12, 6, 10), endsAt: iso(2026, 12, 6, 12), allDay: false, source: 'manual' },
+  { id: 'pe2', userId: 'u1', title: 'Curso de BLS', startsAt: iso(2026, 12, 12, 8), endsAt: iso(2026, 12, 12, 17), allDay: false, source: 'manual' },
+  { id: 'pe3', userId: 'u1', title: 'Reunião de condomínio', startsAt: iso(2026, 12, 14, 19), endsAt: iso(2026, 12, 14, 21), allDay: false, source: 'google' },
+  { id: 'pe4', userId: 'u1', title: 'Aniversário da mãe', startsAt: iso(2026, 12, 20, 0), endsAt: iso(2026, 12, 20, 23, 59), allDay: true, source: 'manual' },
+];
+
+// ---- Notificações ----
+const notifications: AppNotification[] = [
+  { id: 'n1', userId: 'u1', type: 'swap_request', title: 'Pedido de troca de Diego', body: 'Diego Martins pediu que você cubra o plantão de 08/12 (07h–19h).', sendAt: iso(2026, 12, 1, 8, 10), read: false, link: '/trocas' },
+  { id: 'n2', userId: 'u1', type: 'extra_invite', title: 'Convite para plantão extra', body: 'Carla Souza convocou você para um extra diurno na UTI Adulto em 04/12 (07h–19h).', sendAt: iso(2026, 12, 1, 8, 30), read: false, link: '/notificacoes' },
+  { id: 'n3', userId: 'u1', type: 'shift_reminder', title: 'Plantão hoje', body: 'UTI Adulto, diurno 07h–19h.', sendAt: iso(2026, 12, 1, 5), read: true, link: '/calendario' },
+  { id: 'n4', userId: 'u1', type: 'shift_reminder', title: 'Plantão amanhã no PS', body: 'Pronto-Socorro, diurno 07h–19h em 02/12.', sendAt: iso(2026, 12, 1, 20), read: false, link: '/calendario' },
+  { id: 'n5', userId: 'u1', type: 'swap_response', title: 'Troca aceita por Fernanda', body: 'Fernanda Costa aceitou: você cobre 10/12 e ela cobre 09/12.', sendAt: iso(2026, 11, 27, 9), read: true, link: '/trocas' },
+  { id: 'n6', userId: 'u1', type: 'swap_response', title: 'Troca recusada por Diego', body: 'Diego Martins recusou cobrir seu plantão de 25/11.', sendAt: iso(2026, 11, 23, 11), read: true, link: '/trocas' },
+  { id: 'n7', userId: 'u1', type: 'shift_reminder', title: 'Plantão amanhã', body: 'UTI Adulto, diurno 07h–19h em 25/11.', sendAt: iso(2026, 11, 24, 20), read: true, link: '/calendario' },
+  { id: 'n8', userId: 'u2', type: 'absence', title: 'Falta registrada', body: 'Diego Martins marcou falta no plantão diurno de 04/12.', sendAt: iso(2026, 12, 1, 7, 30), read: false, link: '/gerente' },
+  { id: 'n9', userId: 'u2', type: 'absence', title: 'Atestado enviado', body: 'Fernanda Costa enviou atestado para o plantão diurno de 02/12.', sendAt: iso(2026, 12, 1, 8, 5), read: false, link: '/gerente' },
+  { id: 'n10', userId: 'u2', type: 'extra_response', title: 'Rafael aceitou o extra', body: 'Rafael Alves aceitou o plantão extra de 04/12 (diurno).', sendAt: iso(2026, 12, 1, 8, 45), read: false, link: '/gerente/extra' },
+];
+
+export const defaultPrefs: NotificationPrefs = {
+  quietStart: '22:00', quietEnd: '07:00',
+  dayShiftReminder: 'eve_20h', nightShiftReminder: 'same_day_15h',
+  allowUrgent: true, postNightSilence: true, googleCalendarSync: false, googleFreeBusyImport: true,
+};
+
+/** Gera um estado inicial novo (clone profundo, seguro para mutar/serializar). */
+export function createSeedState(): MockState {
+  return structuredClone({
+    users, groups, members, patterns, shifts: allShifts, swaps, absences, personalEvents, extras, notifications, prefs: defaultPrefs,
+  });
+}

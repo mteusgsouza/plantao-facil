@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { generateShifts } from './generate';
+import type { Group, SchedulePattern } from '../types';
+
+const group: Group = {
+  id: 'g', name: 'G', timezone: 'America/Sao_Paulo', dayStart: '07:00', nightStart: '19:00',
+  minStaffDay: 3, minStaffNight: 2, minRestHours: 11,
+};
+const pattern = (anchor: Date, over: Partial<SchedulePattern> = {}): SchedulePattern => ({
+  id: 'p1', userId: 'u1', groupId: 'g', anchorStart: anchor.toISOString(),
+  dutyHours: 12, cycleHours: 48, label: '12x36', active: true, ...over,
+});
+
+describe('generateShifts', () => {
+  it('12x36 diurno: um plantão a cada 2 dias, 07h-19h', () => {
+    const p = pattern(new Date(2026, 11, 1, 7));
+    const s = generateShifts(p, group, new Date(2026, 11, 1), new Date(2026, 11, 8));
+    expect(s.map((x) => new Date(x.startsAt).getDate())).toEqual([1, 3, 5, 7]);
+    for (const x of s) {
+      expect(x.period).toBe('day');
+      expect(new Date(x.startsAt).getHours()).toBe(7);
+      expect(new Date(x.endsAt).getHours()).toBe(19);
+      expect(x.kind).toBe('regular');
+      expect(x.status).toBe('scheduled');
+      expect(x.originalUserId).toBe('u1');
+      expect(x.assignedUserId).toBe('u1');
+    }
+  });
+
+  it('12x36 noturno: período night e fim no dia seguinte 07h', () => {
+    const p = pattern(new Date(2026, 11, 1, 19));
+    const s = generateShifts(p, group, new Date(2026, 11, 1), new Date(2026, 11, 6));
+    expect(s).toHaveLength(3);
+    expect(s[0]!.period).toBe('night');
+    expect(new Date(s[0]!.endsAt).getDate()).toBe(2);
+    expect(new Date(s[0]!.endsAt).getHours()).toBe(7);
+  });
+
+  it('atravessa a virada de mês mantendo o ciclo de 48h', () => {
+    const p = pattern(new Date(2026, 10, 29, 7));
+    const s = generateShifts(p, group, new Date(2026, 10, 28), new Date(2026, 11, 5));
+    expect(s.map((x) => [new Date(x.startsAt).getMonth(), new Date(x.startsAt).getDate()])).toEqual([
+      [10, 29], [11, 1], [11, 3],
+    ]);
+  });
+
+  it('não gera nada antes da âncora', () => {
+    const p = pattern(new Date(2026, 11, 10, 7));
+    const s = generateShifts(p, group, new Date(2026, 11, 1), new Date(2026, 11, 12));
+    expect(s.map((x) => new Date(x.startsAt).getDate())).toEqual([10]);
+  });
+
+  it('inclui plantão noturno iniciado antes de `from` que ainda se sobrepõe à janela', () => {
+    const p = pattern(new Date(2026, 11, 1, 19));
+    const s = generateShifts(p, group, new Date(2026, 11, 2, 0), new Date(2026, 11, 2, 12));
+    expect(s).toHaveLength(1);
+    expect(new Date(s[0]!.startsAt).getDate()).toBe(1);
+  });
+
+  it('ids são determinísticos e únicos', () => {
+    const p = pattern(new Date(2026, 11, 1, 7));
+    const a = generateShifts(p, group, new Date(2026, 11, 1), new Date(2027, 0, 1));
+    const b = generateShifts(p, group, new Date(2026, 11, 1), new Date(2027, 0, 1));
+    expect(a.map((x) => x.id)).toEqual(b.map((x) => x.id));
+    expect(new Set(a.map((x) => x.id)).size).toBe(a.length);
+  });
+});
