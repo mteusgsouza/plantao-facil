@@ -9,11 +9,13 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/PageHeader';
 import { SwapStatusBadge } from '@/components/common/StatusBadge';
 import { UserAvatar } from '@/components/common/UserAvatar';
+import { doubleSpan } from '@/components/shift/DoubleInfo';
 import { ShiftChip } from '@/components/shift/ShiftChip';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { doubleHoursLabel, previewDouble } from '@/lib/schedule/doubles';
 import { isAvailable } from '@/lib/schedule/availability';
 import { firstName, formatDateTime } from '@/lib/format';
 import { groupById, shiftById, userById } from '@/lib/mock/selectors';
@@ -70,6 +72,10 @@ function ReceivedCard({ swap }: { swap: SwapRequest }) {
   const needsChoice = offeredShifts.length > 0;
   const chosen = offeredShifts.find((s) => s.id === choice);
   const issues = open ? conflicts(state, swap, chosen) : [];
+  // dobra para o usuário atual: assume o plantão dela e (se houver) cede o escolhido
+  const dbl = open
+    ? previewDouble(state.shifts.filter((s) => s.id !== chosen?.id), { groupId: rs.groupId, assignedUserId: swap.targetId, startsAt: rs.startsAt, endsAt: rs.endsAt, period: rs.period })
+    : undefined;
   const name = firstName(requester?.name ?? 'A pessoa');
 
   const confirm = () => {
@@ -145,6 +151,15 @@ function ReceivedCard({ swap }: { swap: SwapRequest }) {
                 <p className="font-medium">Possível conflito</p>
                 <ul className="list-disc pl-4">{issues.map((i) => <li key={i}>{i}</li>)}</ul>
               </div>
+            </div>
+          ) : null}
+          {dbl ? (
+            <div className="flex gap-2 rounded-lg border p-3 text-sm tone-warn">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <p>
+                <span className="font-medium">Esta troca gera uma dobra de {doubleHoursLabel(dbl.hours)}</span> para você (<span className="num">{doubleSpan(dbl)}</span>).
+                Planeje o descanso.
+              </p>
             </div>
           ) : null}
           <DialogFooter>

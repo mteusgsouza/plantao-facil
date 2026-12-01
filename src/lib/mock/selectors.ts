@@ -57,16 +57,21 @@ export function staffingForDay(state: MockState, groupId: string, date: Date): D
   return { day: slot('day', g?.minStaffDay ?? 0), night: slot('night', g?.minStaffNight ?? 0) };
 }
 
-export interface FreeMember { user: User; role: Role; available: boolean }
+export interface FreeMember {
+  user: User;
+  role: Role;
+  available: boolean;
+  /** Disponível, mas o horário encosta (fim == início) em um plantão já escalado: aceitar vira dobra. Não expõe o motivo. */
+  double?: boolean;
+}
 /** Membros do grupo e se estão livres em [startsAt, endsAt). Não expõe o motivo (privacidade da agenda pessoal). */
 export function freeMembersFor(state: MockState, groupId: string, startsAt: Date | string, endsAt: Date | string): FreeMember[] {
   const g = groupById(state, groupId);
   const rest = g?.minRestHours ?? 11;
-  return membersOfGroup(state, groupId).map((m) => ({
-    user: m.user,
-    role: m.role,
-    available: isAvailable(m.userId, startsAt, endsAt, state, rest).ok,
-  }));
+  return membersOfGroup(state, groupId).map((m) => {
+    const r = isAvailable(m.userId, startsAt, endsAt, state, rest);
+    return { user: m.user, role: m.role, available: r.ok, ...(r.ok && r.warnings?.includes('double') ? { double: true } : {}) };
+  });
 }
 
 export interface MonthlyStats {

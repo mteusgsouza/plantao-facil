@@ -7,6 +7,8 @@ import { ShiftStatusBadge } from '@/components/common/StatusBadge';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { formatDayShort, formatRange, firstName, periodLabel } from '@/lib/format';
 import { groupById, userById } from '@/lib/mock/selectors';
+import { doubleFor } from '@/lib/schedule/doubles';
+import { DoubleBadge, useMyDoubles } from './DoubleInfo';
 import { useMockStore } from '@/lib/mock/store';
 import type { Shift } from '@/lib/types';
 import { PERIOD_TONE, TONES } from '@/lib/ui/colors';
@@ -29,6 +31,8 @@ interface ShiftCardProps {
 export function ShiftCard({ shift, showGroup = true, showCoworkers = false, href, footer, className }: ShiftCardProps) {
   const { state, currentUserId } = useMockStore();
   const group = groupById(state, shift.groupId);
+  const myDoubles = useMyDoubles();
+  const dbl = shift.assignedUserId === currentUserId ? doubleFor(shift.id, myDoubles) : undefined;
   const Icon = shift.period === 'day' ? Sun : Moon;
   const swapped = shift.originalUserId !== shift.assignedUserId;
   let swapText: string | null = null;
@@ -55,6 +59,7 @@ export function ShiftCard({ shift, showGroup = true, showCoworkers = false, href
           <span className="font-medium">{formatDayShort(shift.startsAt)}</span>
           <span className="text-sm num text-muted-foreground">{formatRange(shift.startsAt, shift.endsAt)}</span>
           <ShiftStatusBadge status={shift.status} kind={shift.kind} />
+          {dbl ? <DoubleBadge hours={dbl.hours} /> : null}
         </div>
         <div className="mt-0.5 text-sm text-muted-foreground">
           {periodLabel(shift.period)}

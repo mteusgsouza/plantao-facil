@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { format, parseISO } from 'date-fns';
 import { CalendarX, Clock, Moon, Paperclip, Plus, Repeat, Stethoscope, Sun, Ban, Users } from 'lucide-react';
 import { useState } from 'react';
+import { DoubleBadge, DoubleLine, useMyDoubles } from '@/components/shift/DoubleInfo';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ShiftStatusBadge } from '@/components/common/StatusBadge';
@@ -13,6 +14,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { firstName, formatDayLong, formatRange, periodLabel } from '@/lib/format';
 import { groupById, roleIn, shiftById, swapById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { doubleFor } from '@/lib/schedule/doubles';
 import { PERIOD_TONE, TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 import { AbsenceDialog } from './AbsenceDialog';
@@ -23,6 +25,7 @@ export function ShiftDetail() {
   const id = decodeURIComponent(String(params?.id ?? ''));
   const { hydrated, state, now, currentUserId } = useMockStore();
   const [absenceOpen, setAbsenceOpen] = useState(false);
+  const doubles = useMyDoubles();
 
   if (!hydrated) return <ViewSkeleton />;
   const shift = shiftById(state, id);
@@ -53,6 +56,8 @@ export function ShiftDetail() {
   const swap = shift.swapRequestId ? swapById(state, shift.swapRequestId) : undefined;
   const swappedOn = swap?.respondedAt ? format(parseISO(swap.respondedAt), 'dd/MM') : undefined;
 
+  const dbl = shift.assignedUserId === currentUserId ? doubleFor(shift.id, doubles) : undefined;
+
   const mates = state.shifts.filter(
     (s) => s.id !== shift.id && s.groupId === shift.groupId && s.startsAt === shift.startsAt && ['scheduled', 'swapped'].includes(s.status),
   );
@@ -78,6 +83,7 @@ export function ShiftDetail() {
               <dt className="sr-only">Duração</dt>
               <dd className="num">{hours} horas</dd>
             </div>
+            {dbl ? <div><dt className="sr-only">Dobra</dt><dd><DoubleBadge hours={dbl.hours} /></dd></div> : null}
             {group ? (
               <div className="flex items-center gap-1.5">
                 <Users className="size-4" aria-hidden />
@@ -93,6 +99,8 @@ export function ShiftDetail() {
             </span>
           </div>
         </div>
+
+        {dbl ? <DoubleLine shift={shift} doubles={doubles} /> : null}
 
         {(original || shift.kind === 'extra' || absence) ? (
           <section className="rounded-xl border bg-card p-4">

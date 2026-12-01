@@ -1,0 +1,38 @@
+@AGENTS.md
+
+# Escala — regras do projeto
+
+App PWA de escalas de plantão (Next.js 16 + React 19 + Tailwind v4 + shadcn base-nova). Hoje é um mock só front-end (`src/lib/mock/`); depois vira Supabase. Plano completo: `docs/` e README.
+
+## Quality gates (obrigatórios antes de commit)
+- `npm run check` precisa passar: typecheck, lint (inclui limites abaixo), testes com cobertura e detecção de duplicação.
+- Nada de `eslint-disable` / `@ts-ignore` / `@ts-expect-error` sem comentário explicando o porquê.
+- Limites (ESLint, erro):
+  - **Arquivo ≤ 250 linhas** (sem contar linhas em branco e comentários). Exceções: `src/components/ui/**` (gerado pelo shadcn), `*.test.ts(x)`, `src/lib/mock/seed.ts`.
+  - **Função/componente ≤ 120 linhas**, complexidade ciclomática ≤ 15, aninhamento ≤ 4, ≤ 4 parâmetros (use objeto).
+  - Passou do limite → extraia subcomponente, hook (`useXxx`) ou helper puro. Não “espremer” linhas.
+- Lógica de domínio fica em `src/lib/**` como funções puras com testes Vitest. Componentes não calculam regra de negócio.
+
+## Reutilização de componentes
+- **Antes de criar um componente, procure** em `src/components/{ui,common,shift,calendar}` e em `src/components/views/**`. Se algo parecido existe, estenda (prop/variant) em vez de duplicar.
+- Hierarquia:
+  - `components/ui/` — primitivos shadcn (não editar à mão salvo ajuste de tema; regenerar com `npx shadcn`).
+  - `components/common/` e `components/shift/`, `components/calendar/` — blocos reutilizáveis do domínio (avatar, badge, chip, card, grade de mês…).
+  - `components/views/<área>/` — composição de tela. Não pode ser importado por outra área; se duas áreas precisam, promova para `common/`.
+- Um componente usado em 2+ lugares **deve** morar fora de `views/`.
+- Não recrie primitivos dentro de telas (botão, card, badge, dialog, segmented control, skeleton, empty state). Use os existentes.
+
+## Todo componente é estilizável
+Todo componente em `src/components/**` (exceto `ui/`, que já segue o padrão) deve:
+1. Aceitar `className` e aplicá-lo **por último** no elemento raiz via `cn(...)`, para que quem usa possa sobrescrever.
+2. Repassar o resto das props nativas do elemento raiz (`...props` tipado com `React.ComponentProps<'div'>` ou do elemento real), incluindo `ref` (React 19: `ref` é prop normal).
+3. Componentes com partes internas relevantes expõem `classNames?: Partial<Record<'root' | 'header' | ..., string>>` para estilizar cada parte, e marcam cada parte com `data-slot="nome"`.
+4. Variações visuais via props tipadas (`variant`, `size`, `tone`) — preferir `cva` (class-variance-authority) quando houver mais de uma dimensão.
+5. Nunca cores hardcoded (`text-amber-500`, `#hex`, `oklch(...)` inline): use tokens (`tone-*`, `--grp-*`, `--brand`, `bg-card`, `text-muted-foreground`…) definidos em `globals.css` / `src/lib/ui/colors.ts`. Tudo precisa funcionar em claro e escuro.
+6. Estados visuais por `data-*` (`data-state`, `data-selected`, `data-today`) em vez de só classes condicionais, para permitir estilização externa.
+
+## Outras convenções
+- UI em pt-BR; mobile-first (375px) sem rolagem horizontal; alvos de toque ≥ 44px.
+- Números/horários com a classe `.num`; títulos com `font-display`.
+- Datas: `date-fns` + helpers de `src/lib/format.ts`; fuso America/Sao_Paulo.
+- Páginas em `src/app/**/page.tsx` são finas: só montam a view.

@@ -9,6 +9,7 @@ import { useMockStore } from '@/lib/mock/store';
 import { groupColorVars } from '@/lib/ui/colors';
 import { periodLabel, weekdayAbbr } from '@/lib/format';
 import { isAvailable, type UnavailableReason } from '@/lib/schedule/availability';
+import { doubleHoursLabel } from '@/lib/schedule/doubles';
 import { generateShifts } from '@/lib/schedule/generate';
 import type { Group, MockState, SchedulePattern, Shift } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -65,7 +66,8 @@ export function computePreview(state: MockState, userId: string, group: Group, p
     if (r.ok) {
       if (r.warnings?.includes('double')) {
         const o = touching(sh);
-        doubles.push({ shift: sh, reason: 'rest', text: `dobra: emenda com plantão${o ? ' no grupo ' + groupName(o.groupId) : ''}` });
+        const h = o ? (Math.max(ms(sh.endsAt), ms(o.endsAt)) - Math.min(ms(sh.startsAt), ms(o.startsAt))) / 3_600_000 : 24;
+        doubles.push({ shift: sh, reason: 'rest', text: `dobra de ${doubleHoursLabel(h)}: emenda com plantão${o ? ' no grupo ' + groupName(o.groupId) : ''}` });
       }
       continue;
     }
@@ -109,13 +111,16 @@ export function SchedulePreview({ preview, now }: { preview: PreviewResult; now:
     return todays.map((s) => <ShiftChip key={s.id} shift={s} label="cell" colorBy="group" groupColor={state.groups.find((g) => g.id === s.groupId)?.color} className="self-start" />);
   };
   const getDayMarks = (date: Date) => {
-    const seen = new Map<string, { key: string; color: string; label: string }>();
-    for (const sh of preview.shifts) {
-      if (!isSameDay(new Date(sh.startsAt), date)) continue;
+    const todays = preview.shifts.filter((sh) => isSameDay(new Date(sh.startsAt), date));
+    const labelled = new Set<string>();
+    return todays.flatMap((sh) => {
       const g = state.groups.find((x) => x.id === sh.groupId);
-      if (g && !seen.has(g.id)) seen.set(g.id, { key: g.id, color: groupColorVars(g.color).strong, label: g.name });
-    }
-    return [...seen.values()];
+      if (!g) return [];
+      const n = todays.filter((x) => x.groupId === g.id).length;
+      const first = !labelled.has(g.id);
+      labelled.add(g.id);
+      return [{ key: sh.id, color: groupColorVars(g.color).strong, label: first ? `${n} ${n === 1 ? 'plantão' : 'plantões'} na ${g.name}` : '' }];
+    });
   };
   const blocking = preview.blocking;
   const soft = [...preview.conflicts.filter((c) => c.reason !== 'overlap'), ...preview.doubles].sort((x, y) => x.shift.startsAt.localeCompare(y.shift.startsAt));

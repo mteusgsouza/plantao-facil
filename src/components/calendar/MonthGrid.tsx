@@ -99,7 +99,7 @@ export function MonthGrid({
               {marks.length ? (
                 <span
                   role="img"
-                  aria-label={marks.map((m) => m.label).join(', ')}
+                  aria-label={marks.map((m) => m.label).filter(Boolean).join(', ')}
                   className="pointer-events-none absolute inset-x-1 bottom-1 flex h-[3px] gap-0.5"
                 >
                   {marks.map((m) => (

@@ -64,7 +64,7 @@ export function ShiftChip({ shift, period, status, kind, label = 'letter', defau
 const MARK = { swapped: Repeat, absent: Ban, medical_leave: Stethoscope } as const;
 
 /** Chip combinado para dobra (diurno + noturno no mesmo dia): dois ícones lado a lado. */
-export function ShiftPairChip({ shifts, colorBy = 'period', groupColors, className }: { shifts: Pick<Shift, 'period' | 'status' | 'kind'>[]; colorBy?: 'period' | 'group'; /** cor do grupo de cada plantão, na mesma ordem de `shifts` */ groupColors?: GroupColor[]; className?: string }) {
+export function ShiftPairChip({ shifts, colorBy = 'period', groupColors, doubleHours, className }: { /** horas contínuas quando o par é uma dobra (só afeta o rótulo acessível; o selo visual é o DoubleBadge) */ doubleHours?: number; shifts: Pick<Shift, 'period' | 'status' | 'kind'>[]; colorBy?: 'period' | 'group'; /** cor do grupo de cada plantão, na mesma ordem de `shifts` */ groupColors?: GroupColor[]; className?: string }) {
   const day = shifts.find((s) => s.period === 'day');
   const night = shifts.find((s) => s.period === 'night');
   const colorOf = (s: typeof day) => {
@@ -79,23 +79,23 @@ export function ShiftPairChip({ shifts, colorBy = 'period', groupColors, classNa
     const M = s.status in MARK ? MARK[s.status as keyof typeof MARK] : s.kind === 'extra' ? Plus : null;
     const mt = s.status === 'swapped' ? 'swapped' : s.status === 'absent' ? 'absent' : s.status === 'medical_leave' ? 'medical' : 'extra';
     return (
-      <span key={p} className={cn('flex items-center gap-0.5', struck && 'opacity-60')}>
-        <Icon className={cn('size-3', !gv && (p === 'day' ? 'text-day-fg' : 'text-night-fg'))} style={gv ? { color: gv.strong } : undefined} aria-hidden />
+      <span key={p} className={cn('flex items-center gap-px', struck && 'opacity-60')}>
+        <Icon className={cn('size-[11px]', !gv && (p === 'day' ? 'text-day-fg' : 'text-night-fg'))} style={gv ? { color: gv.strong } : undefined} aria-hidden />
         {M ? (
-          <span className={cn('flex size-3 items-center justify-center rounded-full', TONES[mt].solid)}>
-            <M className="size-2" strokeWidth={3} aria-hidden />
+          <span className={cn('flex size-[9px] items-center justify-center rounded-full', TONES[mt].solid)}>
+            <M className="size-[6px]" strokeWidth={3.5} aria-hidden />
           </span>
         ) : null}
       </span>
     );
   };
-  const aria = 'Diurno e noturno (dobra)';
+  const aria = doubleHours ? `Diurno e noturno (dobra de ${doubleHours}h)` : 'Diurno e noturno';
   return (
     <span
       role="img"
       aria-label={aria}
       title={aria}
-      className={cn('inline-flex h-[18px] items-center gap-1.5 rounded-full border px-1.5 leading-none', className)}
+      className={cn('inline-flex h-[18px] max-w-full items-center gap-1 rounded-full border px-1 leading-none', className)}
       style={
         colorBy === 'group' && groupColors?.length
           ? (() => {

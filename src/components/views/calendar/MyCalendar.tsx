@@ -7,11 +7,13 @@ import { useMemo, useState } from 'react';
 import { AgendaList } from '@/components/calendar/AgendaList';
 import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { PageHeader } from '@/components/common/PageHeader';
+import { DoubleBadge, useMyDoubles } from '@/components/shift/DoubleInfo';
 import { ShiftCard } from '@/components/shift/ShiftCard';
 import { ShiftChip, ShiftPairChip } from '@/components/shift/ShiftChip';
 import { buttonVariants } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { formatHour } from '@/lib/format';
+import { doubleFor } from '@/lib/schedule/doubles';
 import { groupsForUser, personalEventsForUser, shiftsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import type { PersonalEvent, Shift } from '@/lib/types';
@@ -40,6 +42,7 @@ export function MyCalendar() {
   const [selected, setSelected] = useState<Date>(() => now);
   const [sheetOpen, setSheetOpen] = useState(false);
 
+  const doubles = useMyDoubles();
   const groups = groupsForUser(state, currentUserId);
   const groupOf = (id: string) => state.groups.find((g) => g.id === id);
   const groupFilter = filter === 'all' || groups.some((g) => g.id === filter) ? filter : 'all';
@@ -121,10 +124,16 @@ export function MyCalendar() {
               getDayMarks={(date) => {
                 const k = dayKey(date);
                 const marks: { key: string; color: string; label: string }[] = [];
-                for (const s of shiftsByDay.get(k) ?? []) {
-                  if (s.status === 'cancelled') continue;
+                const seen = new Set<string>();
+                const active = (shiftsByDay.get(k) ?? []).filter((s) => s.status !== 'cancelled');
+                // um segmento por plantão (cor do grupo); o rótulo acessível vai no 1º segmento de cada grupo
+                for (const s of active) {
                   const g = groupOf(s.groupId);
-                  if (g && !marks.some((m) => m.key === g.id)) marks.push({ key: g.id, color: groupColorVars(g.color).strong, label: g.name });
+                  if (!g) continue;
+                  const n = active.filter((x) => x.groupId === g.id).length;
+                  const first = !seen.has(g.id);
+                  seen.add(g.id);
+                  marks.push({ key: s.id, color: groupColorVars(g.color).strong, label: first ? `${n} ${n === 1 ? 'plantão' : 'plantões'} na ${g.name}` : '' });
                 }
                 if (eventsByDay.get(k)?.length) marks.push({ key: 'personal', color: PERSONAL_COLOR, label: 'Compromisso pessoal' });
                 return marks;
@@ -140,10 +149,13 @@ export function MyCalendar() {
                 };
                 const double = dayS.length > 0 && nightS.length > 0;
                 const rest = double ? ss.length - 2 : ss.length - 1;
+                const dbl = ss.map((x) => doubleFor(x.id, doubles)).find(Boolean);
+                const pairDbl = double ? doubleFor(dayS[0].id, doubles) : undefined;
                 return (
                   <>
+                    {dbl ? <DoubleBadge variant="cell" hours={dbl.hours} /> : null}
                     {double ? (
-                      <ShiftPairChip shifts={[dayS[0], nightS[0]]} colorBy="group" groupColors={[groupOf(dayS[0].groupId)?.color ?? 'teal', groupOf(nightS[0].groupId)?.color ?? 'teal']} className="w-fit" />
+                      <ShiftPairChip doubleHours={pairDbl && (pairDbl.first.id === nightS[0].id || pairDbl.second.id === nightS[0].id) ? pairDbl.hours : undefined} shifts={[dayS[0], nightS[0]]} colorBy="group" groupColors={[groupOf(dayS[0].groupId)?.color ?? 'teal', groupOf(nightS[0].groupId)?.color ?? 'teal']} className="w-fit" />
                     ) : ss[0] ? (
                       <ShiftChip shift={ss[0]} label="cell" colorBy="group" groupColor={groupOf(ss[0].groupId)?.color} defaultStart={startOf(ss[0])} className="w-fit" />
                     ) : null}

@@ -3,7 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { addDays, format, isValid, parse, startOfMonth } from 'date-fns';
-import { Moon, Send, Sun, UserPlus } from 'lucide-react';
+import { ChevronDown, Moon, Send, Sun, UserPlus, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -17,6 +17,8 @@ import { formatShiftWhen, hhmmToMinutes } from '@/lib/format';
 import { freeMembersFor, groupById, monthlyStats, staffingForDay, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import type { ExtraInviteStatus, Group, Period } from '@/lib/types';
+import { periodLabel } from '@/lib/format';
+import { doubleHoursLabel, previewDouble } from '@/lib/schedule/doubles';
 import { PERIOD_LABEL, TONES, type Tone } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 import { ManagerGate } from './ManagerGate';
@@ -50,6 +52,7 @@ function Body({ groupId }: { groupId: string }) {
   const [slots, setSlots] = useState(1);
   const [note, setNote] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
+  const [showDouble, setShowDouble] = useState(false);
 
   const range = shiftRange(group, date, period);
   const startIso = range?.start.toISOString();
@@ -57,8 +60,8 @@ function Body({ groupId }: { groupId: string }) {
 
   const staffing = range ? staffingForDay(state, groupId, range.start)[period] : null;
 
-  const { free, busy } = useMemo(() => {
-    if (!range) return { free: [], busy: [] };
+  const { free, dbl, busy } = useMemo(() => {
+    if (!range) return { free: [], dbl: [], busy: [] };
     const month = startOfMonth(range.start);
     const rows = freeMembersFor(state, groupId, range.start, range.end)
       .filter((m) => m.user.id !== currentUserId)
@@ -66,19 +69,46 @@ function Body({ groupId }: { groupId: string }) {
         const already = state.shifts.some(
           (s) => s.assignedUserId === m.user.id && s.groupId === groupId && s.startsAt === startIso && (s.status === 'scheduled' || s.status === 'swapped'),
         );
-        return { ...m, already, count: monthlyStats(state, m.user.id, groupId, month, now).scheduled };
+        // "faria Nh: noturno + este diurno": só o turno vizinho e as horas, sem grupo nem motivo
+        const d = m.double
+          ? previewDouble(state.shifts, { groupId, assignedUserId: m.user.id, startsAt: range.start.toISOString(), endsAt: range.end.toISOString(), period })
+          : undefined;
+        const other = d ? (d.first.startsAt === range.start.toISOString() ? d.second : d.first) : undefined;
+        const doubleText = d && other
+          ? `faria ${doubleHoursLabel(d.hours)}: ${periodLabel(other.period).toLowerCase()} + este ${periodLabel(period).toLowerCase()}`
+          : undefined;
+        return { ...m, already, doubleText, count: monthlyStats(state, m.user.id, groupId, month, now).scheduled };
       });
+    const byLoad = (a: { count: number; user: { name: string } }, b: typeof a) => a.count - b.count || a.user.name.localeCompare(b.user.name);
     return {
-      free: rows.filter((r) => r.available).sort((a, b) => a.count - b.count || a.user.name.localeCompare(b.user.name)),
+      free: rows.filter((r) => r.available && !r.double).sort(byLoad),
+      dbl: rows.filter((r) => r.available && r.double).sort(byLoad),
       busy: rows.filter((r) => !r.available),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, groupId, startIso, endIso, currentUserId, now]);
 
-  const pickedValid = picked.filter((id) => free.some((f) => f.user.id === id));
+  const pickedValid = picked.filter((id) => free.some((f) => f.user.id === id) || dbl.some((f) => f.user.id === id));
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const after = staffing ? staffing.count + slots : 0;
   const afterLevel = staffing ? (after >= staffing.min ? 'ok' : after >= staffing.min - 1 ? 'warn' : 'critical') : 'ok';
+
+  const row = ({ user, count, doubleText }: { user: (typeof free)[number]['user']; count: number; doubleText?: string }) => {
+    const on = pickedValid.includes(user.id);
+    return (
+      <li key={user.id}>
+        <label className={cn('flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border bg-card p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring', on && 'border-primary bg-accent')}>
+          <input type="checkbox" className="size-5 accent-[var(--primary)]" checked={on} onChange={() => toggle(user.id)} />
+          <UserAvatar user={user} size="sm" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium">{user.name}</span>
+            {doubleText ? <span className="num block text-xs text-warn-fg">{doubleText}</span> : null}
+          </span>
+          <span className="num text-xs text-muted-foreground">{count} {count === 1 ? 'plantão' : 'plantões'} no mês</span>
+        </label>
+      </li>
+    );
+  };
 
   const extras = state.extras.filter((x) => x.groupId === groupId).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
 
@@ -146,27 +176,30 @@ function Body({ groupId }: { groupId: string }) {
       </section>
 
       <section className="mt-5">
-        <h2 className="font-display mb-1 text-base font-semibold">De folga e disponíveis</h2>
+        <h2 className="font-display mb-1 text-base font-semibold">De folga</h2>
         <p className="mb-2 text-xs text-muted-foreground">Quem tem menos plantões no mês aparece primeiro, para equilibrar a carga.</p>
         {free.length === 0 ? (
-          <EmptyState icon={UserPlus} title="Ninguém disponível" description="Tente outro dia ou turno." />
+          <EmptyState icon={UserPlus} title="Ninguém de folga" description={dbl.length ? 'Há pessoas disponíveis para dobra, logo abaixo.' : 'Tente outro dia ou turno.'} />
         ) : (
-          <ul className="space-y-2">
-            {free.map(({ user, count }) => {
-              const on = pickedValid.includes(user.id);
-              return (
-                <li key={user.id}>
-                  <label className={cn('flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border bg-card p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring', on && 'border-primary bg-accent')}>
-                    <input type="checkbox" className="size-5 accent-[var(--primary)]" checked={on} onChange={() => toggle(user.id)} />
-                    <UserAvatar user={user} size="sm" />
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{user.name}</span>
-                    <span className="num text-xs text-muted-foreground">{count} {count === 1 ? 'plantão' : 'plantões'} no mês</span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
+          <ul className="space-y-2">{free.map((r) => row(r))}</ul>
         )}
+
+        <div className="mt-4">
+          <button
+            type="button" aria-expanded={showDouble} disabled={dbl.length === 0} onClick={() => setShowDouble((o) => !o)}
+            className="flex min-h-11 w-full items-center gap-2 rounded-xl border bg-card px-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+          >
+            <Zap className="size-4 shrink-0 text-warn-fg" aria-hidden />
+            <span className="font-display flex-1 text-base font-semibold">Disponíveis para dobra <span className="num text-sm font-normal text-muted-foreground">({dbl.length})</span></span>
+            <ChevronDown className={cn('size-4 shrink-0 transition-transform', showDouble && 'rotate-180')} aria-hidden />
+          </button>
+          {showDouble && dbl.length ? (
+            <>
+              <p className="mt-2 mb-2 text-xs text-muted-foreground">O extra emenda com um plantão já escalado: a pessoa ficaria em plantão contínuo. Convide só se fizer sentido.</p>
+              <ul className="space-y-2">{dbl.map((r) => row(r))}</ul>
+            </>
+          ) : null}
+        </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button type="button" variant="outline" className="h-11" disabled={free.length === 0}
             onClick={() => setPicked(free.slice(0, Math.max(slots, 1)).map((f) => f.user.id))}>

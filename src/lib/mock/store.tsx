@@ -7,7 +7,7 @@ import type {
 import * as A from './actions';
 import { createSeedState, CURRENT_USER_ID, MOCK_NOW } from './seed';
 
-const STORAGE_KEY = 'escala-mock-v4';
+const STORAGE_KEY = 'escala-mock-v5';
 
 interface Persisted {
   state: MockState;
