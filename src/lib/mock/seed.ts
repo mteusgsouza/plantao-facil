@@ -47,17 +47,23 @@ export const members: GroupMember[] = [
 ];
 
 // Âncoras (dias ímpares de nov/dez = "ímpar"; pares = "par"). 12x36 => duty 12, cycle 48.
+const hm = (isoStr: string) => { const d = new Date(isoStr); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const pat = (id: string, userId: string, groupId: string, anchor: string, label = '12x36', duty = 12, cycle = 48): SchedulePattern => ({
-  id, userId, groupId, anchorStart: anchor, dutyHours: duty, cycleHours: cycle, label, active: true,
+  id, userId, groupId, kind: 'cycle', startTime: hm(anchor), anchorStart: anchor, dutyHours: duty, cycleHours: cycle, label, active: true,
+});
+/** Dias pares/impares do mes (segue o dia do mes), 12h, desde 01/11. */
+const parityPat = (id: string, userId: string, groupId: string, parity: 'even' | 'odd', startTime: string): SchedulePattern => ({
+  id, userId, groupId, kind: 'parity', parity, startTime, anchorStart: iso(2026, 11, 1), dutyHours: 12, cycleHours: 48,
+  label: parity === 'even' ? 'Dias pares' : 'Dias ímpares', active: true,
 });
 
 export const patterns: SchedulePattern[] = [
   // UTI diurno, dias ímpares: u1, u3, u4 (3 = mínimo)
   pat('p1', 'u1', 'g1', iso(2026, 11, 1, 7)),
-  pat('p3', 'u3', 'g1', iso(2026, 11, 1, 7)),
+  parityPat('p3', 'u3', 'g1', 'odd', '07:00'),
   pat('p4', 'u4', 'g1', iso(2026, 10, 30, 7)),
   // UTI diurno, dias pares: u5, u6 (2 < 3 => atenção)
-  pat('p5', 'u5', 'g1', iso(2026, 11, 2, 7)),
+  parityPat('p5', 'u5', 'g1', 'even', '07:00'),
   pat('p6', 'u6', 'g1', iso(2026, 10, 31, 7)),
   // UTI noturno, ímpar: u7, u8 (2 = mínimo); par: u2 (1 < 2 => atenção)
   pat('p7', 'u7', 'g1', iso(2026, 11, 1, 19)),

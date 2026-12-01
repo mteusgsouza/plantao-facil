@@ -1,10 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import { addMonths, format, isSameDay, startOfDay, startOfMonth } from 'date-fns';
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Info } from 'lucide-react';
 import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { ShiftChip } from '@/components/shift/ShiftChip';
-import { formatMonth, periodLabel, weekdayAbbr } from '@/lib/format';
+import { periodLabel, weekdayAbbr } from '@/lib/format';
 import { isAvailable, type UnavailableReason } from '@/lib/schedule/availability';
 import { generateShifts } from '@/lib/schedule/generate';
 import type { Group, MockState, SchedulePattern, Shift } from '@/lib/types';
@@ -25,16 +26,13 @@ const WORKING = new Set(['scheduled', 'swapped']);
 const ms = (s: string) => new Date(s).getTime();
 
 /**
- * Gera os plantões do padrão proposto (6 meses a partir do mês de `now`) e confere cada um contra o estado
- * do usuário em TODOS os grupos. Os plantões futuros da escala ativa do mesmo grupo (que serão substituídos
- * ao salvar) são ignorados, para não acusar conflito do próprio padrão.
+ * Gera os plantões do padrão proposto (até o início do mês +2) e confere cada um contra o estado do usuário
+ * em TODOS os grupos. Os plantões futuros da escala ativa do mesmo grupo (que serão substituídos ao salvar)
+ * são ignorados, para não acusar coincidência com o próprio padrão.
  */
-export function computePreview(state: MockState, userId: string, group: Group, anchorStart: Date, dutyHours: number, cycleHours: number, now: Date): PreviewResult {
-  const pattern: SchedulePattern = {
-    id: 'preview', userId, groupId: group.id, anchorStart: anchorStart.toISOString(), dutyHours, cycleHours, label: 'preview', active: true,
-  };
-  const from = startOfMonth(now);
-  const to = startOfMonth(addMonths(now, 6));
+export function computePreview(state: MockState, userId: string, group: Group, pattern: SchedulePattern, now: Date): PreviewResult {
+  const from = startOfDay(now);
+  const to = startOfMonth(addMonths(now, 2));
   const shifts = generateShifts(pattern, group, from, to);
 
   const replaced = new Set(state.patterns.filter((p) => p.userId === userId && p.groupId === group.id && p.active).map((p) => p.id));
@@ -56,44 +54,35 @@ export function computePreview(state: MockState, userId: string, group: Group, a
     let text = '';
     if (r.reason === 'overlap') {
       const o = mine.find((x) => s0 < ms(x.endsAt) && ms(x.startsAt) < e0);
-      text = `você já tem plantão ${o ? 'no ' + groupName(o.groupId) : 'nesse horário'}`;
+      text = `você também tem plantão${o ? ' no ' + groupName(o.groupId) : ' nesse horário'}`;
     } else if (r.reason === 'rest') {
       const o = mine.find((x) => (ms(x.endsAt) <= s0 && s0 - ms(x.endsAt) < rest * 3600000) || (ms(x.startsAt) >= e0 && ms(x.startsAt) - e0 < rest * 3600000));
-      text = `descanso menor que ${rest} h${o ? ' (plantão no ' + groupName(o.groupId) + ')' : ''}`;
+      text = `intervalo menor que ${rest} h entre plantões${o ? ' (' + groupName(o.groupId) + ')' : ''}`;
     } else if (r.reason === 'personal') {
-      text = 'compromisso pessoal';
+      text = 'você tem um compromisso na agenda';
     } else {
-      text = 'falta ou atestado registrado';
+      text = 'há uma falta ou atestado registrado';
     }
     conflicts.push({ shift: sh, reason: r.reason, text });
   }
   return { shifts, conflicts, conflictIds: new Set(conflicts.map((c) => c.shift.id)) };
 }
 
+/** "05/12 — você também tem plantão no Pronto-Socorro" */
 export function conflictLine(c: PreviewConflict) {
   const d = new Date(c.shift.startsAt);
-  return `${format(d, 'dd/MM')} (${weekdayAbbr(d)}, ${periodLabel(c.shift.period).toLowerCase()}): ${c.text}`;
+  return `${format(d, 'dd/MM')} (${weekdayAbbr(d)}, ${periodLabel(c.shift.period).toLowerCase()}) — ${c.text}`;
 }
 
-export function SchedulePreview({ preview, now, anchor }: { preview: PreviewResult; now: Date; anchor: Date }) {
+export function SchedulePreview({ preview, now }: { preview: PreviewResult; now: Date }) {
+  const [open, setOpen] = useState(false);
   const months = [startOfMonth(now), startOfMonth(addMonths(now, 1))];
   const renderDay = (date: Date) => {
     const todays = preview.shifts.filter((s) => isSameDay(new Date(s.startsAt), date));
     if (todays.length === 0) return null;
-    const bad = todays.some((s) => preview.conflictIds.has(s.id));
-    return (
-      <>
-        {bad ? <span aria-hidden className="pointer-events-none absolute inset-0 bg-critical-soft/70 ring-2 ring-inset ring-critical" /> : null}
-        {todays.map((s) => (
-          <ShiftChip key={s.id} shift={s} label="letter" className={cn('relative self-start', preview.conflictIds.has(s.id) && 'border-critical')} />
-        ))}
-        {bad ? <AlertTriangle className="relative size-3 text-critical-fg" aria-label="Conflito" /> : null}
-      </>
-    );
+    return todays.map((s) => <ShiftChip key={s.id} shift={s} label="letter" className="self-start" />);
   };
-  const inFirstTwo = (d: string) => new Date(d) < startOfMonth(addMonths(now, 2));
-  const shown = preview.conflicts.filter((c) => inFirstTwo(c.shift.startsAt));
-  const n = shown.length;
+  const n = preview.conflicts.length;
 
   return (
     <div className="space-y-4">
@@ -102,26 +91,31 @@ export function SchedulePreview({ preview, now, anchor }: { preview: PreviewResu
           <MonthGrid key={m.toISOString()} defaultMonth={m} today={startOfDay(now)} renderDay={renderDay} cellClassName="min-h-[3.5rem]" />
         ))}
       </div>
-      {startOfDay(anchor) > startOfMonth(addMonths(now, 2)) ? (
-        <p className="text-sm text-muted-foreground">O primeiro plantão cai depois de {formatMonth(addMonths(now, 1))}. Navegue pelo calendário para vê-lo.</p>
-      ) : null}
-      <div
-        role="status"
-        aria-live="polite"
-        className={cn('rounded-xl border p-3', n > 0 ? 'tone-critical' : 'tone-ok')}
-      >
-        <p className="flex items-center gap-2 text-sm font-semibold">
-          {n > 0 ? <AlertTriangle className="size-4" aria-hidden /> : <CheckCircle2 className="size-4" aria-hidden />}
-          {n === 0 ? 'Nenhum conflito nos próximos dois meses' : n === 1 ? '1 conflito' : `${n} conflitos`}
+      {n === 0 ? (
+        <p role="status" className="flex items-center gap-2 rounded-xl border p-3 text-sm tone-ok">
+          <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+          Nenhuma coincidência com outros compromissos nos próximos dois meses.
         </p>
-        {n > 0 ? (
-          <ul className="num mt-2 space-y-1 text-sm">
-            {shown.map((c) => (
-              <li key={c.shift.id}>{conflictLine(c)}</li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
+      ) : (
+        <div role="status" className="rounded-xl border tone-warn">
+          <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+            className="flex min-h-11 w-full items-center gap-2 p-3 text-left text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+            <Info className="size-4 shrink-0" aria-hidden />
+            <span className="flex-1">{n === 1 ? '1 dia coincide com outros compromissos' : `${n} dias coincidem com outros compromissos`}</span>
+            <ChevronDown className={cn('size-4 shrink-0 transition-transform', open && 'rotate-180')} aria-hidden />
+          </button>
+          <p className="px-3 pb-3 text-sm">Você pode confirmar mesmo assim e resolver com uma troca depois.</p>
+          {open ? (
+            <div className="px-3 pb-3 text-sm">
+              <ul className="num space-y-1">
+                {preview.conflicts.map((c) => (
+                  <li key={c.shift.id}>{conflictLine(c)}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }

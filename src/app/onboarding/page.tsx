@@ -174,7 +174,7 @@ export default function OnboardingPage() {
         {step === 2 ? <Button size="lg" className="h-12 w-full text-base" onClick={next}>Continuar</Button> : null}
         {step === 3 ? (
           <>
-            <Button size="lg" className="h-12 w-full text-base" onClick={() => router.push('/escala/nova')}>Cadastrar minha escala</Button>
+            <Button size="lg" className="h-12 w-full text-base" onClick={() => router.push('/escala/nova?from=onboarding')}>Cadastrar minha escala</Button>
             <Button variant="ghost" size="lg" className="h-12 w-full text-base" onClick={() => router.push('/calendario')}>Pular</Button>
           </>
         ) : null}

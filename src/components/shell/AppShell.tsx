@@ -46,7 +46,7 @@ function Header() {
     <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2">
         <Link href="/calendario" className="flex items-center gap-1.5 font-semibold md:hidden">
-          <CalendarRange className="size-5 text-primary" aria-hidden /> Escala
+          <CalendarRange className="size-5 text-brand" aria-hidden /> Escala
         </Link>
         <label className="sr-only" htmlFor="group-select">Grupo ativo</label>
         <select
@@ -115,7 +115,7 @@ function Sidebar() {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-4 border-r bg-sidebar p-4 text-sidebar-foreground md:flex">
       <Link href="/calendario" className="flex items-center gap-2 px-2 text-lg font-semibold">
-        <CalendarRange className="size-6 text-primary" aria-hidden /> Escala
+        <CalendarRange className="size-6 text-brand" aria-hidden /> Escala
       </Link>
       <nav aria-label="Navegação principal">
         <ul className="flex flex-col gap-0.5">
@@ -142,7 +142,7 @@ function NavLink({ item, active, badge, layout }: { item: NavItem; active: boole
             ? 'flex flex-col items-center gap-0.5 px-2 py-2 text-[11px] font-medium'
             : 'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium hover:bg-sidebar-accent',
           active
-            ? layout === 'bottom' ? 'text-primary' : 'bg-sidebar-accent text-sidebar-accent-foreground'
+            ? layout === 'bottom' ? 'text-brand' : 'bg-sidebar-accent text-sidebar-accent-foreground'
             : 'text-muted-foreground',
         )}
       >

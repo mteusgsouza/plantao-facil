@@ -5,7 +5,23 @@ export type ShiftStatus = 'scheduled' | 'swapped' | 'absent' | 'medical_leave' |
 export interface User { id: string; name: string; avatarUrl?: string; email: string; quietStart: string; quietEnd: string; /* 'HH:mm' */ }
 export interface Group { id: string; name: string; timezone: string; dayStart: string; nightStart: string; minStaffDay: number; minStaffNight: number; minRestHours: number; }
 export interface GroupMember { groupId: string; userId: string; role: Role; }
-export interface SchedulePattern { id: string; userId: string; groupId: string; anchorStart: string; /* ISO */ dutyHours: number; cycleHours: number; label: string; /* '12x36' */ active: boolean; }
+export interface SchedulePattern {
+  id: string; userId: string; groupId: string;
+  /** 'cycle': ciclo continuo (12x36...) a partir de anchorStart; 'parity': dias pares/impares do mes; 'weekdays': dias fixos da semana. */
+  kind: 'cycle' | 'parity' | 'weekdays';
+  parity?: 'even' | 'odd';
+  /** 0=dom ... 6=sab */
+  weekdays?: number[];
+  /** Horario de inicio do plantao, 'HH:mm'. */
+  startTime: string;
+  /** ISO. cycle: primeiro plantao do ciclo; parity/weekdays: nada e gerado antes deste instante. */
+  anchorStart: string;
+  dutyHours: number;
+  /** So para cycle. */
+  cycleHours: number;
+  label: string; /* '12x36', 'Dias pares', 'Seg, qua, sex' */
+  active: boolean;
+}
 export interface Shift { id: string; groupId: string; scheduleId?: string; originalUserId: string; assignedUserId: string; startsAt: string; endsAt: string; period: Period; kind: ShiftKind; status: ShiftStatus; swapRequestId?: string; }
 export type SwapStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'expired';
 export interface SwapRequest { id: string; requesterId: string; targetId: string; requesterShiftId: string; offeredShiftIds: string[]; /* plantões do alvo que o solicitante cobre em troca; vazio = sem contrapartida */ acceptedShiftId?: string; status: SwapStatus; message?: string; createdAt: string; respondedAt?: string; }

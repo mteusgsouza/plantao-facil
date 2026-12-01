@@ -1,4 +1,4 @@
-import { addMonths } from 'date-fns';
+import { addMonths, startOfDay } from 'date-fns';
 import { generateShifts } from '../schedule/generate';
 import type {
   AbsenceType, AppNotification, ExtraInviteStatus, ExtraRequest, Group, MockState, NotificationPrefs,
@@ -22,21 +22,34 @@ function notif(userId: string, type: NotificationType, title: string, body: stri
 export interface CreatePatternInput {
   userId?: string;
   groupId: string;
-  anchorStart: string;
+  kind: SchedulePattern['kind'];
+  parity?: 'even' | 'odd';
+  weekdays?: number[];
+  /** 'HH:mm' */
+  startTime: string;
+  /** cycle: primeiro plantao do ciclo (ISO). parity/weekdays: opcional (padrao: inicio de hoje). */
+  anchorStart?: string;
   dutyHours: number;
-  cycleHours: number;
+  cycleHours?: number;
   label: string;
 }
-/** Cria o padrão e gera os plantões até SEED_TO. Desativa padrões anteriores do mesmo usuário/grupo e remove seus plantões futuros ainda agendados. */
+/** Cria o padrao e gera os plantoes ate SEED_TO. Desativa padroes anteriores do mesmo usuario/grupo e remove seus plantoes futuros ainda agendados. */
 export function createPattern(s: MockState, id: string, input: CreatePatternInput): MockState {
   const group = s.groups.find((g) => g.id === input.groupId);
   if (!group) return s;
   const userId = input.userId ?? CURRENT_USER_ID;
-  const pattern: SchedulePattern = { id, userId, groupId: input.groupId, anchorStart: input.anchorStart, dutyHours: input.dutyHours, cycleHours: input.cycleHours, label: input.label, active: true };
+  const nowD = nowDate();
+  const today = startOfDay(nowD);
+  const anchorStart = input.anchorStart ?? today.toISOString();
+  const pattern: SchedulePattern = {
+    id, userId, groupId: input.groupId, kind: input.kind, parity: input.parity, weekdays: input.weekdays,
+    startTime: input.startTime, anchorStart, dutyHours: input.dutyHours, cycleHours: input.cycleHours ?? 24, label: input.label, active: true,
+  };
   const old = new Set(s.patterns.filter((p) => p.userId === userId && p.groupId === input.groupId && p.active).map((p) => p.id));
-  const now = nowDate().getTime();
-  const to = new Date(Math.max(SEED_TO.getTime(), addMonths(new Date(input.anchorStart), 4).getTime()));
-  const from = new Date(Math.min(SEED_FROM.getTime(), new Date(input.anchorStart).getTime()));
+  const now = nowD.getTime();
+  const anchor = new Date(anchorStart);
+  const to = new Date(Math.max(SEED_TO.getTime(), addMonths(anchor, 4).getTime(), addMonths(today, 4).getTime()));
+  const from = new Date(Math.min(SEED_FROM.getTime(), anchor.getTime()));
   const fresh = generateShifts(pattern, group, from, to).filter((x) => !s.shifts.some((y) => y.id === x.id));
   return {
     ...s,

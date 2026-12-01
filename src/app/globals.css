@@ -9,6 +9,17 @@
 }
 
 @theme inline {
+  --color-day-icon: var(--tone-day-icon);
+  --color-night-icon: var(--tone-night-icon);
+  --color-swapped-icon: var(--tone-swapped-icon);
+  --color-absent-icon: var(--tone-absent-icon);
+  --color-medical-icon: var(--tone-medical-icon);
+  --color-extra-icon: var(--tone-extra-icon);
+  --color-personal-icon: var(--tone-personal-icon);
+  --color-ok-icon: var(--tone-ok-icon);
+  --color-warn-icon: var(--tone-warn-icon);
+  --color-critical-icon: var(--tone-critical-icon);
+  --color-brand: var(--brand);
   --color-day: var(--tone-day);
   --color-day-soft: var(--tone-day-soft);
   --color-day-fg: var(--tone-day-fg);
@@ -119,6 +130,18 @@
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
   /* Tokens semanticos: solid / soft (fundo) / fg (texto) / border */
+  /* Ícones: cor viva própria por tema (fg é para texto e fica pálido demais no escuro). */
+  --tone-day-icon: oklch(0.72 0.17 70);
+  --tone-night-icon: oklch(0.50 0.21 275);
+  --tone-swapped-icon: oklch(0.55 0.23 305);
+  --tone-absent-icon: oklch(0.58 0.22 25);
+  --tone-medical-icon: oklch(0.66 0.19 48);
+  --tone-extra-icon: oklch(0.58 0.17 150);
+  --tone-personal-icon: oklch(0.55 0.02 260);
+  --tone-ok-icon: oklch(0.58 0.17 150);
+  --tone-warn-icon: oklch(0.72 0.17 70);
+  --tone-critical-icon: oklch(0.58 0.22 25);
+  --brand: oklch(0.52 0.19 262);
   --tone-day: oklch(0.80 0.16 85);
   --tone-day-soft: oklch(0.97 0.06 95);
   --tone-day-fg: oklch(0.42 0.09 70);
@@ -171,6 +194,17 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --tone-day-icon: oklch(0.86 0.17 88);
+    --tone-night-icon: oklch(0.76 0.15 275);
+    --tone-swapped-icon: oklch(0.76 0.17 305);
+    --tone-absent-icon: oklch(0.74 0.18 25);
+    --tone-medical-icon: oklch(0.80 0.16 58);
+    --tone-extra-icon: oklch(0.80 0.17 150);
+    --tone-personal-icon: oklch(0.74 0.01 260);
+    --tone-ok-icon: oklch(0.80 0.17 150);
+    --tone-warn-icon: oklch(0.86 0.17 88);
+    --tone-critical-icon: oklch(0.74 0.18 25);
+    --brand: oklch(0.74 0.15 262);
     --tone-day: oklch(0.82 0.15 85);
     --tone-day-soft: oklch(0.30 0.06 85);
     --tone-day-fg: oklch(0.88 0.12 90);
@@ -362,4 +396,28 @@
     color: white;
     border-color: var(--tone-critical);
   }
+}
+
+/* Ícones dentro de superfícies com tom usam a cor viva do tom (claro e escuro). */
+@layer components {
+  .tone-day svg { color: var(--tone-day-icon); }
+  .tone-night svg { color: var(--tone-night-icon); }
+  .tone-swapped svg { color: var(--tone-swapped-icon); }
+  .tone-absent svg { color: var(--tone-absent-icon); }
+  .tone-medical svg { color: var(--tone-medical-icon); }
+  .tone-extra svg { color: var(--tone-extra-icon); }
+  .tone-personal svg { color: var(--tone-personal-icon); }
+  .tone-ok svg { color: var(--tone-ok-icon); }
+  .tone-warn svg { color: var(--tone-warn-icon); }
+  .tone-critical svg { color: var(--tone-critical-icon); }
+  svg.text-day-fg, .text-day-fg svg { color: var(--tone-day-icon); }
+  svg.text-night-fg, .text-night-fg svg { color: var(--tone-night-icon); }
+  svg.text-swapped-fg, .text-swapped-fg svg { color: var(--tone-swapped-icon); }
+  svg.text-absent-fg, .text-absent-fg svg { color: var(--tone-absent-icon); }
+  svg.text-medical-fg, .text-medical-fg svg { color: var(--tone-medical-icon); }
+  svg.text-extra-fg, .text-extra-fg svg { color: var(--tone-extra-icon); }
+  svg.text-personal-fg, .text-personal-fg svg { color: var(--tone-personal-icon); }
+  svg.text-ok-fg, .text-ok-fg svg { color: var(--tone-ok-icon); }
+  svg.text-warn-fg, .text-warn-fg svg { color: var(--tone-warn-icon); }
+  svg.text-critical-fg, .text-critical-fg svg { color: var(--tone-critical-icon); }
 }
