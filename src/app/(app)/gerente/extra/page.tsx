@@ -1,6 +1,13 @@
-import { Placeholder } from '@/components/common/Placeholder';
+'use client';
 
-// TODO: tela a ser implementada.
+import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/views/manager/ManagerGate';
+import { ExtraView } from '@/components/views/manager/ExtraView';
+
 export default function ExtraPage() {
-  return <Placeholder title="Plantão extra" back="/gerente" />;
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ExtraView />
+    </Suspense>
+  );
 }

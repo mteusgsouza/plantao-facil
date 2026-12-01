@@ -165,7 +165,7 @@ const personalEvents: PersonalEvent[] = [
 // ---- Notificações ----
 const notifications: AppNotification[] = [
   { id: 'n1', userId: 'u1', type: 'swap_request', title: 'Pedido de troca de Diego', body: 'Diego Martins pediu que você cubra o plantão de 08/12 (07h–19h).', sendAt: iso(2026, 12, 1, 8, 10), read: false, link: '/trocas' },
-  { id: 'n2', userId: 'u1', type: 'extra_invite', title: 'Convite para plantão extra', body: 'Carla Souza convocou você para um extra diurno na UTI Adulto em 04/12 (07h–19h).', sendAt: iso(2026, 12, 1, 8, 30), read: false, link: '/notificacoes' },
+  { id: 'n2', userId: 'u1', type: 'extra_invite', title: 'Convite para plantão extra', body: 'Carla Souza convocou você para um extra diurno na UTI Adulto em 04/12 (07h–19h).', sendAt: iso(2026, 12, 1, 8, 30), read: false, link: '/calendario' },
   { id: 'n3', userId: 'u1', type: 'shift_reminder', title: 'Plantão hoje', body: 'UTI Adulto, diurno 07h–19h.', sendAt: iso(2026, 12, 1, 5), read: true, link: '/calendario' },
   { id: 'n4', userId: 'u1', type: 'shift_reminder', title: 'Plantão amanhã no PS', body: 'Pronto-Socorro, diurno 07h–19h em 02/12.', sendAt: iso(2026, 12, 1, 20), read: false, link: '/calendario' },
   { id: 'n5', userId: 'u1', type: 'swap_response', title: 'Troca aceita por Fernanda', body: 'Fernanda Costa aceitou: você cobre 10/12 e ela cobre 09/12.', sendAt: iso(2026, 11, 27, 9), read: true, link: '/trocas' },

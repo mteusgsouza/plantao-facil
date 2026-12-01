@@ -1,6 +1,7 @@
-import { Placeholder } from '@/components/common/Placeholder';
+'use client';
 
-// TODO: tela a ser implementada.
+import { PreferencesView } from '@/components/views/notifications/PreferencesView';
+
 export default function PreferenciasPage() {
-  return <Placeholder title="Preferências de notificação" back="/notificacoes" />;
+  return <PreferencesView />;
 }

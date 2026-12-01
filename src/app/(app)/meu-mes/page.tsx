@@ -1,6 +1,5 @@
-import { Placeholder } from '@/components/common/Placeholder';
+import { MyMonthView } from '@/components/views/stats/MyMonthView';
 
-// TODO: tela a ser implementada.
-export default function MeumesPage() {
-  return <Placeholder title="Meu mês" />;
+export default function MeuMesPage() {
+  return <MyMonthView />;
 }

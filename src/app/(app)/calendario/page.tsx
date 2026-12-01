@@ -1,6 +1,5 @@
-import { Placeholder } from '@/components/common/Placeholder';
+import { MyCalendar } from '@/components/views/calendar/MyCalendar';
 
-// TODO: tela a ser implementada.
-export default function CalendarioPage() {
-  return <Placeholder title="Calendário" />;
+export default function Page() {
+  return <MyCalendar />;
 }

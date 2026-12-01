@@ -1,6 +1,11 @@
-import { Placeholder } from '@/components/common/Placeholder';
+import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/views/swaps/PageSkeleton';
+import { SwapInbox } from '@/components/views/swaps/SwapInbox';
 
-// TODO: tela a ser implementada.
 export default function TrocasPage() {
-  return <Placeholder title="Trocas" />;
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <SwapInbox />
+    </Suspense>
+  );
 }

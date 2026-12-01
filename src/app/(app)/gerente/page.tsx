@@ -1,6 +1,7 @@
-import { Placeholder } from '@/components/common/Placeholder';
+'use client';
 
-// TODO: tela a ser implementada.
+import { StaffingView } from '@/components/views/manager/StaffingView';
+
 export default function GerentePage() {
-  return <Placeholder title="Lotação" />;
+  return <StaffingView />;
 }

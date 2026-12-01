@@ -145,7 +145,7 @@ export function createExtra(s: MockState, id: string, input: CreateExtraInput): 
     ...s,
     extras: [...s.extras, extra],
     notifications: [
-      ...ids.map((userId) => notif(userId, 'extra_invite', 'Convite para plantão extra', `${fmtName(s, CURRENT_USER_ID)} convocou você para um extra ${input.period === 'day' ? 'diurno' : 'noturno'} em ${g?.name ?? 'seu grupo'} (${new Date(input.startsAt).toLocaleDateString('pt-BR')}).`, '/notificacoes')),
+      ...ids.map((userId) => notif(userId, 'extra_invite', 'Convite para plantão extra', `${fmtName(s, CURRENT_USER_ID)} convocou você para um extra ${input.period === 'day' ? 'diurno' : 'noturno'} em ${g?.name ?? 'seu grupo'} (${new Date(input.startsAt).toLocaleDateString('pt-BR')}).`, '/calendario')),
       ...s.notifications,
     ],
   };

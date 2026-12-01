@@ -1,6 +1,5 @@
-import { Placeholder } from '@/components/common/Placeholder';
+import { ShiftDetail } from '@/components/views/calendar/ShiftDetail';
 
-// TODO: tela a ser implementada.
-export default function IdPage() {
-  return <Placeholder title="Plantão" back="/calendario" />;
+export default function Page() {
+  return <ShiftDetail />;
 }

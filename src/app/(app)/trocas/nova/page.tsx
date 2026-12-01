@@ -1,6 +1,11 @@
-import { Placeholder } from '@/components/common/Placeholder';
+import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/views/swaps/PageSkeleton';
+import { SwapComposer } from '@/components/views/swaps/SwapComposer';
 
-// TODO: tela a ser implementada.
-export default function NovaPage() {
-  return <Placeholder title="Nova troca" back="/trocas" />;
+export default function NovaTrocaPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <SwapComposer />
+    </Suspense>
+  );
 }

@@ -1,6 +1,7 @@
-import { Placeholder } from '@/components/common/Placeholder';
+'use client';
 
-// TODO: tela a ser implementada.
+import { ReportView } from '@/components/views/manager/ReportView';
+
 export default function RelatorioPage() {
-  return <Placeholder title="Relatório" back="/gerente" />;
+  return <ReportView />;
 }

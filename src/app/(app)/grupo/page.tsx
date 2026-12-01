@@ -1,6 +1,5 @@
-import { Placeholder } from '@/components/common/Placeholder';
+import { GroupCalendar } from '@/components/views/calendar/GroupCalendar';
 
-// TODO: tela a ser implementada.
-export default function GrupoPage() {
-  return <Placeholder title="Grupo" />;
+export default function Page() {
+  return <GroupCalendar />;
 }

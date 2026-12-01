@@ -1,6 +1,7 @@
-import { Placeholder } from '@/components/common/Placeholder';
+'use client';
 
-// TODO: tela a ser implementada.
+import { NotificationCenter } from '@/components/views/notifications/NotificationCenter';
+
 export default function NotificacoesPage() {
-  return <Placeholder title="Notificações" />;
+  return <NotificationCenter />;
 }

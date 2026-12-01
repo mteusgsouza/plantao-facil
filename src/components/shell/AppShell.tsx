@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Bell, CalendarRange } from 'lucide-react';
-import { Suspense, type ReactNode } from 'react';
+import { Suspense, useSyncExternalStore, type ReactNode } from 'react';
 import { groupsForUser, pendingSwapsForUser, unreadNotifications } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { cn } from '@/lib/utils';
@@ -18,10 +18,22 @@ function Badge({ n }: { n: number }) {
   );
 }
 
+const noopSubscribe = () => () => {};
+
+/**
+ * A nav fica dentro de <Suspense> e hidrata depois do provider já ter lido o localStorage.
+ * Este hook local devolve false durante a hidratação do próprio componente, garantindo
+ * que o HTML do servidor (sempre visão de membro, sem badges) bata com o primeiro render do cliente.
+ */
+function useIsClient() {
+  return useSyncExternalStore(noopSubscribe, () => true, () => false);
+}
+
 function useNav() {
   const store = useMockStore();
-  const items = navFor(store.viewAs === 'manager');
-  const badges: Record<string, number> = { swaps: pendingSwapsForUser(store.state, store.currentUserId).length };
+  const isClient = useIsClient();
+  const items = navFor(isClient && store.viewAs === 'manager');
+  const badges: Record<string, number> = { swaps: isClient ? pendingSwapsForUser(store.state, store.currentUserId).length : 0 };
   return { items, badges };
 }
 
@@ -98,7 +110,8 @@ function BottomNav() {
 function Sidebar() {
   const pathname = usePathname();
   const { items, badges } = useNav();
-  const { viewAs } = useMockStore();
+  const { viewAs: storeViewAs } = useMockStore();
+  const viewAs = useIsClient() ? storeViewAs : 'member';
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-4 border-r bg-sidebar p-4 text-sidebar-foreground md:flex">
       <Link href="/calendario" className="flex items-center gap-2 px-2 text-lg font-semibold">

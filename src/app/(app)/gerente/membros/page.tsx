@@ -1,6 +1,7 @@
-import { Placeholder } from '@/components/common/Placeholder';
+'use client';
 
-// TODO: tela a ser implementada.
+import { MembersView } from '@/components/views/manager/MembersView';
+
 export default function MembrosPage() {
-  return <Placeholder title="Membros" back="/gerente" />;
+  return <MembersView />;
 }
