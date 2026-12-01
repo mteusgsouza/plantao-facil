@@ -133,6 +133,11 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **A-05** PWA: manifest + ícones; service worker/offline (serwist) fica para depois.
 - **A-06** Testes rodam sempre no fuso `America/Sao_Paulo` (fixado em `vitest.config.mts`), igual em qualquer
   máquina e no CI.
+- **A-07** Backend: **Supabase** (decidido em 2026-12-01, comparado com Neon). Login com Google é o Supabase Auth com
+  provedor Google (credenciais OAuth do Google Cloud; `access_type=offline` para guardar o refresh token do Google
+  Agenda). Motivo: o app depende de peças que o Supabase já traz juntas: RLS para a privacidade, `pg_cron` a cada
+  minuto para as notificações, Edge Functions/webhooks para o sync com o Google Agenda e Storage para atestados. Neon
+  exigiria montar auth, cron, storage e jobs à parte. Plano gratuito pausa após 1 semana sem uso (só afeta dev).
 
 ---
 
