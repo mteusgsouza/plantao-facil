@@ -2,6 +2,7 @@
 
 import { useState, type ComponentProps } from 'react';
 import { toast } from 'sonner';
+import { PersonalConflictNotice } from '@/components/common/PersonalConflictNotice';
 import { SwapStatusBadge } from '@/components/common/StatusBadge';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { ShiftLine } from '@/components/shift/ShiftLine';
@@ -11,10 +12,11 @@ import { firstName, formatDateTime } from '@/lib/format';
 import { shiftById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { historyOf, noticeLabel, swapKind } from '@/lib/schedule/transfers';
-import type { MockState, Shift, SwapRequest } from '@/lib/types';
+import type { MockState, PersonalEvent, Shift, SwapRequest } from '@/lib/types';
 import { SWAP_KIND_LABEL } from '@/lib/ui/transferLabels';
 import { cn } from '@/lib/utils';
 import { OfferedDates } from './OfferedDates';
+import { transferPersonalConflicts } from './swap-conflicts';
 
 export interface TransferRequestCardProps extends Omit<ComponentProps<'li'>, 'children'> {
   /** Pedido de desfazer troca (`undo`) ou de devolução (`return`). */
@@ -143,14 +145,12 @@ export function TransferRequestCard({ swap, side, className, ...props }: Transfe
         ) : null}
       </div>
       {received ? (
-        <div className="mt-3 flex gap-2">
-          <Button className="h-11 flex-1" disabled={needsChoice && !choice} onClick={() => accept(choice || undefined)}>
-            Aceitar
-          </Button>
-          <Button variant="outline" className="h-11 flex-1" onClick={() => reject('Pedido recusado')}>
-            Recusar
-          </Button>
-        </div>
+        <ReceivedActions
+          events={transferPersonalConflicts(state, swap, choice || undefined)}
+          acceptDisabled={needsChoice && !choice}
+          onAccept={() => accept(choice || undefined)}
+          onReject={() => reject('Pedido recusado')}
+        />
       ) : (
         <SentActions
           onCancel={() => {
@@ -166,6 +166,33 @@ export function TransferRequestCard({ swap, side, className, ...props }: Transfe
         <p className="mt-1.5 text-xs text-muted-foreground">Escolha uma data para aceitar.</p>
       ) : null}
     </li>
+  );
+}
+
+/** Recebido: aviso de compromisso pessoal (se houver) + Aceitar/Recusar. */
+function ReceivedActions({
+  events,
+  acceptDisabled,
+  onAccept,
+  onReject,
+}: {
+  events: PersonalEvent[];
+  acceptDisabled: boolean;
+  onAccept: () => void;
+  onReject: () => void;
+}) {
+  return (
+    <>
+      <PersonalConflictNotice events={events} className="mt-3" />
+      <div className="mt-3 flex gap-2">
+        <Button className="h-11 flex-1" disabled={acceptDisabled} onClick={onAccept}>
+          Aceitar
+        </Button>
+        <Button variant="outline" className="h-11 flex-1" onClick={onReject}>
+          Recusar
+        </Button>
+      </div>
+    </>
   );
 }
 

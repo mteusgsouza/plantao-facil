@@ -1,7 +1,17 @@
 import { addDays, startOfDay } from 'date-fns';
 import { isAvailable } from '../schedule/availability';
 import { parseSlotDate, shiftRange, slotDateKey, sameSlot } from '../schedule/slots';
-import type { ExtraOffer, ExtraSlot, LeaveRequest, MockState, PatternRequest, Period, Shift, User } from '../types';
+import type {
+  ExtraOffer,
+  ExtraSlot,
+  LeaveRequest,
+  MockState,
+  PatternRequest,
+  Period,
+  PersonalEvent,
+  Shift,
+  User,
+} from '../types';
 import { groupById, staffingForDay, staffingLevel, swapById, type StaffingSlot } from './selectors';
 import { MOCK_NOW } from './seed';
 
@@ -102,10 +112,12 @@ export interface ExtraOpportunity extends ExtraSlot {
   need: SlotNeed;
   /** Encostado em outro plantão dele: aceitar vira dobra (24h). */
   double: boolean;
+  /** Compromissos pessoais dele no mesmo horário: só aviso, não bloqueia (V-04). */
+  personal: PersonalEvent[];
 }
 /**
  * Turnos dos próximos `days` dias em que o usuário pode oferecer extra no grupo: futuros, sem sobreposição
- * (nem falta/compromisso) e ainda sem oferta pendente dele. Cada um traz a necessidade do turno.
+ * (nem falta) e ainda sem oferta pendente dele. Compromisso pessoal não tira o turno da lista, só vira aviso (V-04). Cada um traz a necessidade do turno.
  */
 export function extraOpportunities(
   s: MockState,
@@ -124,7 +136,7 @@ export function extraOpportunities(
       const slot = { date, period };
       const range = shiftRange(group, date, period);
       if (!range || range.start <= now || offered.some((o) => sameSlot(o, slot))) continue;
-      const av = isAvailable({ userId, startsAt: range.start, endsAt: range.end }, s);
+      const av = isAvailable({ userId, startsAt: range.start, endsAt: range.end }, s, { includePersonal: true });
       if (!av.ok) continue;
       out.push({
         ...slot,
@@ -132,6 +144,7 @@ export function extraOpportunities(
         end: range.end,
         need: slotNeed(s, groupId, slot),
         double: !!av.warnings?.includes('double'),
+        personal: av.personalConflicts ?? [],
       });
     }
   }

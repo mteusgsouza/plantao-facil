@@ -1,13 +1,14 @@
 import { addMonths, format, startOfDay, startOfMonth } from 'date-fns';
 import { periodLabel, weekdayAbbr } from '@/lib/format';
 import { isAvailable, type UnavailableReason } from '@/lib/schedule/availability';
+import { personalEventLabel } from '@/lib/schedule/personalNotice';
 import { doubleHoursLabel } from '@/lib/schedule/doubles';
 import { generateShifts } from '@/lib/schedule/generate';
-import type { Group, MockState, Period, SchedulePattern, Shift } from '@/lib/types';
+import type { Group, MockState, Period, PersonalEvent, SchedulePattern, Shift } from '@/lib/types';
 
 export interface PreviewConflict {
   shift: Shift;
-  reason: UnavailableReason;
+  reason: UnavailableReason | 'personal';
   text: string;
   /** Nome do grupo do plantão que bate (só em 'overlap'). */
   otherGroup?: string;
@@ -43,6 +44,8 @@ export interface PreviewInput {
 
 const WORKING = new Set(['scheduled', 'swapped']);
 const ms = (s: string) => new Date(s).getTime();
+/** Aviso (não bloqueia): o próprio usuário tem compromisso pessoal no horário do plantão. */
+const personalText = (ev: PersonalEvent) => `você tem um compromisso pessoal nesse horário: ${personalEventLabel(ev)}`;
 /** Horas da sequência contínua formada por dois plantões emendados. */
 const spanHours = (a: Shift, b: Shift) =>
   (Math.max(ms(a.endsAt), ms(b.endsAt)) - Math.min(ms(a.startsAt), ms(b.startsAt))) / 3_600_000;
@@ -88,8 +91,11 @@ export function computePreview({ state, userId, group, pattern, now }: PreviewIn
     const r = isAvailable({ userId, startsAt: sh.startsAt, endsAt: sh.endsAt }, state, {
       minRestHours: rest,
       ignoreShiftIds: ignore,
+      includePersonal: true,
     });
     if (r.ok) {
+      const ev = r.personalConflicts?.[0];
+      if (ev) conflicts.push({ shift: sh, reason: 'personal', text: personalText(ev) });
       if (r.warnings?.includes('double')) {
         const o = touching(sh);
         const hours = o ? spanHours(sh, o) : 24;
@@ -117,8 +123,6 @@ export function computePreview({ state, userId, group, pattern, now }: PreviewIn
       const o = mine.find((x) => s0 < ms(x.endsAt) && ms(x.startsAt) < e0);
       otherGroup = o ? groupName(o.groupId) : undefined;
       text = `bate com seu plantão${o ? ' no grupo ' + groupName(o.groupId) : ''}`;
-    } else if (r.reason === 'personal') {
-      text = 'você tem um compromisso na agenda';
     } else {
       text = 'há uma falta ou atestado registrado';
     }

@@ -43,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="pt-BR"
       // next-themes põe a classe do tema no <html> antes de hidratar.
       suppressHydrationWarning
-      className={`${fontSans.variable} ${fontDisplay.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${fontSans.variable} ${fontDisplay.variable} ${geistMono.variable} h-full scroll-smooth antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <ThemeProvider>

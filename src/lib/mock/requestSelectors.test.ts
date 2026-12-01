@@ -102,6 +102,24 @@ describe('necessidade e oportunidades de extra', () => {
     expect(extraOpportunities(s, { userId: 'u1', groupId: 'nada' })).toEqual([]);
   });
 
+  it('compromisso pessoal não tira o turno das oportunidades, só vira aviso', () => {
+    const ev = {
+      id: 'pe-x',
+      userId: 'u1',
+      title: 'Consulta',
+      startsAt: '2026-12-08T22:00:00-03:00',
+      endsAt: '2026-12-08T23:00:00-03:00',
+      allDay: false,
+      source: 'manual' as const,
+    };
+    const ops = extraOpportunities(
+      { ...s, personalEvents: [...s.personalEvents, ev] },
+      { userId: 'u1', groupId: 'g1', now: MOCK_NOW },
+    );
+    const night = ops.find((o) => o.date === '2026-12-08' && o.period === 'night');
+    expect(night?.personal.map((e) => e.id)).toContain('pe-x');
+  });
+
   it('uma oferta nova some das oportunidades', () => {
     const n = offerExtra(s, 'eoz', { groupId: 'g1', slots: [{ date: '2026-12-08', period: 'night' }] });
     const ops = extraOpportunities(n, { userId: 'u1', groupId: 'g1', now: MOCK_NOW });

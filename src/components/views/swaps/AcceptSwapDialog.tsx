@@ -2,6 +2,7 @@
 
 import { AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
+import { PersonalConflictNotice } from '@/components/common/PersonalConflictNotice';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -17,7 +18,7 @@ import { userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import type { Shift, SwapRequest } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { swapConflicts } from './swap-conflicts';
+import { swapConflicts, swapPersonalConflicts } from './swap-conflicts';
 import { shiftDayPeriod } from './swap-utils';
 
 export interface AcceptSwapDialogProps {
@@ -42,6 +43,7 @@ export function AcceptSwapDialog({
   const { state, acceptSwap } = useMockStore();
   const name = firstName(userById(state, swap.requesterId)?.name ?? 'A pessoa');
   const issues = open ? swapConflicts(state, swap, chosen) : [];
+  const personal = open ? swapPersonalConflicts(state, swap, chosen) : [];
   // dobra para o usuário atual: assume o plantão dela e (se houver) cede o escolhido
   const dbl = open
     ? previewDouble(
@@ -89,6 +91,7 @@ export function AcceptSwapDialog({
             </div>
           </div>
         ) : null}
+        <PersonalConflictNotice events={personal} className="text-sm" />
         {dbl ? (
           <div className="tone-warn flex gap-2 rounded-lg border p-3 text-sm">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -103,7 +106,7 @@ export function AcceptSwapDialog({
             Voltar
           </Button>
           <Button className="h-11" onClick={confirm}>
-            {issues.length ? 'Aceitar mesmo assim' : 'Confirmar'}
+            {issues.length || personal.length ? 'Aceitar mesmo assim' : 'Confirmar'}
           </Button>
         </DialogFooter>
       </DialogContent>

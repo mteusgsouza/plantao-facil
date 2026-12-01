@@ -14,15 +14,19 @@ export const PROTECTED_PREFIXES = [
   '/trocas',
 ] as const;
 
+export const LANDING_PATH = '/';
 export const LOGIN_PATH = '/login';
 export const HOME_PATH = '/calendario';
 export const ONBOARDING_PATH = '/onboarding';
 
 const matches = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
 
-/** A rota exige usuário logado? `/` também, porque só redireciona para o calendário. */
-export const isProtectedPath = (pathname: string): boolean =>
-  pathname === '/' || PROTECTED_PREFIXES.some((p) => matches(pathname, p));
+/** A rota exige usuário logado? `/` é pública (landing page); quem já está logado é redirecionado ao calendário. */
+export const isProtectedPath = (pathname: string): boolean => PROTECTED_PREFIXES.some((p) => matches(pathname, p));
+
+/** Para onde mandar quem já tem sessão e abriu `/` (landing) ou `/login`; `null` = segue normal. */
+export const redirectForLoggedIn = (pathname: string): string | null =>
+  pathname === LANDING_PATH || pathname === LOGIN_PATH ? HOME_PATH : null;
 
 /**
  * Destino seguro depois do login: só caminhos internos (`/algo`), nunca `//host` ou URL absoluta (evita open

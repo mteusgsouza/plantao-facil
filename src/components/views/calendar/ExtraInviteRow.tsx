@@ -3,6 +3,7 @@
 import { AlertTriangle, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { PersonalConflictNotice } from '@/components/common/PersonalConflictNotice';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -32,6 +33,7 @@ function useExtraCheck(ex: ExtraRequest) {
   const g = groupById(state, ex.groupId);
   const av = isAvailable({ userId: currentUserId, startsAt: ex.startsAt, endsAt: ex.endsAt }, state, {
     minRestHours: g?.minRestHours ?? 11,
+    includePersonal: true,
   });
   const dbl =
     av.ok && av.warnings?.includes('double')
@@ -43,7 +45,7 @@ function useExtraCheck(ex: ExtraRequest) {
           period: ex.period,
         })
       : undefined;
-  return { group: g, ok: av.ok, dbl };
+  return { group: g, ok: av.ok, dbl, personal: av.personalConflicts };
 }
 
 type Dbl = NonNullable<ReturnType<typeof useExtraCheck>['dbl']>;
@@ -93,7 +95,7 @@ function DoubleConfirmDialog({
 export function ExtraInviteRow({ ex, left, ...props }: ExtraInviteRowProps) {
   const { currentUserId, respondExtra } = useMockStore();
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const { group: g, ok, dbl } = useExtraCheck(ex);
+  const { group: g, ok, dbl, personal } = useExtraCheck(ex);
 
   const accept = () => {
     const res = respondExtra(ex.id, currentUserId, 'accepted');
@@ -127,6 +129,7 @@ export function ExtraInviteRow({ ex, left, ...props }: ExtraInviteRowProps) {
       {...props}
     >
       {!ok ? <p className="mt-1 font-medium text-destructive">Você tem conflito nesse horário.</p> : null}
+      <PersonalConflictNotice events={personal} className="mt-2" />
       {dbl ? (
         <p className="tone-warn mt-2 flex items-start gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium">
           <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />

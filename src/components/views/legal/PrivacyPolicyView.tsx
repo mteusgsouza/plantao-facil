@@ -21,7 +21,7 @@ export function PrivacyPolicyView(props: Omit<ComponentProps<typeof LegalPage>, 
           </p>
           <p>
             Não vendemos seus dados, não mostramos anúncios e não usamos suas informações para treinar inteligência
-            artificial. Sua agenda pessoal é privada: nem o gerente vê os detalhes.
+            artificial. Sua agenda pessoal, inclusive o que vier do Google Agenda, só você vê: nem o gerente tem acesso.
           </p>
           <p>Você pode pedir acesso, correção ou exclusão dos seus dados a qualquer momento, por e-mail.</p>
         </>

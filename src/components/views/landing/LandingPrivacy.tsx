@@ -1,0 +1,61 @@
+import { CalendarPlus, CalendarSync, Lock } from 'lucide-react';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
+import type { LandingItem } from './landingContent';
+import { LandingIconCard } from './LandingIconCard';
+import { LandingSection, type LandingSectionProps } from './LandingSection';
+
+const POINTS: LandingItem[] = [
+  {
+    icon: CalendarPlus,
+    title: 'Anote o que precisar',
+    text: 'Consulta, aula, aniversário da família: cadastre seus compromissos e veja tudo junto com os plantões. Se algo cair no mesmo horário de uma troca ou extra, o app avisa antes de você aceitar.',
+    tone: 'personal',
+  },
+  {
+    icon: CalendarSync,
+    title: 'Conecte com o Google Agenda',
+    text: 'Traga os eventos que você já tem no Google Agenda e leve seus plantões para lá, numa agenda separada chamada "Plantões".',
+    tone: 'night',
+  },
+  {
+    icon: Lock,
+    title: 'Visível só para você',
+    text: 'Seus compromissos, inclusive os do Google Agenda, ficam guardados só para você. Ninguém mais vê, nem o gestor.',
+    tone: 'ok',
+  },
+];
+
+const LINK = 'font-medium text-foreground underline underline-offset-4';
+
+/** Agenda pessoal junto com os plantões (compromissos + Google Agenda), com privacidade e links legais. */
+export function LandingPrivacy({ className, classNames, ...props }: LandingSectionProps) {
+  return (
+    <LandingSection
+      id="agenda"
+      data-slot="landing-privacy"
+      title="Plantão e vida pessoal na mesma agenda"
+      subtitle="Concilie a escala com tudo o que acontece fora do hospital, com total privacidade."
+      classNames={classNames}
+      {...props}
+      className={cn(className)}
+    >
+      <ul className="grid gap-4 md:grid-cols-3">
+        {POINTS.map((item) => (
+          <LandingIconCard key={item.title} item={item} />
+        ))}
+      </ul>
+      <p className="mt-6 text-sm text-muted-foreground">
+        Saiba mais na{' '}
+        <Link href="/privacy-policy" className={LINK}>
+          Política de Privacidade
+        </Link>{' '}
+        e nos{' '}
+        <Link href="/terms-of-service" className={LINK}>
+          Termos de Uso
+        </Link>
+        .
+      </p>
+    </LandingSection>
+  );
+}

@@ -5,12 +5,14 @@ export interface AvailabilityState {
   personalEvents: PersonalEvent[];
   absences?: Absence[];
 }
-export type UnavailableReason = 'overlap' | 'rest' | 'personal' | 'absence';
-export type AvailabilityWarning = 'rest' | 'double';
+export type UnavailableReason = 'overlap' | 'rest' | 'absence';
+export type AvailabilityWarning = 'rest' | 'double' | 'personal';
 export interface AvailabilityResult {
   ok: boolean;
   reason?: UnavailableReason;
   warnings?: AvailabilityWarning[];
+  /** Eventos da agenda pessoal que batem com o horário; só vem com `includePersonal` (aviso 'personal'). */
+  personalConflicts?: PersonalEvent[];
 }
 
 const HOUR = 3_600_000;
@@ -28,6 +30,12 @@ export interface AvailabilityOptions {
   minRestHours?: number;
   /** Plantões a desconsiderar (ex.: o plantão que ele está cedendo na troca). */
   ignoreShiftIds?: string[];
+  /**
+   * Avisar de eventos da agenda pessoal no mesmo horário (aviso 'personal' + `personalConflicts`). Use SÓ quando
+   * o slot é do PRÓPRIO usuário que está decidindo: a agenda pessoal é invisível para os outros (colegas, gerente).
+   * Padrão false: o evento pessoal é ignorado.
+   */
+  includePersonal?: boolean;
 }
 
 function hasAbsenceConflict(
@@ -57,12 +65,13 @@ function adjacencyWarnings(mine: Shift[], s: number, e: number, rest: number): A
 
 /**
  * O usuário pode cobrir [startsAt, endsAt)? Bloqueiam: sobreposição real de horário com plantão atribuído
- * a ele em QUALQUER grupo (scheduled/swapped), falta/atestado declarado e evento pessoal.
+ * a ele em QUALQUER grupo (scheduled/swapped) e falta/atestado declarado.
  * Plantões emendados (fim == início) são permitidos. Avisos (não bloqueiam): 'double' (emendado com outro
- * plantão, ex.: dia + noite) e 'rest' (intervalo > 0 e menor que `opts.minRestHours`).
- * Ordem de verificação: overlap, absence, personal.
+ * plantão, ex.: dia + noite), 'rest' (intervalo > 0 e menor que `opts.minRestHours`) e 'personal' (evento da
+ * agenda pessoal no mesmo horário; só com `opts.includePersonal`, nunca bloqueia nem aparece para outras pessoas).
+ * Ordem de verificação: overlap, absence.
  *
- * Assinatura: `isAvailable({ userId, startsAt, endsAt }, state, { minRestHours?, ignoreShiftIds? })`.
+ * Assinatura: `isAvailable({ userId, startsAt, endsAt }, state, { minRestHours?, ignoreShiftIds?, includePersonal? })`.
  */
 export function isAvailable(
   slot: AvailabilitySlot,
@@ -77,8 +86,11 @@ export function isAvailable(
 
   if (mine.some((x) => overlaps(s, e, ms(x.startsAt), ms(x.endsAt)))) return { ok: false, reason: 'overlap' };
   if (hasAbsenceConflict({ userId, s, e }, state, ignore)) return { ok: false, reason: 'absence' };
-  if (state.personalEvents.some((ev) => ev.userId === userId && overlaps(s, e, ms(ev.startsAt), ms(ev.endsAt))))
-    return { ok: false, reason: 'personal' };
   const warnings = adjacencyWarnings(mine, s, e, (opts.minRestHours ?? 0) * HOUR);
-  return warnings.length ? { ok: true, warnings } : { ok: true };
+  const personalConflicts = opts.includePersonal
+    ? state.personalEvents.filter((ev) => ev.userId === userId && overlaps(s, e, ms(ev.startsAt), ms(ev.endsAt)))
+    : [];
+  if (personalConflicts.length) warnings.push('personal');
+  if (!warnings.length) return { ok: true };
+  return personalConflicts.length ? { ok: true, warnings, personalConflicts } : { ok: true, warnings };
 }
