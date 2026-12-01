@@ -33,10 +33,10 @@ export function summarizeDoubles(items: PreviewDouble[]): DoubleSummaryItem[] {
     .sort((a, b) => b.doubles.length - a.doubles.length || a.otherGroup.localeCompare(b.otherGroup));
 }
 
-/** "Em 8 dias você emenda com seu diurno no grupo UTI Adulto (dobra de 24h)" */
+/** "Em 8 dias você emenda com seu diurno no grupo UTI Adulto (24h seguidas)" */
 export function doubleSummaryText(i: DoubleSummaryItem): string {
   const n = i.doubles.length;
-  return `Em ${n} ${n === 1 ? 'dia' : 'dias'} você emenda com seu ${periodLabel(i.otherPeriod).toLowerCase()} no grupo ${i.otherGroup} (dobra de ${doubleHoursLabel(i.hours)})`;
+  return `Em ${n} ${n === 1 ? 'dia' : 'dias'} você emenda com seu ${periodLabel(i.otherPeriod).toLowerCase()} no grupo ${i.otherGroup} (${doubleHoursLabel(i.hours)} seguidas)`;
 }
 
 /** "05/12 (sex)" */
@@ -45,10 +45,10 @@ export function doubleDayLabel(d: PreviewDouble): string {
   return `${format(date, 'dd/MM')} (${weekdayAbbr(date)})`;
 }
 
-/** Nota curta do cartão do passo "Seus dias": "dobra com UTI Adulto em 8 dias" (null sem dobras entre grupos). */
+/** Nota curta do cartão do passo "Seus dias": "emenda com UTI Adulto em 8 dias" (null sem dobras entre grupos). */
 export function doubleCardNote(items: DoubleSummaryItem[]): string | null {
   if (items.length === 0) return null;
   const total = items.reduce((n, i) => n + i.doubles.length, 0);
   const groups = [...new Set(items.map((i) => i.otherGroup))];
-  return `dobra com ${groups.join(' e ')} em ${total} ${total === 1 ? 'dia' : 'dias'}`;
+  return `emenda com ${groups.join(' e ')} em ${total} ${total === 1 ? 'dia' : 'dias'}`;
 }

@@ -12,7 +12,7 @@ export interface DoubleCandidatesListProps extends Omit<ComponentProps<'div'>, '
   onPick: (userId: string) => void;
 }
 
-/** "Disponíveis para dobra": seção recolhível; o extra emenda com um plantão já escalado. */
+/** "Podem emendar plantões": seção recolhível; o extra emenda com um plantão já escalado. */
 export function DoubleCandidatesList({ members, picked, onPick, className, ...props }: DoubleCandidatesListProps) {
   const [open, setOpen] = useState(false);
   return (
@@ -26,7 +26,7 @@ export function DoubleCandidatesList({ members, picked, onPick, className, ...pr
       >
         <Zap className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="flex-1 font-display text-base font-semibold">
-          Disponíveis para dobra{' '}
+          Podem emendar plantões{' '}
           <span className="text-sm font-normal text-muted-foreground num">({members.length})</span>
         </span>
         <ChevronDown className={cn('size-4 shrink-0 transition-transform', open && 'rotate-180')} aria-hidden />

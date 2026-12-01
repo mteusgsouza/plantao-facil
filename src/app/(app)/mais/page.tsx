@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import {
   Bell,
+  CalendarClock,
   CalendarDays,
   ChevronRight,
   FileText,
@@ -23,6 +24,7 @@ import { userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 
 const LINKS: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: '/escala', label: 'Minha escala', icon: CalendarClock },
   { href: '/agenda', label: 'Minha agenda pessoal', icon: CalendarDays },
   { href: '/notificacoes', label: 'Notificações', icon: Bell },
   { href: '/notificacoes/preferencias', label: 'Preferências de notificação', icon: Settings },

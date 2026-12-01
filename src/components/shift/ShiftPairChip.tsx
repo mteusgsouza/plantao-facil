@@ -100,7 +100,7 @@ export function ShiftPairChip({
   };
   const gvDay = colorOf(day);
   const gvNight = colorOf(night);
-  const aria = doubleHours ? `Diurno e noturno (dobra de ${doubleHours}h)` : 'Diurno e noturno';
+  const aria = doubleHours ? `Diurno e noturno (${doubleHours}h seguidas)` : 'Diurno e noturno';
   return (
     <span
       data-slot="shift-pair-chip"

@@ -100,6 +100,11 @@ export interface MockStore {
   cancelLeave: (id: string) => void;
   /** Gerente do grupo aprova (plantões viram folga) ou recusa. ok: false se o pedido não estiver pendente. */
   decideLeave: (id: string, input: A.DecideLeaveInput) => ActionResult;
+  /** Pede (ou, sendo gerente do grupo, aplica) a escala do usuário atual. `applied: true` = salva direto; `id` vazio = nada mudou. */
+  requestPattern: (input: Omit<A.RequestPatternInput, 'userId'>) => { id: string; applied: boolean };
+  cancelPatternRequest: (id: string) => void;
+  /** Gerente do grupo aprova (aplica a escala) ou recusa. ok: false se o pedido não estiver pendente. */
+  decidePattern: (id: string, input: A.DecidePatternInput) => ActionResult;
   /** Oferta de extra do usuário atual. Retorna o id (vazio se nenhum turno estiver livre). */
   offerExtra: (input: A.OfferExtraInput) => string;
   cancelExtraOffer: (id: string) => void;
@@ -175,6 +180,20 @@ const actions: Omit<MockStore, 'hydrated' | 'state' | 'now' | 'currentUserId' | 
   },
   cancelLeave: (id) => update((s) => A.cancelLeave(s, id)),
   decideLeave: (id, input) => decided((s) => A.decideLeave(s, id, input)),
+  requestPattern: (input) => {
+    const id = A.newId('pr');
+    let applied = false;
+    let outId = '';
+    update((s) => {
+      const r = A.requestPattern(s, id, { ...input, userId: CURRENT_USER_ID });
+      applied = r.applied;
+      outId = r.id;
+      return r.state;
+    });
+    return { id: outId, applied };
+  },
+  cancelPatternRequest: (id) => update((s) => A.cancelPatternRequest(s, id)),
+  decidePattern: (id, input) => decided((s) => A.decidePattern(s, id, input)),
   offerExtra: (input) => {
     const id = A.newId('eo');
     const before = current.state;

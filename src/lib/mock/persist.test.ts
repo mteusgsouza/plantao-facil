@@ -68,3 +68,10 @@ describe('resultados de actions', () => {
     );
   });
 });
+
+describe('parsePersisted: versão antiga sem pedidos de escala', () => {
+  it('volta ao seed', () => {
+    const old = { ...initialPersisted(), state: { ...createSeedState(), patternRequests: undefined } };
+    expect(parsePersisted(JSON.stringify(old)).state.patternRequests).toHaveLength(2);
+  });
+});

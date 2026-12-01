@@ -66,8 +66,7 @@ export function useOnboarding() {
     next,
     back: () => setStep((s) => Math.max(0, s - 1)),
     confirmGroup: () => {
-      const created = `Grupo "${form.name.trim()}" criado`;
-      toast.success(form.mode === 'join' ? `Você entrou em ${uti?.name ?? 'UTI Adulto'}` : created);
+      if (form.mode === 'create') toast.success(`Grupo "${form.name.trim()}" criado`);
       next();
     },
   };

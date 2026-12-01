@@ -9,6 +9,7 @@ import type {
   LeaveRequest,
   MockState,
   NotificationPrefs,
+  PatternRequest,
   PersonalEvent,
   SchedulePattern,
   Shift,
@@ -48,6 +49,7 @@ export const users: User[] = [
   user('u10', 'Lucas Barros'),
   user('u11', 'Camila Freitas'),
   user('u12', 'Thiago Moreira'),
+  user('u13', 'Lucas Almeida'),
 ];
 
 export const groups: Group[] = [
@@ -88,6 +90,8 @@ export const members: GroupMember[] = [
   { groupId: 'g2', userId: 'u9', role: 'manager' },
   // Quem trabalha em dois hospitais: u10 e u11 também estão na UTI (dobras entre grupos).
   ...['u10', 'u11'].map((userId): GroupMember => ({ groupId: 'g1', userId, role: 'member' })),
+  // u13 pediu para entrar na UTI e aguarda o gerente (ainda não é membro ativo).
+  { groupId: 'g1', userId: 'u13', role: 'member', status: 'pending' },
 ];
 
 // Âncoras (dias ímpares de nov/dez = "ímpar"; pares = "par"). 12x36 => duty 12, cycle 48.
@@ -441,6 +445,42 @@ allShifts.push({
   history: [{ type: 'extra', fromUserId: 'u2', toUserId: 'u1', at: iso(2026, 11, 28, 10, 5) }],
 });
 
+// ---- Pedidos de escala (entrada no grupo e mudança) ----
+const patternRequests: PatternRequest[] = [
+  {
+    id: 'pr1',
+    userId: 'u13',
+    groupId: 'g1',
+    kind: 'join',
+    pattern: {
+      kind: 'cycle',
+      startTime: '07:00',
+      anchorStart: iso(2026, 12, 2, 7),
+      dutyHours: 12,
+      cycleHours: 48,
+      label: '12x36',
+    },
+    status: 'pending',
+    createdAt: iso(2026, 11, 30, 18, 20),
+  },
+  {
+    id: 'pr2',
+    userId: 'u4',
+    groupId: 'g1',
+    kind: 'change',
+    pattern: {
+      kind: 'cycle',
+      startTime: '07:00',
+      anchorStart: iso(2026, 12, 6, 7),
+      dutyHours: 24,
+      cycleHours: 96,
+      label: '24x72',
+    },
+    status: 'pending',
+    createdAt: iso(2026, 11, 30, 21, 5),
+  },
+];
+
 // ---- Pedidos de folga e ofertas de extra ----
 const leaves: LeaveRequest[] = [];
 {
@@ -577,7 +617,7 @@ const notifications: AppNotification[] = [
     id: 'n11',
     userId: 'u1',
     type: 'extra_invite',
-    title: 'Convite para extra noturno (dobra)',
+    title: 'Convite para extra noturno (24h seguidas)',
     body: 'Carla Souza convocou você para um extra noturno na UTI Adulto em 07/12 (19h–07h). Se aceitar, você emenda com seu diurno: 24h seguidas.',
     sendAt: iso(2026, 12, 1, 8, 40),
     read: false,
@@ -730,6 +770,7 @@ export function createSeedState(): MockState {
     extras,
     leaves,
     extraOffers,
+    patternRequests,
     notifications,
     prefs: defaultPrefs,
   });

@@ -65,9 +65,20 @@ interface GroupInput {
   fromOnboarding: boolean;
   pickedGroup: string | null;
   activeGroupId: string | null | undefined;
+  /** Grupo vindo de `?group=`: já escolhido, sem passo de grupo. */
+  forcedGroupId?: string | null;
 }
 
-export function resolveGroup({ groups, needsGroup, fromOnboarding, pickedGroup, activeGroupId }: GroupInput) {
+export function resolveGroup({
+  groups,
+  needsGroup,
+  fromOnboarding,
+  pickedGroup,
+  activeGroupId,
+  forcedGroupId,
+}: GroupInput) {
+  const forced = groups.find((g) => g.id === forcedGroupId);
+  if (forced) return forced;
   if (needsGroup) return groups.find((g) => g.id === pickedGroup);
   const preferred = fromOnboarding ? activeGroupId : undefined;
   return groups.find((g) => g.id === preferred) ?? groups[0];

@@ -1,11 +1,10 @@
 'use client';
 
 import type { ComponentProps } from 'react';
-import { Clock, Moon, Sun } from 'lucide-react';
 import { OptionCard } from '@/components/common/OptionCard';
 import { FormField } from '@/components/common/FormField';
 import { cn } from '@/lib/utils';
-import { SCALE_TYPES, WEEK, WEEK_ORDER, type ScaleValue, type StartKind } from './scale';
+import { SCALE_TYPES, WEEK, WEEK_ORDER, type ScaleValue } from './scale';
 
 export interface ScalePickerProps extends Omit<ComponentProps<'div'>, 'onChange'> {
   value: ScaleValue | null;
@@ -94,87 +93,6 @@ export function WeekdayPicker({ value, onToggle, className, ...props }: WeekdayP
           </button>
         );
       })}
-    </div>
-  );
-}
-
-export interface StartPickerProps extends Omit<ComponentProps<'div'>, 'onChange'> {
-  kind: StartKind;
-  onKind: (k: StartKind) => void;
-  other: string;
-  onOther: (v: string) => void;
-  dayStart: string;
-  nightStart: string;
-  /** Se informado, mostra o campo de duração em "Outro horário". */
-  duration?: number;
-  onDuration?: (n: number) => void;
-  /** Aviso discreto por turno (ex.: colisão com plantões que a pessoa já tem). */
-  hints?: Partial<Record<StartKind, string>>;
-}
-
-const hourOf = (s: string) => s.slice(0, 2) + 'h';
-
-export function StartPicker({
-  kind,
-  onKind,
-  other,
-  onOther,
-  dayStart,
-  nightStart,
-  duration,
-  onDuration,
-  hints,
-  className,
-  ...props
-}: StartPickerProps) {
-  return (
-    <div data-slot="start-picker" {...props} className={cn('space-y-3', className)}>
-      <div role="radiogroup" aria-label="Turno" className="grid grid-cols-3 gap-2">
-        <OptionCard selected={kind === 'day'} onSelect={() => onKind('day')} className="items-center text-center">
-          <Sun className="size-5 text-day-fg" aria-hidden />
-          <span className="text-sm font-semibold">Diurno</span>
-          <span className="text-xs text-muted-foreground num">
-            {hourOf(dayStart)}–{hourOf(nightStart)}
-          </span>
-          {hints?.day ? <span className="text-[11px] leading-tight text-critical-fg">{hints.day}</span> : null}
-        </OptionCard>
-        <OptionCard selected={kind === 'night'} onSelect={() => onKind('night')} className="items-center text-center">
-          <Moon className="size-5 text-night-fg" aria-hidden />
-          <span className="text-sm font-semibold">Noturno</span>
-          <span className="text-xs text-muted-foreground num">
-            {hourOf(nightStart)}–{hourOf(dayStart)}
-          </span>
-          {hints?.night ? <span className="text-[11px] leading-tight text-critical-fg">{hints.night}</span> : null}
-        </OptionCard>
-        <OptionCard selected={kind === 'other'} onSelect={() => onKind('other')} className="items-center text-center">
-          <Clock className="size-5 text-muted-foreground" aria-hidden />
-          <span className="text-sm font-semibold">Outro</span>
-          <span className="text-xs text-muted-foreground">horário</span>
-        </OptionCard>
-      </div>
-      {kind === 'other' ? (
-        <div data-slot="start-picker-other" className="flex flex-wrap gap-3 rounded-xl border bg-muted/40 p-3">
-          <FormField
-            label="Horário de início"
-            classNames={{ input: 'w-36 num' }}
-            inputProps={{ type: 'time', value: other, onChange: (e) => onOther(e.target.value) }}
-          />
-          {onDuration ? (
-            <FormField
-              label="Duração (horas)"
-              classNames={{ input: 'w-28 num' }}
-              inputProps={{
-                type: 'number',
-                inputMode: 'numeric',
-                min: 1,
-                max: 24,
-                value: duration || '',
-                onChange: (e) => onDuration(Number(e.target.value)),
-              }}
-            />
-          ) : null}
-        </div>
-      ) : null}
     </div>
   );
 }

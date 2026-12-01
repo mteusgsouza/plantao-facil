@@ -27,7 +27,7 @@ function StepContent({ o }: { o: Onboarding }) {
     case 2:
       return <StepPermissions notif={o.notif} onNotif={o.setNotif} gcal={o.gcal} onGcal={o.setGcal} />;
     default:
-      return <StepReady name={o.shownName} />;
+      return <StepReady name={o.shownName} join={o.form.mode === 'join'} />;
   }
 }
 
@@ -54,7 +54,9 @@ export function OnboardingView() {
         onNext={o.next}
         onBack={o.back}
         onConfirmGroup={o.confirmGroup}
-        onCreateSchedule={() => router.push('/escala/nova?from=onboarding')}
+        onCreateSchedule={() =>
+          router.push(o.form.mode === 'join' ? '/escala/nova?from=onboarding&join=1' : '/escala/nova?from=onboarding')
+        }
         onSkip={() => router.push('/calendario')}
       />
     </main>

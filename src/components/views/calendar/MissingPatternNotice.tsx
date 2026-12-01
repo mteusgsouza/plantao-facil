@@ -4,9 +4,10 @@ import { cn } from '@/lib/utils';
 
 export interface MissingPatternNoticeProps extends React.ComponentProps<'div'> {
   groupName: string;
+  groupId: string;
 }
 
-export function MissingPatternNotice({ groupName, className, ...props }: MissingPatternNoticeProps) {
+export function MissingPatternNotice({ groupName, groupId, className, ...props }: MissingPatternNoticeProps) {
   return (
     <div
       data-slot="missing-pattern-notice"
@@ -16,7 +17,10 @@ export function MissingPatternNotice({ groupName, className, ...props }: Missing
       <span>
         Você ainda não cadastrou sua escala em <strong>{groupName}</strong>.
       </span>
-      <Link href="/escala/nova" className={cn(buttonVariants({ size: 'sm' }), 'h-11 shrink-0 px-3 sm:h-8')}>
+      <Link
+        href={`/escala/nova?group=${groupId}`}
+        className={cn(buttonVariants({ size: 'sm' }), 'h-11 shrink-0 px-3 sm:h-8')}
+      >
         Cadastrar escala
       </Link>
     </div>

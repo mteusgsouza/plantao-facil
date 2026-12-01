@@ -16,6 +16,8 @@ export interface StepReviewProps extends ComponentProps<'div'> {
   now: Date;
   /** Nome do grupo cuja escala atual será substituída (se houver). */
   replacesIn?: string;
+  /** Aplica na hora (gerente) em vez de virar pedido: muda o texto do aviso de substituição. */
+  direct?: boolean;
 }
 
 function ReviewLine({ row, onEdit }: { row: ReviewRow; onEdit: (step: StepId) => void }) {
@@ -50,6 +52,7 @@ export function StepReview({
   preview,
   now,
   replacesIn,
+  direct = true,
   className,
   ...props
 }: StepReviewProps) {
@@ -69,7 +72,9 @@ export function StepReview({
       {replacesIn ? (
         <p className="flex items-start gap-2 text-sm text-muted-foreground">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Confirmar substitui sua escala atual em {replacesIn}: os plantões futuros dela são trocados pelos novos.
+          {direct
+            ? `Confirmar substitui sua escala atual em ${replacesIn}: os plantões futuros dela são trocados pelos novos.`
+            : `Se o gerente aprovar, sua escala atual em ${replacesIn} é substituída e os plantões futuros dela são trocados pelos novos. Até lá, nada muda.`}
         </p>
       ) : null}
     </div>

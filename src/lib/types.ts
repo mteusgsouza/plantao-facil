@@ -28,6 +28,8 @@ export interface GroupMember {
   groupId: string;
   userId: string;
   role: Role;
+  /** 'pending': pediu para entrar e aguarda o gerente (não é membro ativo). Ausente = ativo. */
+  status?: 'pending' | 'active';
 }
 export interface SchedulePattern {
   id: string;
@@ -47,6 +49,19 @@ export interface SchedulePattern {
   cycleHours: number;
   label: string; /* '12x36', 'Dias pares', 'Seg, qua, sex' */
   active: boolean;
+}
+/** Dados de uma escala ainda não aplicada (pedido de cadastro/mudança). */
+export interface PatternDraft {
+  kind: SchedulePattern['kind'];
+  parity?: 'even' | 'odd';
+  weekdays?: number[];
+  /** 'HH:mm' */
+  startTime: string;
+  /** cycle: primeiro plantao do ciclo (ISO). parity/weekdays: opcional (padrao: inicio de hoje). */
+  anchorStart?: string;
+  dutyHours: number;
+  cycleHours?: number;
+  label: string;
 }
 /** Tipo de evento na cadeia de um plantão: `swap`/`cover` (troca com/sem contrapartida), `undo` (troca desfeita), `return` (devolvido a alguém da cadeia), `extra` (plantão extra aceito) e `leave` (folga aprovada). */
 export type TransferType = 'swap' | 'cover' | 'undo' | 'return' | 'extra' | 'leave';
@@ -139,6 +154,20 @@ export interface LeaveRequest {
   decidedBy?: string;
   managerNote?: string;
 }
+/** Pedido de escala do membro: `join` (entrar no grupo) ou `change` (cadastrar/mudar); o gerente aprova ou recusa. */
+export interface PatternRequest {
+  id: string;
+  userId: string;
+  groupId: string;
+  kind: 'join' | 'change';
+  pattern: PatternDraft;
+  status: RequestStatus;
+  createdAt: string;
+  decidedAt?: string;
+  decidedBy?: string;
+  /** Motivo da recusa, escrito pelo gerente. */
+  note?: string;
+}
 /** Turno (dia + período) em que o membro se oferece para um extra. `date` é YYYY-MM-DD. */
 export interface ExtraSlot {
   date: string;
@@ -169,7 +198,9 @@ export type NotificationType =
   | 'leave_request'
   | 'leave_decision'
   | 'extra_offer'
-  | 'extra_offer_decision';
+  | 'extra_offer_decision'
+  | 'pattern_request'
+  | 'pattern_decision';
 export interface AppNotification {
   id: string;
   userId: string;
@@ -204,6 +235,7 @@ export interface MockState {
   extras: ExtraRequest[];
   leaves: LeaveRequest[];
   extraOffers: ExtraOffer[];
+  patternRequests: PatternRequest[];
   notifications: AppNotification[];
   /** Preferências do usuário atual (u1). */
   prefs: NotificationPrefs;

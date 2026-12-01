@@ -49,8 +49,8 @@ export function DoubleBadge({
     <span
       data-slot="double-badge"
       data-variant={variant}
-      title={`Dobra de ${label}`}
-      aria-label={`Dobra de ${label}`}
+      title={`${label} seguidas`}
+      aria-label={`${label} seguidas`}
       {...props}
       className={cn(
         'inline-flex items-center justify-center rounded-full bg-foreground leading-none font-bold text-background num',
@@ -66,7 +66,7 @@ export function DoubleBadge({
   );
 }
 
-/** Linha "Dobra de 24h · 07h → 07h (com o noturno extra)". */
+/** Linha "Emenda com seu plantão noturno extra: 24h seguidas, de seg 07h até ter 07h". */
 export function DoubleLine({
   shift,
   doubles,

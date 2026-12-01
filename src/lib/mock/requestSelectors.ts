@@ -1,7 +1,7 @@
 import { addDays, startOfDay } from 'date-fns';
 import { isAvailable } from '../schedule/availability';
 import { parseSlotDate, shiftRange, slotDateKey, sameSlot } from '../schedule/slots';
-import type { ExtraOffer, ExtraSlot, LeaveRequest, MockState, Period, Shift, User } from '../types';
+import type { ExtraOffer, ExtraSlot, LeaveRequest, MockState, PatternRequest, Period, Shift, User } from '../types';
 import { groupById, staffingForDay, staffingLevel, swapById, type StaffingSlot } from './selectors';
 import { MOCK_NOW } from './seed';
 
@@ -14,21 +14,32 @@ export const leavesForUser = (s: MockState, userId: string): LeaveRequest[] =>
 export const extraOffersForUser = (s: MockState, userId: string): ExtraOffer[] =>
   s.extraOffers.filter((o) => o.userId === userId).sort(byRecent);
 
-/** Pendências do gerente por grupo: folgas e ofertas aguardando decisão. */
+/** Pedidos de escala pendentes do grupo (mais recentes primeiro). */
+export const pendingPatternRequestsForGroup = (s: MockState, groupId: string): PatternRequest[] =>
+  s.patternRequests.filter((r) => r.groupId === groupId && r.status === 'pending').sort(byRecent);
+/** Último pedido de escala pendente do usuário no grupo. */
+export const patternRequestForUser = (s: MockState, userId: string, groupId: string): PatternRequest | undefined =>
+  s.patternRequests
+    .filter((r) => r.userId === userId && r.groupId === groupId && r.status === 'pending')
+    .sort(byRecent)[0];
+
+/** Pendências do gerente por grupo: folgas, ofertas e pedidos de escala aguardando decisão. */
 export function pendingForGroup(s: MockState, groupId: string) {
   return {
+    patterns: pendingPatternRequestsForGroup(s, groupId),
     leaves: s.leaves.filter((l) => l.groupId === groupId && l.status === 'pending').sort(byRecent),
     offers: s.extraOffers.filter((o) => o.groupId === groupId && o.status === 'pending').sort(byRecent),
   };
 }
 export const pendingCountForGroup = (s: MockState, groupId: string): number => {
   const p = pendingForGroup(s, groupId);
-  return p.leaves.length + p.offers.length;
+  return p.leaves.length + p.offers.length + p.patterns.length;
 };
 
 /** Histórico do grupo (já decididos ou cancelados), mais recentes primeiro. */
 export function historyForGroup(s: MockState, groupId: string) {
   return {
+    patterns: s.patternRequests.filter((r) => r.groupId === groupId && r.status !== 'pending').sort(byRecent),
     leaves: s.leaves.filter((l) => l.groupId === groupId && l.status !== 'pending').sort(byRecent),
     offers: s.extraOffers.filter((o) => o.groupId === groupId && o.status !== 'pending').sort(byRecent),
   };
@@ -39,7 +50,8 @@ export function pendingRequestsForUser(s: MockState, userId: string): number {
   const swaps = s.swaps.filter((w) => w.status === 'pending' && w.targetId === userId).length;
   const leaves = s.leaves.filter((l) => l.userId === userId && l.status === 'pending').length;
   const offers = s.extraOffers.filter((o) => o.userId === userId && o.status === 'pending').length;
-  return swaps + leaves + offers;
+  const patterns = s.patternRequests.filter((r) => r.userId === userId && r.status === 'pending').length;
+  return swaps + leaves + offers + patterns;
 }
 
 /** O plantão tem um pedido de folga pendente? */
@@ -140,7 +152,7 @@ export const hasPendingSwap = (s: MockState, shift: Shift): boolean =>
 /** Gerentes do grupo (para "Aguardando aprovação de Fulano"). */
 export const managersOfGroup = (s: MockState, groupId: string): User[] =>
   s.members
-    .filter((m) => m.groupId === groupId && m.role === 'manager')
+    .filter((m) => m.groupId === groupId && m.role === 'manager' && m.status !== 'pending')
     .flatMap((m) => s.users.filter((u) => u.id === m.userId));
 
 export interface OfferSlotInfo {

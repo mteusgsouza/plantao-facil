@@ -25,7 +25,9 @@ export function FreeMembersList({ members, doubleCount, picked, onPick, classNam
         <EmptyState
           icon={UserPlus}
           title="Ninguém de folga"
-          description={doubleCount ? 'Há pessoas disponíveis para dobra, logo abaixo.' : 'Tente outro dia ou turno.'}
+          description={
+            doubleCount ? 'Há pessoas que podem emendar plantões, logo abaixo.' : 'Tente outro dia ou turno.'
+          }
         />
       ) : (
         <ul className="space-y-2">

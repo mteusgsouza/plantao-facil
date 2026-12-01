@@ -7,12 +7,14 @@ import { useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { buttonVariants } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { patternRequestForUser } from '@/lib/mock/requestSelectors';
 import { groupsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { groupColorVars } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 import { DayPanel } from './DayPanel';
 import { PendingActions } from './PendingActions';
+import { PendingJoinNotices } from './PendingJoinNotice';
 import { Legend } from './Legend';
 import { MissingPatternNotice } from './MissingPatternNotice';
 import { MyCalendarList } from './MyCalendarList';
@@ -36,7 +38,9 @@ export function MyCalendar({ className, ...props }: React.ComponentProps<'div'>)
   const groups = groupsForUser(state, currentUserId);
   const groupFilter = filter === 'all' || groups.some((g) => g.id === filter) ? filter : 'all';
   const missingPattern = groups.filter(
-    (g) => !state.patterns.some((p) => p.userId === currentUserId && p.groupId === g.id && p.active),
+    (g) =>
+      !state.patterns.some((p) => p.userId === currentUserId && p.groupId === g.id && p.active) &&
+      !patternRequestForUser(state, currentUserId, g.id),
   );
   const { shiftsByDay, eventsByDay, listItems } = useMyCalendarData(month, groupFilter);
 
@@ -57,8 +61,9 @@ export function MyCalendar({ className, ...props }: React.ComponentProps<'div'>)
         <NextShiftCard />
         <PendingActions />
 
+        <PendingJoinNotices />
         {missingPattern.map((g) => (
-          <MissingPatternNotice key={g.id} groupName={g.name} />
+          <MissingPatternNotice key={g.id} groupId={g.id} groupName={g.name} />
         ))}
 
         <div className="flex flex-wrap items-center justify-between gap-2">

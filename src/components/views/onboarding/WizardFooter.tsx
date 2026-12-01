@@ -13,6 +13,8 @@ export interface WizardFooterProps extends ComponentProps<'div'> {
   onBack: () => void;
   onNext: () => void;
   onConfirm: () => void;
+  /** Texto do botão na revisão (padrão: "Salvar escala"). */
+  confirmLabel?: string;
 }
 
 /** Barra fixa inferior do assistente: Voltar + Continuar / Confirmar escala. */
@@ -24,6 +26,7 @@ export function WizardFooter({
   onBack,
   onNext,
   onConfirm,
+  confirmLabel = 'Salvar escala',
   className,
   ...props
 }: WizardFooterProps) {
@@ -52,7 +55,7 @@ export function WizardFooter({
           disabled={!canContinue}
           onClick={isReview ? onConfirm : onNext}
         >
-          {isReview ? 'Confirmar escala' : 'Continuar'}
+          {isReview ? confirmLabel : 'Continuar'}
         </Button>
       </div>
     </div>

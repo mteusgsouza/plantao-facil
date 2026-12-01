@@ -33,7 +33,7 @@ describe('selectors: pedidos', () => {
     const p = pendingForGroup(s, 'g1');
     expect(p.leaves.map((l) => l.id)).toEqual(['lv2', 'lv1']);
     expect(p.offers.map((o) => o.id)).toEqual(['eo2', 'eo1']);
-    expect(pendingCountForGroup(s, 'g1')).toBe(4);
+    expect(pendingCountForGroup(s, 'g1')).toBe(6);
     expect(pendingCountForGroup(s, 'g2')).toBe(0);
     expect(historyForGroup(s, 'g1').leaves.map((l) => l.id)).toEqual(['lv0']);
     expect(historyForGroup(s, 'g1').offers).toEqual([]);

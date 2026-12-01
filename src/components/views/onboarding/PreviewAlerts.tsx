@@ -35,7 +35,9 @@ export function BlockingAlert({ blocking, className, ...props }: BlockingAlertPr
           <li key={c.shift.id}>{conflictLine(c)}</li>
         ))}
       </ul>
-      <p className="mt-2 pl-6 font-medium">Escolha outra turma ou outro turno.</p>
+      <p className="mt-2 pl-6 font-medium">
+        Mude o horário no passo Turno (em “Outro horário”, ex.: 07h30) ou os dias da escala.
+      </p>
     </div>
   );
 }

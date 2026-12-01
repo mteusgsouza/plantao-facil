@@ -36,14 +36,14 @@ function PrimaryAction({
   if (step === lastStep) {
     return (
       <Button size="lg" className={BIG} onClick={onCreateSchedule}>
-        Cadastrar minha escala
+        {mode === 'join' ? 'Informar minha escala' : 'Cadastrar minha escala'}
       </Button>
     );
   }
   if (step === 1) {
     return (
       <Button size="lg" className={BIG} disabled={!groupReady} onClick={onConfirmGroup}>
-        {mode === 'join' ? 'Entrar no grupo' : 'Criar grupo'}
+        {mode === 'join' ? 'Pedir para entrar' : 'Criar grupo'}
       </Button>
     );
   }
@@ -79,7 +79,7 @@ export function OnboardingFooter({
         onConfirmGroup={onConfirmGroup}
         onCreateSchedule={onCreateSchedule}
       />
-      {step === lastStep ? (
+      {step === lastStep && mode === 'create' ? (
         <Button variant="ghost" size="lg" className={BIG} onClick={onSkip}>
           Pular
         </Button>

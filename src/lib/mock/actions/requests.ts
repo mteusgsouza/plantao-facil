@@ -162,7 +162,9 @@ export function slotIsFree(s: MockState, userId: string, groupId: string, slot: 
 
 /** Cria a oferta de extra do usuário atual (descarta turnos repetidos/ocupados) e avisa os gerentes. */
 export function offerExtra(s: MockState, id: string, input: OfferExtraInput): MockState {
-  const isMember = s.members.some((m) => m.groupId === input.groupId && m.userId === CURRENT_USER_ID);
+  const isMember = s.members.some(
+    (m) => m.groupId === input.groupId && m.userId === CURRENT_USER_ID && m.status !== 'pending',
+  );
   const slots = input.slots.filter(
     (sl, i) => input.slots.findIndex((o) => sameSlot(o, sl)) === i && slotIsFree(s, CURRENT_USER_ID, input.groupId, sl),
   );

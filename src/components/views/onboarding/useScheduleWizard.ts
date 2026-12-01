@@ -3,10 +3,12 @@
 import { useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { groupsForUser } from '@/lib/mock/selectors';
+import { managersOfGroup } from '@/lib/mock/requestSelectors';
+import { groupsForUser, roleIn } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { nextShiftOptions } from '@/lib/schedule/nextShift';
 import { computePreview } from './computePreview';
+import { savedToast, wizardMode } from './wizardMode';
 import { resolveCycle } from './scale';
 import { useWizardSelection, type WizardSelection } from './useWizardSelection';
 import { buildOptionExtras, shiftHints } from './wizardCollisions';
@@ -25,7 +27,7 @@ import {
 } from './wizardModel';
 import { buildReviewRows } from './wizardReview';
 
-/** Derivações do padrão (turno, turmas, avisos de colisão, padrão final e prévia) a partir das escolhas. */
+/** Derivações do padrão (turno, avisos de colisão, padrão final e prévia) a partir das escolhas. */
 function useWizardPattern(sel: WizardSelection, ctx: PatternCtx, current: StepId) {
   const { state, userId, now, group, cycle, weekdays } = ctx;
   const { scale, startKind, otherTime, otherDuration, nextAnchor } = sel;
@@ -73,13 +75,23 @@ export function useScheduleWizard() {
   const store = useMockStore();
   const { state, hydrated, now, currentUserId, activeGroupId } = store;
   const router = useRouter();
-  const fromOnboarding = useSearchParams().get('from') === 'onboarding';
+  const params = useSearchParams();
+  const fromOnboarding = params.get('from') === 'onboarding';
+  const join = fromOnboarding && params.get('join') === '1';
+  const forcedGroupId = params.get('group');
   const groups = useMemo(() => groupsForUser(state, currentUserId), [state, currentUserId]);
   const sel = useWizardSelection();
   const { scale, weekdays } = sel;
 
-  const needsGroup = groups.length > 1 && !fromOnboarding;
-  const group = resolveGroup({ groups, needsGroup, fromOnboarding, pickedGroup: sel.pickedGroup, activeGroupId });
+  const needsGroup = groups.length > 1 && !fromOnboarding && !groups.some((g) => g.id === forcedGroupId);
+  const group = resolveGroup({
+    groups,
+    needsGroup,
+    fromOnboarding,
+    pickedGroup: sel.pickedGroup,
+    activeGroupId,
+    forcedGroupId,
+  });
   const type = scale?.type;
   const cycle = useMemo(() => (scale ? resolveCycle(scale) : null), [scale]);
   const ctx = useMemo<PatternCtx>(
@@ -99,6 +111,11 @@ export function useScheduleWizard() {
   const hoursPerMonth = perMonth * p.dutyHours;
   const replaces =
     !!group && state.patterns.some((x) => x.userId === currentUserId && x.groupId === group.id && x.active);
+  const mode = wizardMode({
+    join,
+    isManager: !!group && roleIn(state, group.id, currentUserId) === 'manager',
+    hasCurrent: replaces,
+  });
   const summaryLine =
     group && finalPattern
       ? `${finalPattern.label} · ${shiftText} · ${group.name} · ≈${num(perMonth)} plantões/mês · ${num(hoursPerMonth)}h`
@@ -106,22 +123,31 @@ export function useScheduleWizard() {
 
   const save = () => {
     if (!group || !finalPattern) return;
-    store.createPattern({
+    const { id, applied } = store.requestPattern({
       groupId: group.id,
-      kind: finalPattern.kind,
-      parity: finalPattern.parity,
-      weekdays: finalPattern.weekdays,
-      startTime: finalPattern.startTime,
-      anchorStart: finalPattern.anchorStart,
-      dutyHours: finalPattern.dutyHours,
-      cycleHours: finalPattern.cycleHours,
-      label: finalPattern.label,
+      kind: join ? 'join' : 'change',
+      pattern: {
+        kind: finalPattern.kind,
+        parity: finalPattern.parity,
+        weekdays: finalPattern.weekdays,
+        startTime: finalPattern.startTime,
+        anchorStart: finalPattern.anchorStart,
+        dutyHours: finalPattern.dutyHours,
+        cycleHours: finalPattern.cycleHours,
+        label: finalPattern.label,
+      },
     });
+    if (!id) return;
     store.setActiveGroupId(group.id);
-    toast.success(`Escala ${finalPattern.label} salva em ${group.name}`, {
-      description: 'Seus plantões já aparecem no calendário.',
+    const { title, description } = savedToast({
+      direct: applied,
+      join,
+      label: finalPattern.label,
+      groupName: group.name,
+      managerName: managersOfGroup(state, group.id)[0]?.name,
     });
-    router.push('/calendario');
+    toast.success(title, { description });
+    router.push(join ? '/calendario' : '/escala');
   };
 
   return {
@@ -137,9 +163,12 @@ export function useScheduleWizard() {
     steps: steps.map((s) => stepLabel(s, type)),
     current,
     idx,
-    title: stepTitle(current, type),
     wide: current === 'review',
     replaces,
+    title: stepTitle(current, type),
+    pageTitle: mode.title,
+    confirmLabel: mode.confirmLabel,
+    direct: mode.direct,
     summaryLine,
     reviewRows: buildReviewRows({
       group,

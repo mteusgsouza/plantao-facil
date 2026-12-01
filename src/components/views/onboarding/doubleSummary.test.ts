@@ -26,11 +26,11 @@ describe('doubleSummary', () => {
   });
   it('textos neutros', () => {
     const [i, j] = summarizeDoubles([d(3), d(5), d(6, 'Clínica', 'night')]);
-    expect(doubleSummaryText(i!)).toBe('Em 2 dias você emenda com seu diurno no grupo UTI Adulto (dobra de 24h)');
+    expect(doubleSummaryText(i!)).toBe('Em 2 dias você emenda com seu diurno no grupo UTI Adulto (24h seguidas)');
     expect(doubleSummaryText(j!)).toContain('Em 1 dia você emenda com seu noturno');
     expect(doubleDayLabel(d(3))).toMatch(/^03\/12 \(/);
-    expect(doubleCardNote([i!, j!])).toBe('dobra com UTI Adulto e Clínica em 3 dias');
-    expect(doubleCardNote([j!])).toBe('dobra com Clínica em 1 dia');
+    expect(doubleCardNote([i!, j!])).toBe('emenda com UTI Adulto e Clínica em 3 dias');
+    expect(doubleCardNote([j!])).toBe('emenda com Clínica em 1 dia');
     expect(doubleCardNote([])).toBeNull();
   });
 });

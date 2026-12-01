@@ -9,14 +9,13 @@ usuário validar as telas; depois Fase 1+ com Supabase (Auth Google, RLS, pg_cro
 
 ## Onde estamos
 
-- Fase 0 praticamente completa: todas as rotas têm tela real (nenhum `Placeholder` restante), `main` verde no CI e
-  sincronizado com `origin/main` (último commit `976ffea`). Working tree limpo.
-- Feito nesta rodada: marca nova **Meu Plantão** (logo dia/noite no calendário), texto da emenda em linguagem
-  simples, `docs/regras.md` (regras de produto com ids + decisões substituídas + horizonte de melhorias) e fuso dos
-  testes fixado (CI em UTC quebrava 2 testes de silêncio).
-- Feito antes (outras sessões): cadeia de transferências / desfazer / pedir de volta, pedidos de folga e extra,
-  dobra entre hospitais com privacidade, quality gates.
-- **Fase 1 (Supabase) não começou** — só depois de o usuário aprovar o mock (regra A-02).
+- **Mock (Fase 0) aprovado pelo usuário em 2026-12-01** como primeira versão do layout (regras A-01/A-02).
+- **Fase 1 começando:** o usuário já conectou o Supabase com Auth do Google (projeto `gvdkfwhzobtyyppxrbhl`,
+  provavelmente via integração Vercel; OAuth configurado no Google Cloud com a callback do Supabase). Backend = Supabase
+  (regra A-07). Implementação delegada a um agente Sonnet (fork desta sessão).
+- Últimas levas do mock: tela de entrada com a logo, tema Sistema/Claro/Escuro, bloco "Para você responder", entrada
+  no grupo com aprovação do gerente, "Minha escala" com pedido de mudança, horário flexível por pessoa (P-08) e
+  textos sem "dobra"/"turma" (L-02).
 
 ## Onde ler (não duplicar aqui)
 

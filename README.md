@@ -23,7 +23,7 @@ npm test        # vitest
 - `src/lib/mock/actions/` transições puras `(state, ...) => state` (testáveis sem React), por assunto e reexportadas em `actions/index.ts`: `patterns` (createPattern), `swaps`, `absences`, `events` (eventos pessoais), `extras`, `settings` (notificações lidas, prefs, grupo, papel), `base` (`nowDate`, `newId`, `notif({ userId, type, title, body, link? })`).
 - `src/lib/mock/persist.ts` lógica pura do store: `parsePersisted`, `initialPersisted`, `acceptSwapResult`, `respondExtraResult` (o provider em `store.tsx` fica só com a cola React e fora da cobertura).
 - `src/lib/ui/theme.ts` `THEME_COLORS` e `MANIFEST_BACKGROUND`: únicas cores literais (themeColor/manifest). O resto usa tokens (`--on-solid` = texto sobre fundo sólido de tom, classe `text-on-solid`).
-- `src/lib/mock/store.tsx` `MockStoreProvider` (já no `app/layout.tsx`) + `useMockStore()`; persiste em `localStorage` (`escala-mock-v8`), SSR renderiza o seed e troca para o salvo ao hidratar (`hydrated`).
+- `src/lib/mock/store.tsx` `MockStoreProvider` (já no `app/layout.tsx`) + `useMockStore()`; persiste em `localStorage` (`escala-mock-v9`), SSR renderiza o seed e troca para o salvo ao hidratar (`hydrated`).
 - `src/lib/mock/selectors.ts` seletores puros (recebem `state`).
 - `src/components/` `calendar/MonthGrid`, `calendar/AgendaList`, `shift/ShiftChip`, `shift/ShiftCard`, `common/{UserAvatar,StatusBadge,PageHeader,EmptyState,StatTile,Placeholder}`, `shell/{AppShell,nav}`, `ui/*` (shadcn).
 
@@ -98,7 +98,7 @@ Partes: `MonthGrid` (root, header, title, weekdays, weekday, grid, cell, dayNumb
 
 ## Rotas
 
-Fora do shell: `/login`, `/onboarding`, `/escala/nova`. Dentro de `(app)` (shell com bottom nav no mobile / sidebar em md+): `/calendario`, `/grupo`, `/plantao/[id]`, `/pedidos` (abas Trocas/Folgas/Extras; `/trocas` redireciona), `/pedidos/folga/nova`, `/pedidos/extra/nova`, `/trocas/nova`, `/gerente/pedidos`, `/agenda`, `/meu-mes`, `/notificacoes`, `/notificacoes/preferencias`, `/gerente`, `/gerente/extra`, `/gerente/relatorio`, `/gerente/membros`, `/mais` (pronta). `/` redireciona para `/calendario`. Todas as demais são `Placeholder` ("Em construção"): troque o conteúdo mantendo o caminho.
+Fora do shell: `/login`, `/onboarding`, `/escala/nova` (aceita `?group=<id>`, `?from=onboarding&join=1`). Dentro de `(app)` (shell com bottom nav no mobile / sidebar em md+): `/calendario`, `/escala` (Minha escala), `/grupo`, `/plantao/[id]`, `/pedidos` (abas Trocas/Folgas/Extras; `/trocas` redireciona), `/pedidos/folga/nova`, `/pedidos/extra/nova`, `/trocas/nova`, `/gerente/pedidos`, `/agenda`, `/meu-mes`, `/notificacoes`, `/notificacoes/preferencias`, `/gerente`, `/gerente/extra`, `/gerente/relatorio`, `/gerente/membros`, `/mais` (pronta). `/` redireciona para `/calendario`. Todas as demais são `Placeholder` ("Em construção"): troque o conteúdo mantendo o caminho.
 
 Dicas Next 16 (`cacheComponents`): hooks de URL (`usePathname`, `useSearchParams`) em componentes cliente precisam estar dentro de `<Suspense>`; em `plantao/[id]` use `useParams()` num componente cliente (ou `await params` dentro de Suspense).
 
@@ -121,3 +121,7 @@ Antes de commitar/enviar rode `npm run check` (typecheck, lint, format:check, te
 ## Folgas e ofertas de extra
 
 `LeaveRequest` / `ExtraOffer` (`types.ts`), actions em `mock/actions/requests.ts` (`requestLeave`, `cancelLeave`, `decideLeave`, `offerExtra`, `cancelExtraOffer`, `decideExtraOffer`; expostas no store) e seletores em `mock/requestSelectors.ts` (`pendingForGroup`, `staffingIfLeave`, `extraOpportunities`, `volunteersFor`...). Folga aprovada vira `ShiftStatus` `day_off` (tom `off`, "Folga"); `monthlyStats.daysOff`. Notificações usam `computeEventSendAt` (silêncio). Telas do membro em `views/requests/`, do gerente em `views/manager/` (`PendingRequestsView`, `ExtraVolunteers`).
+
+## Pedidos de escala
+
+`PatternRequest` / `PatternDraft` e `GroupMember.status` (`'pending'` = aguardando o gerente; ausente = ativo) em `types.ts`. Actions em `mock/actions/patternRequests.ts` (`requestPattern`, `decidePattern`, `cancelPatternRequest`; no store: `requestPattern` devolve `{ id, applied }`, `decidePattern` devolve `ActionResult`). Gerente mudando a própria escala aplica direto (`createPattern`); os demais criam pedido pendente, e só a aprovação gera os plantões (regras G-04, G-05). Seletores: `pendingPatternRequestsForGroup`, `patternRequestForUser` e `pendingForGroup`/`pendingCountForGroup`/`pendingRequestsForUser` (incluem pedidos de escala) em `mock/requestSelectors.ts`; `scheduleOverview` em `mock/scheduleSelectors.ts`; `patternSummary` ("12x36 · 07h–19h") em `lib/schedule/patternSummary.ts`. `membersOfGroup`, `groupsForUser` e `roleIn` ignoram membros pendentes. Telas: `/escala` (`views/onboarding/MyScheduleView`) e aba "Escalas" em `/gerente/pedidos` (`PatternDecisionCard`).

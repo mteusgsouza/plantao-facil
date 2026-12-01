@@ -14,7 +14,7 @@ export interface ActionResult {
   error?: string;
 }
 
-export const STORAGE_KEY = 'escala-mock-v8';
+export const STORAGE_KEY = 'escala-mock-v9';
 
 export const DEFAULT_VIEW_AS: Role = 'member';
 /** Grupo ativo inicial (e o que o servidor renderiza). */
@@ -31,7 +31,7 @@ export function parsePersisted(raw: string | null): Persisted {
   if (!raw) return initialPersisted();
   try {
     const p = JSON.parse(raw) as Persisted;
-    return p?.state?.users && p.state.shifts ? p : initialPersisted();
+    return p?.state?.users && p.state.shifts && p.state.patternRequests ? p : initialPersisted();
   } catch {
     return initialPersisted();
   }

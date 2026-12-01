@@ -18,7 +18,7 @@ export { shiftRange, type ShiftRange } from '@/lib/schedule/slots';
 export type ExtraCandidate = ReturnType<typeof freeMembersFor>[number] & {
   /** Já escalado exatamente neste turno. */
   already: boolean;
-  /** Linha sobre a dobra: "faria 24h: noturno + este diurno" (mesmo grupo) ou só "disponível para dobra". */
+  /** Linha sobre a dobra: "faria 24h: noturno + este diurno" (mesmo grupo) ou só "pode emendar com outro plantão". */
   doubleText?: string;
   /** Plantões previstos no mês. */
   count: number;
@@ -46,7 +46,7 @@ interface CandidateArgs {
 function doubleText({ state, groupId, range, period }: CandidateArgs, m: FreeMember): string | undefined {
   const dbl = m.double;
   if (!dbl) return undefined;
-  if (!dbl.sameGroup || !dbl.adjacentPeriod) return 'disponível para dobra';
+  if (!dbl.sameGroup || !dbl.adjacentPeriod) return 'pode emendar com outro plantão';
   // Só plantões do grupo: a duração da sequência nunca embute plantão de outro hospital.
   const d = previewDouble(
     state.shifts.filter((s) => s.groupId === groupId),
@@ -58,7 +58,7 @@ function doubleText({ state, groupId, range, period }: CandidateArgs, m: FreeMem
       period,
     },
   );
-  if (!d) return 'disponível para dobra';
+  if (!d) return 'pode emendar com outro plantão';
   const other = periodLabel(dbl.adjacentPeriod).toLowerCase();
   return `faria ${doubleHoursLabel(d.hours)}: ${other} + este ${periodLabel(period).toLowerCase()}`;
 }

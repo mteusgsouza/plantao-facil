@@ -26,6 +26,8 @@ const ICON: Record<NotificationType, { icon: LucideIcon; tone: Tone }> = {
   leave_decision: { icon: CalendarOff, tone: 'off' },
   extra_offer: { icon: HandHelping, tone: 'extra' },
   extra_offer_decision: { icon: HandHelping, tone: 'extra' },
+  pattern_request: { icon: CalendarClock, tone: 'day' },
+  pattern_decision: { icon: CalendarClock, tone: 'day' },
 };
 
 export interface NotificationItemProps extends Omit<ComponentProps<'li'>, 'children'> {

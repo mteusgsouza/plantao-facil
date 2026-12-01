@@ -3,7 +3,7 @@
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 import type { Group } from '@/lib/types';
-import { StartPicker } from './PatternPicker';
+import { StartPicker } from './StartPicker';
 import type { ResolvedCycle, StartKind } from './scale';
 
 export interface StepShiftProps extends ComponentProps<'div'> {
@@ -47,6 +47,7 @@ export function StepShift({
         duration={cycle ? undefined : otherDuration}
         onDuration={cycle ? undefined : onOtherDuration}
         hints={hints}
+        summaryHours={cycle ? cycle.dutyHours : otherDuration}
       />
       {cycle ? <p className="text-sm text-muted-foreground">Plantão de {cycle.dutyHours} h por ciclo.</p> : null}
       {startKind && invalid ? <p className="text-sm text-critical-fg">Informe valores válidos.</p> : null}

@@ -64,7 +64,7 @@ export function ShiftSummaryCard({
         </div>
         {doubleHours !== undefined ? (
           <div>
-            <dt className="sr-only">Dobra</dt>
+            <dt className="sr-only">Plantões emendados</dt>
             <dd>
               <DoubleBadge hours={doubleHours} />
             </dd>

@@ -42,7 +42,9 @@ function InviteFound({ invite }: { invite: InviteInfo }) {
           </p>
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">Toque em “Entrar no grupo” para confirmar.</p>
+      <p className="text-xs text-muted-foreground">
+        Toque em “Pedir para entrar”. O gerente aprova sua entrada depois que você informar sua escala.
+      </p>
     </div>
   );
 }

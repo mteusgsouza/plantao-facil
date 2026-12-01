@@ -1,23 +1,13 @@
 import { addMonths, startOfDay } from 'date-fns';
 import { generateShifts } from '../../schedule/generate';
 import { isAvailable } from '../../schedule/availability';
-import type { MockState, SchedulePattern } from '../../types';
+import type { MockState, PatternDraft, SchedulePattern } from '../../types';
 import { CURRENT_USER_ID, SEED_FROM, SEED_TO } from '../seed';
 import { nowDate } from './base';
 
-export interface CreatePatternInput {
+export interface CreatePatternInput extends PatternDraft {
   userId?: string;
   groupId: string;
-  kind: SchedulePattern['kind'];
-  parity?: 'even' | 'odd';
-  weekdays?: number[];
-  /** 'HH:mm' */
-  startTime: string;
-  /** cycle: primeiro plantao do ciclo (ISO). parity/weekdays: opcional (padrao: inicio de hoje). */
-  anchorStart?: string;
-  dutyHours: number;
-  cycleHours?: number;
-  label: string;
 }
 /** Cria o padrao e gera os plantoes ate SEED_TO. Desativa padroes anteriores do mesmo usuario/grupo e remove seus plantoes futuros ainda agendados. */
 export function createPattern(s: MockState, id: string, input: CreatePatternInput): MockState {

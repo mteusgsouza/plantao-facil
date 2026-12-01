@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { CalendarOff, HandHelping } from 'lucide-react';
+import { CalendarClock, CalendarOff, HandHelping, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ManagerGate } from '@/components/common/ManagerGate';
@@ -12,8 +12,15 @@ import { groupById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { ExtraOfferDecisionCard } from './ExtraOfferDecisionCard';
 import { LeaveDecisionCard } from './LeaveDecisionCard';
+import { PatternDecisionCard } from './PatternDecisionCard';
 
-type Tab = 'folgas' | 'extras';
+type Tab = 'folgas' | 'extras' | 'escalas';
+
+const EMPTY: Record<Tab, { icon: LucideIcon; title: string }> = {
+  folgas: { icon: CalendarOff, title: 'Nenhuma folga pendente' },
+  extras: { icon: HandHelping, title: 'Nenhuma oferta de extra pendente' },
+  escalas: { icon: CalendarClock, title: 'Nenhum pedido de escala pendente' },
+};
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -24,18 +31,27 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+type Lists = ReturnType<typeof pendingForGroup>;
+
+/** Cartões do tipo de pedido da aba (pendentes ou histórico). */
+function cards(tab: Tab, lists: Lists | ReturnType<typeof historyForGroup>): ReactNode[] {
+  if (tab === 'folgas') return lists.leaves.map((l) => <LeaveDecisionCard key={l.id} leave={l} />);
+  if (tab === 'extras') return lists.offers.map((o) => <ExtraOfferDecisionCard key={o.id} offer={o} />);
+  return lists.patterns.map((r) => <PatternDecisionCard key={r.id} request={r} />);
+}
+
+const parseTab = (raw: string | null): Tab => (raw === 'extras' || raw === 'escalas' ? raw : 'folgas');
+
 function Body({ groupId }: { groupId: string }) {
   const { state } = useMockStore();
   const router = useRouter();
   const pathname = usePathname();
-  const raw = useSearchParams().get('tab');
-  const tab: Tab = raw === 'extras' ? 'extras' : 'folgas';
+  const tab = parseTab(useSearchParams().get('tab'));
   const pending = pendingForGroup(state, groupId);
   const history = historyForGroup(state, groupId);
   const label = (name: string, n: number) => (n ? `${name} (${n})` : name);
-  const isLeaves = tab === 'folgas';
-  const pendingItems = isLeaves ? pending.leaves : pending.offers;
-  const historyItems = isLeaves ? history.leaves : history.offers;
+  const pendingItems = cards(tab, pending);
+  const historyItems = cards(tab, history);
 
   return (
     <div className="pb-6">
@@ -49,29 +65,20 @@ function Body({ groupId }: { groupId: string }) {
         options={[
           { value: 'folgas', label: label('Folgas', pending.leaves.length) },
           { value: 'extras', label: label('Extras', pending.offers.length) },
+          { value: 'escalas', label: label('Escalas', pending.patterns.length) },
         ]}
       />
       {pendingItems.length === 0 ? (
         <EmptyState
           className="mt-4"
-          icon={isLeaves ? CalendarOff : HandHelping}
-          title={isLeaves ? 'Nenhuma folga pendente' : 'Nenhuma oferta de extra pendente'}
+          icon={EMPTY[tab].icon}
+          title={EMPTY[tab].title}
           description="Quando alguém do grupo pedir, aparece aqui."
         />
       ) : (
-        <Section title="Pendentes">
-          {isLeaves
-            ? pending.leaves.map((l) => <LeaveDecisionCard key={l.id} leave={l} />)
-            : pending.offers.map((o) => <ExtraOfferDecisionCard key={o.id} offer={o} />)}
-        </Section>
+        <Section title="Pendentes">{pendingItems}</Section>
       )}
-      {historyItems.length ? (
-        <Section title="Histórico">
-          {isLeaves
-            ? history.leaves.map((l) => <LeaveDecisionCard key={l.id} leave={l} />)
-            : history.offers.map((o) => <ExtraOfferDecisionCard key={o.id} offer={o} />)}
-        </Section>
-      ) : null}
+      {historyItems.length ? <Section title="Histórico">{historyItems}</Section> : null}
     </div>
   );
 }

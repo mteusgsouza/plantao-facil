@@ -99,7 +99,7 @@ export function computePreview({ state, userId, group, pattern, now }: PreviewIn
           doubles.push({
             shift: sh,
             reason: 'rest',
-            text: `dobra de ${doubleHoursLabel(hours)}: emenda com outro plantão do grupo`,
+            text: `emenda com outro plantão do grupo: ${doubleHoursLabel(hours)} seguidas`,
           });
         }
       }

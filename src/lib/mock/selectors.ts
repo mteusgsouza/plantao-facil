@@ -23,20 +23,23 @@ export const groupById = (state: MockState, id: string): Group | undefined => st
 export const shiftById = (state: MockState, id: string): Shift | undefined => state.shifts.find((s) => s.id === id);
 export const swapById = (state: MockState, id: string): SwapRequest | undefined => state.swaps.find((s) => s.id === id);
 
+/** Membro ativo (sem `status` = ativo). Quem aguarda aprovação do gerente não conta em nenhuma lista. */
+export const isActiveMember = (m: GroupMember): boolean => m.status !== 'pending';
+
 export const groupsForUser = (state: MockState, userId: string): Group[] =>
   state.members
-    .filter((m) => m.userId === userId)
+    .filter((m) => m.userId === userId && isActiveMember(m))
     .map((m) => groupById(state, m.groupId))
     .filter((g): g is Group => !!g);
 export const membersOfGroup = (state: MockState, groupId: string): (GroupMember & { user: User })[] =>
   state.members
-    .filter((m) => m.groupId === groupId)
+    .filter((m) => m.groupId === groupId && isActiveMember(m))
     .flatMap((m) => {
       const user = userById(state, m.userId);
       return user ? [{ ...m, user }] : [];
     });
 export const roleIn = (state: MockState, groupId: string, userId: string): Role | undefined =>
-  state.members.find((m) => m.groupId === groupId && m.userId === userId)?.role;
+  state.members.find((m) => m.groupId === groupId && m.userId === userId && isActiveMember(m))?.role;
 
 const byStart = (a: Shift, b: Shift) => t(a.startsAt) - t(b.startsAt);
 

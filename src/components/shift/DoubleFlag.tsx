@@ -2,7 +2,7 @@ import { Zap } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
-export const DOUBLE_FLAG_LABEL = 'Em dobra (24h seguidas)';
+export const DOUBLE_FLAG_LABEL = '24h seguidas';
 
 /**
  * Selo discreto "em dobra" para a visão do gerente: não diz onde nem quando é o outro plantão.

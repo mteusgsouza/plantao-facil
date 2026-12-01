@@ -90,6 +90,7 @@ function StepContent({ w }: { w: ScheduleWizard }) {
           preview={w.preview}
           now={w.now}
           replacesIn={w.replaces ? w.group.name : undefined}
+          direct={w.direct}
         />
       ) : null;
   }
@@ -105,7 +106,7 @@ function Wizard() {
       data-step={w.current}
       className={cn('mx-auto w-full px-4 pt-4 pb-28', w.wide ? 'max-w-4xl' : 'max-w-xl')}
     >
-      <PageHeader title="Cadastrar minha escala" back={w.idx === 0 ? '/calendario' : undefined} className="pb-3" />
+      <PageHeader title={w.pageTitle} back={w.idx === 0 ? true : undefined} className="pb-3" />
       <StepIndicator steps={w.steps} current={w.idx} />
       <h2 className="mt-5 font-display text-xl font-bold tracking-tight">{w.title}</h2>
       <div className="mt-4">
@@ -119,12 +120,13 @@ function Wizard() {
         onBack={w.back}
         onNext={w.next}
         onConfirm={w.save}
+        confirmLabel={w.confirmLabel}
       />
     </main>
   );
 }
 
-/** Assistente "Cadastrar minha escala" (`/escala/nova`). */
+/** Assistente de escala (`/escala/nova`). */
 export function ScheduleWizardView() {
   return (
     <Suspense fallback={<WizardLoading />}>
