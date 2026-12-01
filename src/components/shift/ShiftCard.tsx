@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { Moon, Repeat, Sun } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
-import { ShiftStatusBadge } from '@/components/common/StatusBadge';
+import { ShiftStatusBadge, StatusBadge } from '@/components/common/StatusBadge';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { formatDayShort, formatRange, firstName, periodLabel } from '@/lib/format';
+import { hasPendingLeave } from '@/lib/mock/requestSelectors';
 import { groupById, userById } from '@/lib/mock/selectors';
 import { doubleFor } from '@/lib/schedule/doubles';
 import { DoubleBadge, useMyDoubles } from './DoubleInfo';
@@ -63,6 +64,7 @@ function useShiftCardData(shift: Shift, showCoworkers: boolean) {
     group: groupById(state, shift.groupId),
     dbl: shift.assignedUserId === currentUserId ? doubleFor(shift.id, myDoubles) : undefined,
     swapText: swapLabel(state, shift, currentUserId),
+    leavePending: hasPendingLeave(state, shift.id),
     coworkers: showCoworkers ? coworkersOf(state, shift) : [],
   };
 }
@@ -77,6 +79,15 @@ function SwapNote({ text, className }: { text: string; className?: string }) {
     >
       <Repeat className="size-3" aria-hidden /> {text}
     </div>
+  );
+}
+
+function ShiftCardFlags({ dblHours, leavePending }: { dblHours?: number; leavePending: boolean }) {
+  return (
+    <>
+      {leavePending ? <StatusBadge tone="warn">Folga pendente</StatusBadge> : null}
+      {dblHours ? <DoubleBadge hours={dblHours} /> : null}
+    </>
   );
 }
 
@@ -104,7 +115,7 @@ export function ShiftCard({
   classNames = NO_CLASSES,
   ...props
 }: ShiftCardProps) {
-  const { group, dbl, swapText, coworkers } = useShiftCardData(shift, showCoworkers);
+  const { group, dbl, swapText, leavePending, coworkers } = useShiftCardData(shift, showCoworkers);
   const Icon = shift.period === 'day' ? Sun : Moon;
 
   const body = (
@@ -126,7 +137,7 @@ export function ShiftCard({
         data-slot="shift-card-icon"
         className={cn(
           'flex size-11 shrink-0 items-center justify-center rounded-lg border',
-          TONES[PERIOD_TONE[shift.period]].soft,
+          TONES[shift.status === 'day_off' ? 'off' : PERIOD_TONE[shift.period]].soft,
           classNames.icon,
         )}
       >
@@ -140,7 +151,7 @@ export function ShiftCard({
           <span className="font-medium">{formatDayShort(shift.startsAt)}</span>
           <span className="text-sm text-muted-foreground num">{formatRange(shift.startsAt, shift.endsAt)}</span>
           <ShiftStatusBadge status={shift.status} kind={shift.kind} />
-          {dbl ? <DoubleBadge hours={dbl.hours} /> : null}
+          <ShiftCardFlags dblHours={dbl?.hours} leavePending={leavePending} />
         </div>
         <div data-slot="shift-card-meta" className={cn('mt-0.5 text-sm text-muted-foreground', classNames.meta)}>
           {periodLabel(shift.period)}

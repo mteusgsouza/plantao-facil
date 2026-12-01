@@ -55,6 +55,13 @@ const noopSubscribe = () => () => {};
 
 const update = (fn: (s: MockState) => MockState) => commit({ ...current, state: fn(current.state) });
 
+/** Aplica a action e diz se ela alterou o estado (as de decisão devolvem o mesmo estado se não forem válidas). */
+function decided(fn: (s: MockState) => MockState): ActionResult {
+  const before = current.state;
+  update(fn);
+  return current.state === before ? { ok: false, error: 'Pedido não está mais pendente.' } : { ok: true };
+}
+
 // ---- API pública ----
 export interface MockStore {
   /** false durante SSR/hidratação (dados = seed); true depois de ler o localStorage. */
@@ -84,6 +91,16 @@ export interface MockStore {
   createExtra: (input: A.CreateExtraInput) => string;
   /** Aceitar falha (ok: false + error) se houver sobreposição ou não houver vaga. */
   respondExtra: (extraId: string, userId: string, status: ExtraInviteStatus) => ActionResult;
+  /** Pedido de folga do usuário atual. Retorna o id (vazio se nenhum plantão for válido). */
+  requestLeave: (input: A.RequestLeaveInput) => string;
+  cancelLeave: (id: string) => void;
+  /** Gerente do grupo aprova (plantões viram folga) ou recusa. ok: false se o pedido não estiver pendente. */
+  decideLeave: (id: string, input: A.DecideLeaveInput) => ActionResult;
+  /** Oferta de extra do usuário atual. Retorna o id (vazio se nenhum turno estiver livre). */
+  offerExtra: (input: A.OfferExtraInput) => string;
+  cancelExtraOffer: (id: string) => void;
+  /** Aprova os turnos escolhidos (cria os extras) ou recusa (`approvedSlots: []`). */
+  decideExtraOffer: (id: string, input: A.DecideExtraOfferInput) => ActionResult;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   updatePrefs: (patch: Partial<NotificationPrefs>) => void;
@@ -134,6 +151,22 @@ const actions: Omit<MockStore, 'hydrated' | 'state' | 'now' | 'currentUserId' | 
     update((s) => A.respondExtra(s, extraId, userId, status));
     return respondExtraResult(before, current.state !== before, { extraId, userId, status });
   },
+  requestLeave: (input) => {
+    const id = A.newId('lv');
+    const before = current.state;
+    update((s) => A.requestLeave(s, id, input));
+    return current.state === before ? '' : id;
+  },
+  cancelLeave: (id) => update((s) => A.cancelLeave(s, id)),
+  decideLeave: (id, input) => decided((s) => A.decideLeave(s, id, input)),
+  offerExtra: (input) => {
+    const id = A.newId('eo');
+    const before = current.state;
+    update((s) => A.offerExtra(s, id, input));
+    return current.state === before ? '' : id;
+  },
+  cancelExtraOffer: (id) => update((s) => A.cancelExtraOffer(s, id)),
+  decideExtraOffer: (id, input) => decided((s) => A.decideExtraOffer(s, id, input)),
   markNotificationRead: (id) => update((s) => A.markNotificationRead(s, id)),
   markAllNotificationsRead: () => update((s) => A.markAllNotificationsRead(s, CURRENT_USER_ID)),
   updatePrefs: (patch) => update((s) => A.updatePrefs(s, patch)),

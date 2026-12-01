@@ -19,7 +19,8 @@ import { formatMonth } from '@/lib/format';
 import { MOCK_NOW } from '@/lib/mock/seed';
 import { cn } from '@/lib/utils';
 
-type DayMark = { key: string; color: string; label: string };
+/** `muted`: atividade apagada (ex.: plantão em folga aprovada). */
+type DayMark = { key: string; color: string; label: string; muted?: boolean };
 type MonthGridPart =
   'root' | 'header' | 'title' | 'weekdays' | 'weekday' | 'grid' | 'cell' | 'dayNumber' | 'content' | 'marks' | 'mark';
 
@@ -110,7 +111,8 @@ function DayCell({ date, state, onSelect, content, marks, classNames, cellClassN
             <span
               key={m.key}
               data-slot="month-day-mark"
-              className={cn('h-full min-w-0 flex-1 rounded-[1px]', classNames?.mark)}
+              data-muted={m.muted ? '' : undefined}
+              className={cn('h-full min-w-0 flex-1 rounded-[1px] data-[muted]:opacity-30', classNames?.mark)}
               style={{ backgroundColor: m.color }}
             />
           ))}

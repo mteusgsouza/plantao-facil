@@ -1,0 +1,12 @@
+import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { RequestsView } from '@/components/views/requests/RequestsView';
+import { SwapInbox } from '@/components/views/swaps/SwapInbox';
+
+export default function PedidosPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <RequestsView swapsPanel={<SwapInbox embedded />} />
+    </Suspense>
+  );
+}

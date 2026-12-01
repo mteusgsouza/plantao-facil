@@ -6,3 +6,4 @@ export * from './absences';
 export * from './events';
 export * from './extras';
 export * from './settings';
+export * from './requests';

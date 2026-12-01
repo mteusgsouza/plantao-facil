@@ -5,6 +5,7 @@ import { addDays, format, startOfWeek } from 'date-fns';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { firstName, shiftWhen } from '@/lib/format';
+import { hasPendingLeave } from '@/lib/mock/requestSelectors';
 import { freeMembersFor, groupById, shiftById, shiftsForUser, swapCandidates, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import type { Shift } from '@/lib/types';
@@ -16,7 +17,10 @@ function useTradableShifts() {
     const pendingIds = new Set(state.swaps.filter((s) => s.status === 'pending').map((s) => s.requesterShiftId));
     return shiftsForUser(state, currentUserId, { from: now, to: addDays(now, 120) }).filter(
       (s) =>
-        (s.status === 'scheduled' || s.status === 'swapped') && !pendingIds.has(s.id) && new Date(s.startsAt) > now,
+        (s.status === 'scheduled' || s.status === 'swapped') &&
+        !pendingIds.has(s.id) &&
+        !hasPendingLeave(state, s.id) &&
+        new Date(s.startsAt) > now,
     );
   }, [state, currentUserId, now]);
 }
@@ -110,7 +114,7 @@ export function useSwapComposer(shiftParam: string | null) {
       message: message.trim() || undefined,
     });
     toast.success(`Pedido enviado para ${firstName(target.name)}`);
-    router.push('/trocas?tab=enviadas');
+    router.push('/pedidos?tab=trocas&sub=enviadas');
   };
 
   const summary =

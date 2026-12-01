@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from 'react';
 import { DEFAULT_ACTIVE_GROUP_ID, DEFAULT_VIEW_AS } from '@/lib/mock/persist';
-import { groupsForUser, pendingSwapsForUser, unreadNotifications } from '@/lib/mock/selectors';
+import { pendingCountForGroup, pendingRequestsForUser } from '@/lib/mock/requestSelectors';
+import { groupsForUser, unreadNotifications } from '@/lib/mock/selectors';
 import { groups as seedGroups, members as seedMembers } from '@/lib/mock/seed';
 import { useMockStore } from '@/lib/mock/store';
 import type { Role } from '@/lib/types';
@@ -62,6 +63,9 @@ export function useShellState(): ShellState {
     })),
     unread: isClient ? unreadNotifications(state, currentUserId, now).length : 0,
     items: navFor(viewAs === 'manager'),
-    badges: { swaps: isClient ? pendingSwapsForUser(state, currentUserId).length : 0 },
+    badges: {
+      requests: isClient ? pendingRequestsForUser(state, currentUserId) : 0,
+      managerRequests: isClient ? pendingCountForGroup(state, store.activeGroupId) : 0,
+    },
   };
 }

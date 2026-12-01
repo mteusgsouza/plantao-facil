@@ -3,7 +3,7 @@
 import { parseISO } from 'date-fns';
 import { Clock, Moon, Sun, Users } from 'lucide-react';
 import { DoubleBadge } from '@/components/shift/DoubleInfo';
-import { ShiftStatusBadge } from '@/components/common/StatusBadge';
+import { ShiftStatusBadge, StatusBadge } from '@/components/common/StatusBadge';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { formatDayLong, formatRange, periodLabel } from '@/lib/format';
 import type { Group, Shift, User } from '@/lib/types';
@@ -16,6 +16,8 @@ export interface ShiftSummaryCardProps extends React.ComponentProps<'div'> {
   assignee?: User;
   mine: boolean;
   doubleHours?: number;
+  /** Há um pedido de folga pendente para este plantão. */
+  leavePending?: boolean;
 }
 
 /** Cartão colorido do topo do detalhe: dia, período, duração, grupo e escalado. */
@@ -25,6 +27,7 @@ export function ShiftSummaryCard({
   assignee,
   mine,
   doubleHours,
+  leavePending,
   className,
   ...props
 }: ShiftSummaryCardProps) {
@@ -34,7 +37,11 @@ export function ShiftSummaryCard({
     <div
       data-slot="shift-summary-card"
       {...props}
-      className={cn('rounded-2xl border p-4', TONES[PERIOD_TONE[shift.period]].soft, className)}
+      className={cn(
+        'rounded-2xl border p-4',
+        TONES[shift.status === 'day_off' ? 'off' : PERIOD_TONE[shift.period]].soft,
+        className,
+      )}
     >
       <div className="flex items-start gap-3">
         <Icon className="size-10 shrink-0" aria-hidden />
@@ -44,7 +51,10 @@ export function ShiftSummaryCard({
             {periodLabel(shift.period)} · <span className="num">{formatRange(shift.startsAt, shift.endsAt)}</span>
           </p>
         </div>
-        <ShiftStatusBadge status={shift.status} kind={shift.kind} />
+        <div className="flex flex-col items-end gap-1">
+          <ShiftStatusBadge status={shift.status} kind={shift.kind} />
+          {leavePending ? <StatusBadge tone="warn">Folga pendente</StatusBadge> : null}
+        </div>
       </div>
       <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
         <div className="flex items-center gap-1.5">

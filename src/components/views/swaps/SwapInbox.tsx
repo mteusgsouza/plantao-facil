@@ -57,21 +57,28 @@ function SwapList({ tab, swaps }: { tab: SwapTab; swaps: SwapRequest[] }) {
   );
 }
 
-export function SwapInbox({ className, ...props }: ComponentProps<'div'>) {
-  const { hydrated, tab, setTab, lists } = useSwapInbox();
+export interface SwapInboxProps extends ComponentProps<'div'> {
+  /** Dentro da tela Pedidos: sem cabeçalho próprio e com a sub-aba em `?sub=` (a aba externa usa `?tab=`). */
+  embedded?: boolean;
+}
+
+export function SwapInbox({ embedded = false, className, ...props }: SwapInboxProps) {
+  const { hydrated, tab, setTab, lists } = useSwapInbox(embedded ? 'sub' : 'tab');
   if (!hydrated) return <PageSkeleton />;
 
   return (
     <div data-slot="swap-inbox" {...props} className={cn('pb-6', className)}>
-      <PageHeader
-        title="Trocas"
-        subtitle="Pedidos de troca de plantão"
-        action={
-          <Link href="/trocas/nova" className={cn(buttonVariants({ size: 'sm' }), 'h-10 px-3')}>
-            <Plus /> Pedir troca
-          </Link>
-        }
-      />
+      {embedded ? null : (
+        <PageHeader
+          title="Trocas"
+          subtitle="Pedidos de troca de plantão"
+          action={
+            <Link href="/trocas/nova" className={cn(buttonVariants({ size: 'sm' }), 'h-10 px-3')}>
+              <Plus /> Pedir troca
+            </Link>
+          }
+        />
+      )}
       <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>
         <TabsList className="!h-11 w-full">
           {SWAP_TABS.map((t) => (

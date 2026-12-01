@@ -16,6 +16,7 @@
   --color-medical-icon: var(--tone-medical-icon);
   --color-extra-icon: var(--tone-extra-icon);
   --color-personal-icon: var(--tone-personal-icon);
+  --color-off-icon: var(--tone-off-icon);
   --color-ok-icon: var(--tone-ok-icon);
   --color-warn-icon: var(--tone-warn-icon);
   --color-critical-icon: var(--tone-critical-icon);
@@ -49,6 +50,10 @@
   --color-personal-soft: var(--tone-personal-soft);
   --color-personal-fg: var(--tone-personal-fg);
   --color-personal-border: var(--tone-personal-border);
+  --color-off: var(--tone-off);
+  --color-off-soft: var(--tone-off-soft);
+  --color-off-fg: var(--tone-off-fg);
+  --color-off-border: var(--tone-off-border);
   --color-ok: var(--tone-ok);
   --color-ok-soft: var(--tone-ok-soft);
   --color-ok-fg: var(--tone-ok-fg);
@@ -139,6 +144,7 @@
   --tone-medical-icon: oklch(0.66 0.19 48);
   --tone-extra-icon: oklch(0.58 0.17 150);
   --tone-personal-icon: oklch(0.55 0.02 260);
+  --tone-off-icon: oklch(0.58 0.12 212);
   --tone-ok-icon: oklch(0.58 0.17 150);
   --tone-warn-icon: oklch(0.72 0.17 70);
   --tone-critical-icon: oklch(0.58 0.22 25);
@@ -173,6 +179,10 @@
   --tone-personal-soft: oklch(0.96 0.005 260);
   --tone-personal-fg: oklch(0.4 0.01 260);
   --tone-personal-border: oklch(0.87 0.01 260);
+  --tone-off: oklch(0.62 0.12 212);
+  --tone-off-soft: oklch(0.96 0.03 212);
+  --tone-off-fg: oklch(0.42 0.1 212);
+  --tone-off-border: oklch(0.85 0.06 212);
   --tone-ok: oklch(0.62 0.19 150);
   --tone-ok-soft: oklch(0.96 0.04 150);
   --tone-ok-fg: oklch(0.42 0.13 150);
@@ -223,6 +233,7 @@
     --tone-medical-icon: oklch(0.8 0.16 58);
     --tone-extra-icon: oklch(0.8 0.17 150);
     --tone-personal-icon: oklch(0.74 0.01 260);
+    --tone-off-icon: oklch(0.8 0.1 212);
     --tone-ok-icon: oklch(0.8 0.17 150);
     --tone-warn-icon: oklch(0.86 0.17 88);
     --tone-critical-icon: oklch(0.74 0.18 25);
@@ -256,6 +267,10 @@
     --tone-personal-soft: oklch(0.28 0.01 260);
     --tone-personal-fg: oklch(0.8 0.01 260);
     --tone-personal-border: oklch(0.4 0.01 260);
+    --tone-off: oklch(0.7 0.11 212);
+    --tone-off-soft: oklch(0.29 0.05 212);
+    --tone-off-fg: oklch(0.86 0.07 212);
+    --tone-off-border: oklch(0.42 0.08 212);
     --tone-ok: oklch(0.7 0.18 150);
     --tone-ok-soft: oklch(0.28 0.07 150);
     --tone-ok-fg: oklch(0.86 0.09 150);
@@ -407,6 +422,16 @@
     color: var(--on-solid);
     border-color: var(--tone-personal);
   }
+  .tone-off {
+    background-color: var(--tone-off-soft);
+    color: var(--tone-off-fg);
+    border-color: var(--tone-off-border);
+  }
+  .tone-off-solid {
+    background-color: var(--tone-off);
+    color: var(--on-solid);
+    border-color: var(--tone-off);
+  }
   .tone-ok {
     background-color: var(--tone-ok-soft);
     color: var(--tone-ok-fg);
@@ -462,6 +487,9 @@
   .tone-personal svg {
     color: var(--tone-personal-icon);
   }
+  .tone-off svg {
+    color: var(--tone-off-icon);
+  }
   .tone-ok svg {
     color: var(--tone-ok-icon);
   }
@@ -498,6 +526,10 @@
   svg.text-personal-fg,
   .text-personal-fg svg {
     color: var(--tone-personal-icon);
+  }
+  svg.text-off-fg,
+  .text-off-fg svg {
+    color: var(--tone-off-icon);
   }
   svg.text-ok-fg,
   .text-ok-fg svg {

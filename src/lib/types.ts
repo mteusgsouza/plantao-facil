@@ -1,7 +1,7 @@
 export type Role = 'member' | 'manager';
 export type Period = 'day' | 'night';
 export type ShiftKind = 'regular' | 'extra';
-export type ShiftStatus = 'scheduled' | 'swapped' | 'absent' | 'medical_leave' | 'cancelled';
+export type ShiftStatus = 'scheduled' | 'swapped' | 'absent' | 'medical_leave' | 'cancelled' | 'day_off';
 export interface User {
   id: string;
   name: string;
@@ -104,8 +104,53 @@ export interface ExtraRequest {
   invites: { userId: string; status: ExtraInviteStatus }[];
   createdAt: string;
 }
+export type LeaveReason = 'bank_hours' | 'compensation' | 'personal' | 'other';
+export type RequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+/** Pedido de folga do membro (um ou mais plantões do mesmo grupo); o gerente aprova ou recusa. */
+export interface LeaveRequest {
+  id: string;
+  userId: string;
+  groupId: string;
+  shiftIds: string[];
+  reason: LeaveReason;
+  note?: string;
+  status: RequestStatus;
+  createdAt: string;
+  decidedAt?: string;
+  decidedBy?: string;
+  managerNote?: string;
+}
+/** Turno (dia + período) em que o membro se oferece para um extra. `date` é YYYY-MM-DD. */
+export interface ExtraSlot {
+  date: string;
+  period: Period;
+}
+export type ExtraOfferStatus = RequestStatus | 'partially_approved';
+/** Oferta espontânea de extra do membro (ao contrário de `ExtraRequest`, que parte do gerente). */
+export interface ExtraOffer {
+  id: string;
+  userId: string;
+  groupId: string;
+  slots: ExtraSlot[];
+  note?: string;
+  status: ExtraOfferStatus;
+  approvedSlots?: ExtraSlot[];
+  createdAt: string;
+  decidedAt?: string;
+  decidedBy?: string;
+  managerNote?: string;
+}
 export type NotificationType =
-  'shift_reminder' | 'swap_request' | 'swap_response' | 'extra_invite' | 'extra_response' | 'absence';
+  | 'shift_reminder'
+  | 'swap_request'
+  | 'swap_response'
+  | 'extra_invite'
+  | 'extra_response'
+  | 'absence'
+  | 'leave_request'
+  | 'leave_decision'
+  | 'extra_offer'
+  | 'extra_offer_decision';
 export interface AppNotification {
   id: string;
   userId: string;
@@ -138,6 +183,8 @@ export interface MockState {
   absences: Absence[];
   personalEvents: PersonalEvent[];
   extras: ExtraRequest[];
+  leaves: LeaveRequest[];
+  extraOffers: ExtraOffer[];
   notifications: AppNotification[];
   /** Preferências do usuário atual (u1). */
   prefs: NotificationPrefs;

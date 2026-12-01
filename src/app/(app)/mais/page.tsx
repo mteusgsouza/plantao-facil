@@ -5,6 +5,7 @@ import {
   Bell,
   CalendarDays,
   ChevronRight,
+  FileText,
   LogOut,
   RotateCcw,
   Settings,
@@ -26,6 +27,11 @@ const LINKS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/notificacoes/preferencias', label: 'Preferências de notificação', icon: Settings },
   { href: '/gerente/membros', label: 'Membros do grupo', icon: UserCog },
   { href: '/grupo', label: 'Grupo', icon: Users },
+];
+
+/** Só no modo gerente: o relatório saiu da barra inferior e mora aqui. */
+const MANAGER_LINKS: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: '/gerente/relatorio', label: 'Relatório', icon: FileText },
 ];
 
 function Row({ href, label, icon: Icon }: { href: string; label: string; icon: LucideIcon }) {
@@ -58,9 +64,14 @@ export default function MaisPage() {
           <Row key={l.href} {...l} />
         ))}
         {viewAs === 'manager'
-          ? MANAGER_NAV.filter((m) => m.href !== '/gerente/membros').map((m) => (
-              <Row key={m.href} href={m.href} label={m.label} icon={m.icon} />
-            ))
+          ? [
+              ...MANAGER_NAV.filter((m) => m.href !== '/gerente/membros' && m.href !== '/mais').map((m) => ({
+                href: m.href,
+                label: m.label,
+                icon: m.icon,
+              })),
+              ...MANAGER_LINKS,
+            ].map((l) => <Row key={l.href} {...l} />)
           : null}
       </ul>
       <div className="mt-4 flex flex-col gap-2">

@@ -147,6 +147,8 @@ export interface MonthlyStats {
   extras: number;
   absences: number;
   medicalCertificates: number;
+  /** folgas aprovadas (plantões `day_off`): não contam como realizados nem como falta */
+  daysOff: number;
 }
 export interface MonthlyStatsQuery {
   userId: string;
@@ -182,6 +184,7 @@ export function monthlyStats(state: MockState, query: MonthlyStatsQuery): Monthl
     extras: mine.filter((s) => s.kind === 'extra' && WORKING.has(s.status)).length,
     absences: mine.filter((s) => s.status === 'absent').length,
     medicalCertificates: mine.filter((s) => s.status === 'medical_leave').length,
+    daysOff: mine.filter((s) => s.status === 'day_off').length,
   };
 }
 

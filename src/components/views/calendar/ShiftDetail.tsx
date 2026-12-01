@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { format, parseISO } from 'date-fns';
-import { CalendarX, Repeat, Stethoscope } from 'lucide-react';
+import { CalendarOff, CalendarX, Repeat, Stethoscope } from 'lucide-react';
 import { useState } from 'react';
 import { DoubleLine, useMyDoubles } from '@/components/shift/DoubleInfo';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { hasPendingLeave } from '@/lib/mock/requestSelectors';
 import { groupById, shiftById, swapById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { doubleFor } from '@/lib/schedule/doubles';
@@ -46,17 +47,27 @@ function swapDate(state: MockState, swapRequestId?: string) {
 function ShiftActions({
   shiftId,
   future,
+  leavePending,
   onMarkAbsence,
 }: {
   shiftId: string;
   future: boolean;
+  leavePending: boolean;
   onMarkAbsence: () => void;
 }) {
   return (
-    <div className="flex flex-col gap-2 sm:flex-row">
+    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
       {future ? (
         <Link href={`/trocas/nova?shift=${shiftId}`} className={cn(buttonVariants(), 'h-11 flex-1')}>
           <Repeat aria-hidden /> Pedir troca
+        </Link>
+      ) : null}
+      {future && !leavePending ? (
+        <Link
+          href={`/pedidos/folga/nova?shift=${shiftId}`}
+          className={cn(buttonVariants({ variant: 'outline' }), 'h-11 flex-1')}
+        >
+          <CalendarOff aria-hidden /> Pedir folga
         </Link>
       ) : null}
       <Button variant="outline" className="h-11 flex-1" onClick={onMarkAbsence}>
@@ -83,6 +94,7 @@ export function ShiftDetail({ className, ...props }: React.ComponentProps<'div'>
   const canAct = mine && (shift.status === 'scheduled' || shift.status === 'swapped');
   const swappedOn = swapDate(state, shift.swapRequestId);
   const dbl = mine ? doubleFor(shift.id, doubles) : undefined;
+  const leavePending = hasPendingLeave(state, shift.id);
 
   return (
     <div data-slot="shift-detail" {...props} className={className}>
@@ -94,6 +106,7 @@ export function ShiftDetail({ className, ...props }: React.ComponentProps<'div'>
           assignee={userById(state, shift.assignedUserId)}
           mine={mine}
           doubleHours={dbl?.hours}
+          leavePending={leavePending}
         />
 
         {dbl ? <DoubleLine shift={shift} doubles={doubles} /> : null}
@@ -108,7 +121,14 @@ export function ShiftDetail({ className, ...props }: React.ComponentProps<'div'>
 
         <ShiftMates shift={shift} />
 
-        {canAct ? <ShiftActions shiftId={shift.id} future={future} onMarkAbsence={() => setAbsenceOpen(true)} /> : null}
+        {canAct ? (
+          <ShiftActions
+            shiftId={shift.id}
+            future={future}
+            leavePending={leavePending}
+            onMarkAbsence={() => setAbsenceOpen(true)}
+          />
+        ) : null}
         {!mine ? (
           <p className="text-center text-xs text-muted-foreground">
             Você está vendo o plantão de outra pessoa (somente leitura).

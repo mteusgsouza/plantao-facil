@@ -1,8 +1,9 @@
-import { isValid, parse, startOfMonth } from 'date-fns';
-import { hhmmToMinutes, periodLabel } from '@/lib/format';
+import { startOfMonth } from 'date-fns';
+import { periodLabel } from '@/lib/format';
 import { freeMembersFor, monthlyStats, type FreeMember } from '@/lib/mock/selectors';
 import { doubleHoursLabel, previewDouble } from '@/lib/schedule/doubles';
-import type { ExtraInviteStatus, Group, MockState, Period } from '@/lib/types';
+import type { ShiftRange } from '@/lib/schedule/slots';
+import type { ExtraInviteStatus, MockState, Period } from '@/lib/types';
 import type { Tone } from '@/lib/ui/colors';
 
 export const INVITE_LABEL: Record<ExtraInviteStatus, string> = {
@@ -12,23 +13,7 @@ export const INVITE_LABEL: Record<ExtraInviteStatus, string> = {
 };
 export const INVITE_TONE: Record<ExtraInviteStatus, Tone> = { accepted: 'ok', pending: 'warn', declined: 'absent' };
 
-export interface ShiftRange {
-  start: Date;
-  end: Date;
-}
-
-/** Início e fim do turno em `dateStr` (yyyy-MM-dd) conforme os horários do grupo. */
-export function shiftRange(group: Group, dateStr: string, period: Period): ShiftRange | null {
-  const base = parse(dateStr, 'yyyy-MM-dd', new Date());
-  if (!isValid(base)) return null;
-  const d = hhmmToMinutes(group.dayStart);
-  const n = hhmmToMinutes(group.nightStart);
-  const dayLen = (((n - d) % 1440) + 1440) % 1440 || 720;
-  const startMin = period === 'day' ? d : n;
-  const lenMin = period === 'day' ? dayLen : 1440 - dayLen;
-  const start = new Date(base.getFullYear(), base.getMonth(), base.getDate(), 0, startMin);
-  return { start, end: new Date(start.getTime() + lenMin * 60000) };
-}
+export { shiftRange, type ShiftRange } from '@/lib/schedule/slots';
 
 export type ExtraCandidate = ReturnType<typeof freeMembersFor>[number] & {
   /** Já escalado exatamente neste turno. */

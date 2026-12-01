@@ -16,7 +16,7 @@ export function SwapComposer({ className, ...props }: ComponentProps<'div'>) {
 
   return (
     <div data-slot="swap-composer" {...props} className={cn('space-y-6 pb-6', className)}>
-      <PageHeader title="Pedir troca" subtitle="Passe um plantão para um colega do grupo" back="/trocas" />
+      <PageHeader title="Pedir troca" subtitle="Passe um plantão para um colega do grupo" back="/pedidos?tab=trocas" />
       <SwapShiftStep shift={c.shift} myShifts={c.myShifts} paramInvalid={c.paramInvalid} onChoose={c.chooseShift} />
       {c.shift ? (
         <SwapColleagueStep

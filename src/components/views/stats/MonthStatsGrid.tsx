@@ -1,4 +1,4 @@
-import { Ban, CalendarCheck, CalendarClock, Clock, Plus, Repeat, Stethoscope } from 'lucide-react';
+import { Ban, CalendarCheck, CalendarClock, CalendarOff, Clock, Plus, Repeat, Stethoscope } from 'lucide-react';
 import { StatTile } from '@/components/common/StatTile';
 import type { monthlyStats } from '@/lib/mock/selectors';
 import { cn } from '@/lib/utils';
@@ -33,6 +33,7 @@ export function MonthStatsGrid({ stats, className, ...props }: MonthStatsGridPro
         icon={Stethoscope}
         tone={stats.medicalCertificates ? 'medical' : undefined}
       />
+      <StatTile label="Folgas" value={stats.daysOff} icon={CalendarOff} tone={stats.daysOff ? 'off' : undefined} />
     </div>
   );
 }

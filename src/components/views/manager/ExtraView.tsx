@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { BusyMembersList } from './BusyMembersList';
 import { DoubleCandidatesList } from './DoubleCandidatesList';
 import { ExtraForm } from './ExtraForm';
+import { ExtraVolunteers } from './ExtraVolunteers';
 import { FreeMembersList } from './FreeMembersList';
 import { OpenExtrasList } from './OpenExtrasList';
 import { useExtraForm } from './useExtraForm';
@@ -20,6 +21,7 @@ function Body({ groupId }: { groupId: string }) {
     <div>
       <PageHeader title="Plantão extra" subtitle={x.group.name} back="/gerente" />
       <ExtraForm group={x.group} values={x.form} staffing={x.staffing} after={x.after} afterLevel={x.afterLevel} />
+      <ExtraVolunteers className="mt-5" groupId={groupId} date={x.form.date} period={x.form.period} />
       <section className="mt-5">
         <FreeMembersList members={free} doubleCount={dbl.length} picked={x.pickedValid} onPick={x.toggle} />
         <DoubleCandidatesList className="mt-4" members={dbl} picked={x.pickedValid} onPick={x.toggle} />

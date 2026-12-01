@@ -12,6 +12,7 @@ const MARKS: { tone: Tone; label: string }[] = [
   { tone: 'absent', label: 'Falta' },
   { tone: 'medical', label: 'Atestado' },
   { tone: 'extra', label: 'Extra' },
+  { tone: 'off', label: 'Folga' },
 ];
 
 /** Legenda recolhível: cor = atividade; ícone = turno. */

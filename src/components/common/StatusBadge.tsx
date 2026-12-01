@@ -1,7 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
-import type { ShiftKind, ShiftStatus, StaffingLevel, SwapStatus } from '@/lib/types';
+import type { ExtraOfferStatus, RequestStatus, ShiftKind, ShiftStatus, StaffingLevel, SwapStatus } from '@/lib/types';
 import { KIND_LABEL, LEVEL_LABEL, LEVEL_TONE, STATUS_LABEL, STATUS_TONE, TONES, type Tone } from '@/lib/ui/colors';
+import { REQUEST_STATUS_LABEL, REQUEST_STATUS_TONE } from '@/lib/ui/requestLabels';
 import { cn } from '@/lib/utils';
 
 type BadgeProps = Omit<ComponentProps<typeof Badge>, 'variant'>;
@@ -73,6 +74,18 @@ export function LevelBadge({
   return (
     <StatusBadge tone={LEVEL_TONE[level]} data-level={level} {...props}>
       {children ?? LEVEL_LABEL[level]}
+    </StatusBadge>
+  );
+}
+
+/** Badge do status de um pedido de folga ou de oferta de extra. */
+export function RequestStatusBadge({
+  status,
+  ...props
+}: Omit<BadgeProps, 'children'> & { status: RequestStatus | ExtraOfferStatus }) {
+  return (
+    <StatusBadge tone={REQUEST_STATUS_TONE[status]} data-status={status} {...props}>
+      {REQUEST_STATUS_LABEL[status]}
     </StatusBadge>
   );
 }

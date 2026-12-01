@@ -55,6 +55,8 @@ export interface DayMark {
   key: string;
   color: string;
   label: string;
+  /** Apagada: plantão em folga aprovada. */
+  muted?: boolean;
 }
 
 /** Um segmento por plantão (cor do grupo); o rótulo acessível vai no 1º segmento de cada grupo. */
@@ -76,6 +78,7 @@ export function buildDayMarks(
       key: s.id,
       color: groupColorVars(g.color).strong,
       label: first ? `${n} ${n === 1 ? 'plantão' : 'plantões'} na ${g.name}` : '',
+      muted: s.status === 'day_off',
     });
   }
   if (hasEvents) marks.push({ key: 'personal', color: PERSONAL_COLOR, label: 'Compromisso pessoal' });

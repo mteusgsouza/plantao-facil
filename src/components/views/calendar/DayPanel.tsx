@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { CalendarPlus } from 'lucide-react';
+import { format, startOfDay } from 'date-fns';
+import { CalendarPlus, HandHelping } from 'lucide-react';
 import { DoubleLine, useMyDoubles } from '@/components/shift/DoubleInfo';
 import { ShiftCard } from '@/components/shift/ShiftCard';
 import { buttonVariants } from '@/components/ui/button';
 import { formatDayLong, formatHour } from '@/lib/format';
+import { useMockStore } from '@/lib/mock/store';
 import { doubleFor, type Double } from '@/lib/schedule/doubles';
 import type { PersonalEvent, Shift } from '@/lib/types';
 import { TONES } from '@/lib/ui/colors';
@@ -20,6 +22,9 @@ export function DayPanel({
   ...props
 }: { date: Date; shifts: Shift[]; events: PersonalEvent[] } & React.ComponentProps<'div'>) {
   const doubles = useMyDoubles();
+  const { now } = useMockStore();
+  // Dia livre (sem plantão ativo) de hoje em diante: atalho para se oferecer a um extra.
+  const freeDay = date >= startOfDay(now) && !shifts.some((s) => s.status === 'scheduled' || s.status === 'swapped');
   const shown = new Set<Double>();
   const lines = shifts.flatMap((s) => {
     const d = doubleFor(s.id, doubles);
@@ -50,6 +55,14 @@ export function DayPanel({
           </span>
         </div>
       ))}
+      {freeDay ? (
+        <Link
+          href={`/pedidos/extra/nova?date=${format(date, 'yyyy-MM-dd')}`}
+          className={cn(buttonVariants({ variant: 'outline' }), 'h-11 w-full')}
+        >
+          <HandHelping aria-hidden /> Quero fazer extra neste dia
+        </Link>
+      ) : null}
       <Link href="/agenda" className={cn(buttonVariants({ variant: 'outline' }), 'h-11 w-full')}>
         <CalendarPlus aria-hidden /> Adicionar compromisso
       </Link>

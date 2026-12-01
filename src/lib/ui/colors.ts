@@ -3,7 +3,7 @@ import type { GroupColor, Period, ShiftKind, ShiftStatus, StaffingLevel } from '
 /** Nomes de tom semântico. Cada tom tem classes Tailwind: bg-X-soft, text-X-fg, border-X-border, bg-X (sólido),
  *  e utilitários prontos `.tone-X` (soft+fg+border) e `.tone-X-solid` definidos em globals.css. */
 export type Tone =
-  'day' | 'night' | 'swapped' | 'absent' | 'medical' | 'extra' | 'personal' | 'ok' | 'warn' | 'critical';
+  'day' | 'night' | 'swapped' | 'absent' | 'medical' | 'extra' | 'personal' | 'off' | 'ok' | 'warn' | 'critical';
 
 export interface ToneClasses {
   /** soft bg + fg text + border (utilitário .tone-X) */
@@ -78,6 +78,14 @@ export const TONES: Record<Tone, ToneClasses> = {
     border: 'border-personal-border',
     dot: 'bg-personal',
   },
+  off: {
+    soft: 'tone-off',
+    solid: 'tone-off-solid',
+    text: 'text-off-fg',
+    bg: 'bg-off-soft',
+    border: 'border-off-border',
+    dot: 'bg-off',
+  },
   ok: {
     soft: 'tone-ok',
     solid: 'tone-ok-solid',
@@ -113,6 +121,7 @@ export const STATUS_TONE: Record<ShiftStatus, Tone | undefined> = {
   absent: 'absent',
   medical_leave: 'medical',
   cancelled: 'personal',
+  day_off: 'off',
 };
 
 export const PERIOD_LABEL: Record<Period, string> = { day: 'Diurno', night: 'Noturno' };
@@ -122,6 +131,7 @@ export const STATUS_LABEL: Record<ShiftStatus, string> = {
   absent: 'Falta',
   medical_leave: 'Atestado',
   cancelled: 'Cancelado',
+  day_off: 'Folga',
 };
 export const KIND_LABEL: Record<ShiftKind, string> = { regular: 'Regular', extra: 'Extra' };
 export const LEVEL_LABEL: Record<StaffingLevel, string> = { ok: 'Completo', warn: 'Atenção', critical: 'Crítico' };

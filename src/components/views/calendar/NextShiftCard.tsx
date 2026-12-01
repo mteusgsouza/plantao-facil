@@ -107,7 +107,7 @@ export function NextShiftCard({ className, ...props }: React.ComponentProps<'div
       )}
       {pending > 0 ? (
         <Link
-          href="/trocas"
+          href="/pedidos?tab=trocas"
           className={cn(
             'flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring',
             TONES.warn.soft,

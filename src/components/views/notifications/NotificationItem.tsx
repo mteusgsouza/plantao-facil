@@ -1,4 +1,14 @@
-import { Bell, CalendarClock, Repeat, Stethoscope, UserCheck, UserPlus, type LucideIcon } from 'lucide-react';
+import {
+  Bell,
+  CalendarClock,
+  CalendarOff,
+  HandHelping,
+  Repeat,
+  Stethoscope,
+  UserCheck,
+  UserPlus,
+  type LucideIcon,
+} from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { formatRelative } from '@/lib/format';
 import type { AppNotification, NotificationType } from '@/lib/types';
@@ -12,6 +22,10 @@ const ICON: Record<NotificationType, { icon: LucideIcon; tone: Tone }> = {
   extra_invite: { icon: UserPlus, tone: 'extra' },
   extra_response: { icon: UserCheck, tone: 'extra' },
   absence: { icon: Stethoscope, tone: 'absent' },
+  leave_request: { icon: CalendarOff, tone: 'off' },
+  leave_decision: { icon: CalendarOff, tone: 'off' },
+  extra_offer: { icon: HandHelping, tone: 'extra' },
+  extra_offer_decision: { icon: HandHelping, tone: 'extra' },
 };
 
 export interface NotificationItemProps extends Omit<ComponentProps<'li'>, 'children'> {

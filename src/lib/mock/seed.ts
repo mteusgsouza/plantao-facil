@@ -2,9 +2,11 @@ import { generateShifts } from '../schedule/generate';
 import type {
   Absence,
   AppNotification,
+  ExtraOffer,
   ExtraRequest,
   Group,
   GroupMember,
+  LeaveRequest,
   MockState,
   NotificationPrefs,
   PersonalEvent,
@@ -374,6 +376,75 @@ allShifts.push({
   status: 'scheduled',
 });
 
+// ---- Pedidos de folga e ofertas de extra ----
+const leaves: LeaveRequest[] = [];
+{
+  // Passada e aprovada: u1 folgou o diurno da UTI em 11/11 (compensação). O plantão já é `day_off`.
+  const past = find('u1', 'g1', 11, 11, 'day');
+  mut(past, { status: 'day_off' });
+  leaves.push({
+    id: 'lv0',
+    userId: 'u1',
+    groupId: 'g1',
+    shiftIds: [past.id],
+    reason: 'compensation',
+    status: 'approved',
+    createdAt: iso(2026, 11, 6, 10),
+    decidedAt: iso(2026, 11, 7, 9),
+    decidedBy: 'u2',
+    managerNote: 'Aprovado, compensação do plantão extra de outubro.',
+  });
+  // Pendente do u1 na UTI: 03/12 diurno deixaria o turno em 2/3 (abaixo do mínimo); 17/12 continua completo.
+  leaves.push({
+    id: 'lv1',
+    userId: 'u1',
+    groupId: 'g1',
+    shiftIds: [find('u1', 'g1', 12, 3, 'day').id, find('u1', 'g1', 12, 17, 'day').id],
+    reason: 'bank_hours',
+    note: 'Quero usar horas do banco para viajar.',
+    status: 'pending',
+    createdAt: iso(2026, 11, 30, 18),
+  });
+  // Pendente de outro membro que deixaria o turno abaixo do mínimo: u7 no noturno de 09/12 (2/2 -> 1/2).
+  leaves.push({
+    id: 'lv2',
+    userId: 'u7',
+    groupId: 'g1',
+    shiftIds: [find('u7', 'g1', 12, 9, 'night').id],
+    reason: 'personal',
+    note: 'Casamento na família.',
+    status: 'pending',
+    createdAt: iso(2026, 12, 1, 7, 50),
+  });
+}
+const extraOffers: ExtraOffer[] = [
+  // u1 livre em dias em que a UTI está abaixo do mínimo (pares: diurno 2/3, noturno 1/2).
+  {
+    id: 'eo1',
+    userId: 'u1',
+    groupId: 'g1',
+    slots: [
+      { date: '2026-12-08', period: 'day' },
+      { date: '2026-12-14', period: 'day' },
+      { date: '2026-12-22', period: 'night' },
+    ],
+    note: 'Posso cobrir quando precisarem.',
+    status: 'pending',
+    createdAt: iso(2026, 11, 30, 20),
+  },
+  {
+    id: 'eo2',
+    userId: 'u3',
+    groupId: 'g1',
+    slots: [
+      { date: '2026-12-06', period: 'day' },
+      { date: '2026-12-08', period: 'day' },
+    ],
+    status: 'pending',
+    createdAt: iso(2026, 12, 1, 8, 10),
+  },
+];
+
 // ---- Agenda pessoal do u1 ----
 const personalEvents: PersonalEvent[] = [
   {
@@ -546,6 +617,26 @@ const notifications: AppNotification[] = [
     read: false,
     link: '/gerente/extra',
   },
+  {
+    id: 'n11',
+    userId: 'u2',
+    type: 'leave_request',
+    title: 'Novo pedido de folga',
+    body: 'Paulo Ribeiro pediu folga em 1 plantão.',
+    sendAt: iso(2026, 12, 1, 7, 50),
+    read: false,
+    link: '/gerente/pedidos?tab=folgas',
+  },
+  {
+    id: 'n12',
+    userId: 'u2',
+    type: 'extra_offer',
+    title: 'Oferta de extra',
+    body: 'Rafael Alves se ofereceu para 2 turnos extras.',
+    sendAt: iso(2026, 12, 1, 8, 10),
+    read: false,
+    link: '/gerente/pedidos?tab=extras',
+  },
 ];
 
 export const defaultPrefs: NotificationPrefs = {
@@ -571,6 +662,8 @@ export function createSeedState(): MockState {
     absences,
     personalEvents,
     extras,
+    leaves,
+    extraOffers,
     notifications,
     prefs: defaultPrefs,
   });
