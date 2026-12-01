@@ -39,7 +39,7 @@ Estado: `state` (`users groups members patterns shifts swaps absences personalEv
 
 ## Seletores (`@/lib/mock/selectors`)
 
-`shiftsForUser(state, userId, from, to, groupId?)` · `shiftsForGroupDay(state, groupId, date)` (turnos que *começam* no dia) · `staffingForDay(state, groupId, date) -> {day:{count,min,level}, night:{...}}` (ok: >= min; warn: min-1; critical: <= min-2; só `scheduled/swapped`) · `freeMembersFor(state, groupId, startsAt, endsAt) -> {user, role, available}[]` (sem motivo) · `monthlyStats(state, userId, groupId|undefined, month, now?) -> {scheduled, done, hours, doneHours, swapsGiven, swapsReceived, extras, absences, medicalCertificates}` · `swapCandidates(state, requesterShiftId, targetUserId, now?)` · `userById` `groupById` `shiftById` `swapById` `groupsForUser` `membersOfGroup` `roleIn` `personalEventsForUser` `pendingSwapsForUser` `unreadNotifications` `staffingLevel`.
+`shiftsForUser(state, userId, from, to, groupId?)` · `shiftsForGroupDay(state, groupId, date)` (turnos que _começam_ no dia) · `staffingForDay(state, groupId, date) -> {day:{count,min,level}, night:{...}}` (ok: >= min; warn: min-1; critical: <= min-2; só `scheduled/swapped`) · `freeMembersFor(state, groupId, startsAt, endsAt) -> {user, role, available}[]` (sem motivo) · `monthlyStats(state, userId, groupId|undefined, month, now?) -> {scheduled, done, hours, doneHours, swapsGiven, swapsReceived, extras, absences, medicalCertificates}` · `swapCandidates(state, requesterShiftId, targetUserId, now?)` · `userById` `groupById` `shiftById` `swapById` `groupsForUser` `membersOfGroup` `roleIn` `personalEventsForUser` `pendingSwapsForUser` `unreadNotifications` `staffingLevel`.
 
 ## Componentes
 
@@ -57,3 +57,7 @@ Dicas Next 16 (`cacheComponents`): hooks de URL (`usePathname`, `useSearchParams
 ## PWA
 
 `src/app/manifest.ts` + ícones em `public/`. TODO: service worker/offline (serwist) numa etapa futura.
+
+## Quality gates
+
+Antes de commitar/enviar rode `npm run check` (typecheck, lint, format:check, test:coverage, dup). Veja `CLAUDE.md` e `docs/quality/baseline.md`.

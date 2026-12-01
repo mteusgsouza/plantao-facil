@@ -5,7 +5,8 @@
 App PWA de escalas de plantão (Next.js 16 + React 19 + Tailwind v4 + shadcn base-nova). Hoje é um mock só front-end (`src/lib/mock/`); depois vira Supabase. Plano completo: `docs/` e README.
 
 ## Quality gates (obrigatórios antes de commit)
-- `npm run check` precisa passar: typecheck, lint (inclui limites abaixo), testes com cobertura e detecção de duplicação.
+
+- `npm run check` precisa passar: `typecheck` → `lint` (inclui limites abaixo) → `format:check` (Prettier) → `test:coverage` (thresholds em `src/lib`: 80% lines/functions/statements, 70% branches) → `dup` (jscpd, <3%). Hooks: pre-commit = lint-staged; pre-push = `npm run check`; CI roda `check` + `build`. Regras locais em `eslint-rules/` (`component-accepts-classname`); fronteira entre áreas de `views/` e cores hardcoded também são erros de lint.
 - Nada de `eslint-disable` / `@ts-ignore` / `@ts-expect-error` sem comentário explicando o porquê.
 - Limites (ESLint, erro):
   - **Arquivo ≤ 250 linhas** (sem contar linhas em branco e comentários). Exceções: `src/components/ui/**` (gerado pelo shadcn), `*.test.ts(x)`, `src/lib/mock/seed.ts`.
@@ -14,6 +15,7 @@ App PWA de escalas de plantão (Next.js 16 + React 19 + Tailwind v4 + shadcn bas
 - Lógica de domínio fica em `src/lib/**` como funções puras com testes Vitest. Componentes não calculam regra de negócio.
 
 ## Reutilização de componentes
+
 - **Antes de criar um componente, procure** em `src/components/{ui,common,shift,calendar}` e em `src/components/views/**`. Se algo parecido existe, estenda (prop/variant) em vez de duplicar.
 - Hierarquia:
   - `components/ui/` — primitivos shadcn (não editar à mão salvo ajuste de tema; regenerar com `npx shadcn`).
@@ -23,7 +25,9 @@ App PWA de escalas de plantão (Next.js 16 + React 19 + Tailwind v4 + shadcn bas
 - Não recrie primitivos dentro de telas (botão, card, badge, dialog, segmented control, skeleton, empty state). Use os existentes.
 
 ## Todo componente é estilizável
+
 Todo componente em `src/components/**` (exceto `ui/`, que já segue o padrão) deve:
+
 1. Aceitar `className` e aplicá-lo **por último** no elemento raiz via `cn(...)`, para que quem usa possa sobrescrever.
 2. Repassar o resto das props nativas do elemento raiz (`...props` tipado com `React.ComponentProps<'div'>` ou do elemento real), incluindo `ref` (React 19: `ref` é prop normal).
 3. Componentes com partes internas relevantes expõem `classNames?: Partial<Record<'root' | 'header' | ..., string>>` para estilizar cada parte, e marcam cada parte com `data-slot="nome"`.
@@ -32,6 +36,7 @@ Todo componente em `src/components/**` (exceto `ui/`, que já segue o padrão) d
 6. Estados visuais por `data-*` (`data-state`, `data-selected`, `data-today`) em vez de só classes condicionais, para permitir estilização externa.
 
 ## Outras convenções
+
 - UI em pt-BR; mobile-first (375px) sem rolagem horizontal; alvos de toque ≥ 44px.
 - Números/horários com a classe `.num`; títulos com `font-display`.
 - Datas: `date-fns` + helpers de `src/lib/format.ts`; fuso America/Sao_Paulo.

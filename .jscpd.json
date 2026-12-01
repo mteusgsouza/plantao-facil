@@ -1,0 +1,9 @@
+{
+  "path": ["src"],
+  "minTokens": 60,
+  "threshold": 3,
+  "reporters": ["console"],
+  "format": ["typescript", "tsx"],
+  "ignore": ["**/src/components/ui/**", "**/*.test.ts", "**/*.test.tsx", "**/src/lib/mock/seed.ts"],
+  "gitignore": true
+}
