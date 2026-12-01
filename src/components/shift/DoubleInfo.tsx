@@ -2,9 +2,15 @@
 
 import { Zap } from 'lucide-react';
 import { useMemo, type ComponentProps } from 'react';
-import { formatHour, periodLabel } from '@/lib/format';
 import { useMockStore } from '@/lib/mock/store';
-import { doubleFor, doubleHoursLabel, doubleShiftIds, findDoubles, type Double } from '@/lib/schedule/doubles';
+import {
+  doubleFor,
+  doubleHoursLabel,
+  doubleShiftIds,
+  doubleWarning,
+  findDoubles,
+  type Double,
+} from '@/lib/schedule/doubles';
 import type { Shift } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -27,10 +33,6 @@ export function useDoubleShiftIds(enabled: boolean): ReadonlySet<string> {
   const { state } = useMockStore();
   return useMemo(() => (enabled ? doubleShiftIds(state.shifts) : NONE), [enabled, state.shifts]);
 }
-
-/** "07h → 07h" */
-export const doubleSpan = (d: Pick<Double, 'startsAt' | 'endsAt'>) =>
-  `${formatHour(d.startsAt)} → ${formatHour(d.endsAt)}`;
 
 /**
  * Selo "24h". `cell`: sobreposto ao canto superior direito da célula do calendário (a célula tem ~45px úteis; o selo
@@ -74,6 +76,7 @@ export function DoubleLine({
   const d = doubleFor(shift.id, doubles);
   if (!d) return null;
   const other = d.first.id === shift.id ? d.second : d.first;
+  const w = doubleWarning(d, shift.id);
   return (
     <p
       data-slot="double-line"
@@ -82,9 +85,8 @@ export function DoubleLine({
     >
       <Zap className="size-4 shrink-0" aria-hidden />
       <span>
-        Dobra de {doubleHoursLabel(d.hours)} · <span className="num">{doubleSpan(d)}</span> (com o{' '}
-        {periodLabel(other.period).toLowerCase()}
-        {other.kind === 'extra' ? ' extra' : ''})
+        Emenda com {w.outro}
+        {other.kind === 'extra' ? ' extra' : ''}: <span className="num">{w.seguidas}</span>
       </span>
     </p>
   );

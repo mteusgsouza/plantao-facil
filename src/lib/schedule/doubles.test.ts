@@ -5,6 +5,7 @@ import {
   doubleFor,
   doubleHoursLabel,
   doubleShiftIds,
+  doubleWarning,
   findDoubles,
   isDoubleDay,
   previewDouble,
@@ -119,5 +120,26 @@ describe('doubleShiftIds / adjacentShifts', () => {
       'f',
     ]);
     expect(adjacentShifts(all, { userId: 'u1', startsAt: at(9, 7), endsAt: at(9, 19) })).toEqual([]);
+  });
+});
+
+describe('doubleWarning', () => {
+  it('extra noturno emendado ao diurno: diz com qual plantão emenda e de quando até quando', () => {
+    const d = previewDouble([sh('a', 'u1', at(4, 7))], {
+      groupId: 'g1',
+      assignedUserId: 'u1',
+      startsAt: at(4, 19).toISOString(),
+      endsAt: at(5, 7).toISOString(),
+      period: 'night',
+    })!;
+    expect(doubleWarning(d)).toEqual({
+      outro: 'seu plantão diurno',
+      seguidas: '24h seguidas, de sex 07h até sáb 07h',
+    });
+  });
+
+  it('aceita o id do plantão novo (o outro pode vir antes ou depois)', () => {
+    const [d] = findDoubles([sh('a', 'u1', at(4, 7)), sh('b', 'u1', at(4, 19))]);
+    expect(doubleWarning(d!, 'a').outro).toBe('seu plantão noturno');
   });
 });

@@ -1,3 +1,4 @@
+import { formatHour, periodLabel, weekdayAbbr } from '../format';
 import type { Shift } from '../types';
 
 const HOUR = 3_600_000;
@@ -61,12 +62,15 @@ export function isDoubleDay(date: Date, doubles: Double[]): boolean {
   );
 }
 
+/** Id provisório do plantão simulado em `previewDouble`. */
+export const CANDIDATE_ID = '__candidate__';
+
 /** A dobra que `candidate` formaria se fosse adicionado aos plantões do usuário (ex.: ao aceitar um extra/troca). */
 export function previewDouble(
   userShifts: Shift[],
   candidate: Pick<Shift, 'groupId' | 'assignedUserId' | 'startsAt' | 'endsAt' | 'period'>,
 ): Double | undefined {
-  const id = '__candidate__';
+  const id = CANDIDATE_ID;
   const c: Shift = { ...candidate, id, originalUserId: candidate.assignedUserId, kind: 'extra', status: 'scheduled' };
   return doubleFor(id, findDoubles([...userShifts.filter((s) => s.assignedUserId === candidate.assignedUserId), c]));
 }
@@ -93,3 +97,16 @@ export function adjacentShifts(
 /** "24h" (horas inteiras; fracionadas com 1 casa). */
 export const doubleHoursLabel = (hours: number) =>
   `${Number.isInteger(hours) ? hours : hours.toFixed(1).replace('.', ',')}h`;
+
+/**
+ * Aviso em linguagem simples para quem vai aceitar um plantão que emenda com outro dele (sem o jargão "dobra"):
+ * outro = "seu plantão diurno"; seguidas = "24h seguidas, de sex 07h até sáb 07h".
+ */
+export function doubleWarning(d: Double, newShiftId = CANDIDATE_ID): { outro: string; seguidas: string } {
+  const other = d.first.id === newShiftId ? d.second : d.first;
+  const when = (iso: string) => `${weekdayAbbr(iso)} ${formatHour(iso)}`;
+  return {
+    outro: `seu plantão ${periodLabel(other.period).toLowerCase()}`,
+    seguidas: `${doubleHoursLabel(d.hours)} seguidas, de ${when(d.startsAt)} até ${when(d.endsAt)}`,
+  };
+}

@@ -3,7 +3,6 @@
 import { AlertTriangle, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { doubleSpan } from '@/components/shift/DoubleInfo';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -17,7 +16,7 @@ import { formatShiftWhen } from '@/lib/format';
 import { groupById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { isAvailable } from '@/lib/schedule/availability';
-import { doubleHoursLabel, previewDouble } from '@/lib/schedule/doubles';
+import { doubleHoursLabel, doubleWarning, previewDouble } from '@/lib/schedule/doubles';
 import type { ExtraRequest } from '@/lib/types';
 import { TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
@@ -68,22 +67,22 @@ function DoubleConfirmDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Confirmar dobra de {doubleHoursLabel(dbl.hours)}?</DialogTitle>
+          <DialogTitle>Ficar {doubleHoursLabel(dbl.hours)} seguidas de plantão?</DialogTitle>
           <DialogDescription>
-            Você ficará {doubleHoursLabel(dbl.hours)} seguidas em plantão:{' '}
-            <span className="font-medium num">{doubleSpan(dbl)}</span> ({groupName}, extra{' '}
-            {ex.period === 'day' ? 'diurno' : 'noturno'} emendado ao seu plantão).
+            Com este extra {ex.period === 'day' ? 'diurno' : 'noturno'} ({groupName}), você emenda com{' '}
+            {doubleWarning(dbl).outro}, sem intervalo:{' '}
+            <span className="font-medium num">{doubleWarning(dbl).seguidas}</span>.
           </DialogDescription>
         </DialogHeader>
         <p className="tone-warn rounded-lg border px-3 py-2 text-sm">
-          Planeje o descanso antes e depois: dobras longas exigem sono e alimentação adequados.
+          Planeje o descanso antes e depois: plantões longos exigem sono e alimentação adequados.
         </p>
         <DialogFooter>
           <Button variant="outline" className="h-11" onClick={onClose}>
             Voltar
           </Button>
           <Button className="h-11" onClick={onConfirm}>
-            Aceitar dobra
+            Aceitar as {doubleHoursLabel(dbl.hours)}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -121,7 +120,7 @@ export function ExtraInviteCard({ ex, left, className, ...props }: ExtraInviteCa
         <p className="tone-warn mt-2 flex items-start gap-1.5 rounded-lg border px-2.5 py-2 font-medium">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
-            Aceitar gera uma dobra de {doubleHoursLabel(dbl.hours)} (<span className="num">{doubleSpan(dbl)}</span>)
+            Você vai emendar com {doubleWarning(dbl).outro}: <span className="num">{doubleWarning(dbl).seguidas}</span>.
           </span>
         </p>
       ) : null}

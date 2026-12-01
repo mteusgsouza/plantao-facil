@@ -2,7 +2,6 @@
 
 import { AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
-import { doubleSpan } from '@/components/shift/DoubleInfo';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -12,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { doubleHoursLabel, previewDouble } from '@/lib/schedule/doubles';
+import { doubleWarning, previewDouble } from '@/lib/schedule/doubles';
 import { firstName, formatRange } from '@/lib/format';
 import { userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
@@ -94,8 +93,8 @@ export function AcceptSwapDialog({
           <div className="tone-warn flex gap-2 rounded-lg border p-3 text-sm">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
             <p>
-              <span className="font-medium">Esta troca gera uma dobra de {doubleHoursLabel(dbl.hours)}</span> para você
-              (<span className="num">{doubleSpan(dbl)}</span>). Planeje o descanso.
+              <span className="font-medium">Com esta troca, você emenda com {doubleWarning(dbl).outro}</span>:{' '}
+              <span className="num">{doubleWarning(dbl).seguidas}</span>. Planeje o descanso.
             </p>
           </div>
         ) : null}
