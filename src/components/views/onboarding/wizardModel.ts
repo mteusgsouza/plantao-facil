@@ -39,12 +39,14 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function stepLabel(s: StepId, type: ScaleType | undefined) {
   if (s !== 'adjust') return STEP_LABEL[s];
   if (type === 'weekdays') return 'Dias da semana';
-  return type && isCycleType(type) ? 'Sua turma' : 'Seus dias';
+  if (type === '12x36') return 'Seus dias';
+  return type && isCycleType(type) ? 'Próximo plantão' : 'Seus dias';
 }
 
 export function stepTitle(s: StepId, type: ScaleType | undefined) {
   if (s !== 'adjust') return TITLE[s];
-  return type === 'weekdays' ? 'Em quais dias da semana você trabalha?' : 'Qual é a sua turma?';
+  if (type === 'weekdays') return 'Em quais dias da semana você trabalha?';
+  return type === '12x36' ? 'Você trabalha hoje ou amanhã?' : 'Quando é seu próximo plantão?';
 }
 
 export function buildSteps(needsGroup: boolean, needsAdjust: boolean): StepId[] {

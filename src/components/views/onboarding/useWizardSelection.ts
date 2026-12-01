@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { ScaleValue, StartKind } from './scale';
 import type { StepId } from './wizardModel';
 
-/** Estado bruto das escolhas do assistente e os handlers que também zeram a turma (`phase`) quando preciso. */
+/** Estado bruto das escolhas do assistente e os handlers que também zeram o próximo plantão (`nextAnchor`) quando preciso. */
 export function useWizardSelection() {
   const [stepId, setStepId] = useState<StepId>('group');
   const [pickedGroup, setPickedGroup] = useState<string | null>(null);
@@ -13,7 +13,8 @@ export function useWizardSelection() {
   const [otherTime, setOtherTime] = useState('08:00');
   const [otherDuration, setOtherDuration] = useState(12);
   const [weekdays, setWeekdays] = useState<number[]>([]);
-  const [phase, setPhase] = useState<number | null>(null);
+  /** Início (ISO) do próximo plantão escolhido; âncora do ciclo. */
+  const [nextAnchor, setNextAnchor] = useState<string | null>(null);
 
   return {
     stepId,
@@ -23,26 +24,26 @@ export function useWizardSelection() {
     otherTime,
     otherDuration,
     weekdays,
-    phase,
+    nextAnchor,
     setStepId,
     setOtherDuration,
-    setPhase,
+    setNextAnchor,
     pickGroup: (id: string) => {
       setPickedGroup(id);
       setStartKind(null);
-      setPhase(null);
+      setNextAnchor(null);
     },
     changeScale: (v: ScaleValue) => {
       setScale(v);
-      setPhase(null);
+      setNextAnchor(null);
     },
     changeKind: (k: StartKind) => {
       setStartKind(k);
-      setPhase(null);
+      setNextAnchor(null);
     },
     changeOtherTime: (v: string) => {
       setOtherTime(v);
-      setPhase(null);
+      setNextAnchor(null);
     },
     toggleWeekday: (d: number) =>
       setWeekdays((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d].sort())),

@@ -5,11 +5,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { groupsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
-import { cyclePhases } from '@/lib/schedule/generate';
+import { nextShiftOptions } from '@/lib/schedule/nextShift';
 import { computePreview } from './computePreview';
 import { resolveCycle } from './scale';
 import { useWizardSelection, type WizardSelection } from './useWizardSelection';
-import { buildPhaseCards, shiftHints } from './wizardCollisions';
+import { buildOptionExtras, shiftHints } from './wizardCollisions';
 import {
   buildPattern,
   buildSteps,
@@ -28,7 +28,7 @@ import { buildReviewRows } from './wizardReview';
 /** Derivações do padrão (turno, turmas, avisos de colisão, padrão final e prévia) a partir das escolhas. */
 function useWizardPattern(sel: WizardSelection, ctx: PatternCtx, current: StepId) {
   const { state, userId, now, group, cycle, weekdays } = ctx;
-  const { scale, startKind, otherTime, otherDuration, phase } = sel;
+  const { scale, startKind, otherTime, otherDuration, nextAnchor } = sel;
   const isCycle = !!cycle;
   const needsAdjust = !!ctx.type && ctx.type !== 'even' && ctx.type !== 'odd';
   const shift = useMemo(
@@ -37,17 +37,22 @@ function useWizardPattern(sel: WizardSelection, ctx: PatternCtx, current: StepId
   );
   const { startTime, dutyHours, shiftValid } = shift;
 
-  const phaseAnchors = useMemo(
-    () => (cycle && startTime && shiftValid ? cyclePhases(cycle.cycleHours, startTime, now) : []),
+  const nextOptions = useMemo(
+    () =>
+      cycle && startTime && shiftValid
+        ? nextShiftOptions({ cycleHours: cycle.cycleHours, dutyHours: cycle.dutyHours, startTime, now })
+        : [],
     [cycle, startTime, shiftValid, now],
   );
-  const phaseCards = useMemo(() => {
-    if (!group || !cycle || !startTime || phaseAnchors.length === 0) return [];
-    return buildPhaseCards({ state, userId, now, group, cycle, startTime, anchors: phaseAnchors });
-  }, [state, userId, now, group, cycle, startTime, phaseAnchors]);
+  const optionExtras = useMemo(() => {
+    if (!group || !cycle || !startTime || nextOptions.length === 0) return [];
+    const anchors = nextOptions.map((o) => o.anchorStart);
+    return buildOptionExtras({ state, userId, now, group, cycle, startTime, anchors });
+  }, [state, userId, now, group, cycle, startTime, nextOptions]);
   const hints = useMemo(() => (current === 'shift' ? shiftHints(ctx) : {}), [ctx, current]);
 
-  const anchor = isCycle && phase !== null ? (phaseAnchors[phase] ?? null) : null;
+  const nextShift = nextOptions.find((o) => o.anchorStart.toISOString() === nextAnchor) ?? null;
+  const anchor = isCycle ? (nextShift?.anchorStart ?? null) : null;
   const finalPattern = useMemo(
     () => buildPattern(ctx, { anchor, startTime, dutyHours, valid: shiftValid }),
     [ctx, anchor, startTime, dutyHours, shiftValid],
@@ -59,9 +64,9 @@ function useWizardPattern(sel: WizardSelection, ctx: PatternCtx, current: StepId
         : null,
     [current, group, state, userId, now, finalPattern],
   );
-  const adjustValid = !needsAdjust || (ctx.type === 'weekdays' ? weekdays.length > 0 : phase !== null);
+  const adjustValid = !needsAdjust || (ctx.type === 'weekdays' ? weekdays.length > 0 : nextShift !== null);
   const canContinue = canContinueFor({ current, group, scale, shiftValid, adjustValid, finalPattern, preview });
-  return { ...shift, isCycle, phaseCards, hints, finalPattern, preview, canContinue };
+  return { ...shift, isCycle, nextOptions, optionExtras, nextShift, hints, finalPattern, preview, canContinue };
 }
 
 export function useScheduleWizard() {
@@ -71,7 +76,7 @@ export function useScheduleWizard() {
   const fromOnboarding = useSearchParams().get('from') === 'onboarding';
   const groups = useMemo(() => groupsForUser(state, currentUserId), [state, currentUserId]);
   const sel = useWizardSelection();
-  const { scale, weekdays, phase } = sel;
+  const { scale, weekdays } = sel;
 
   const needsGroup = groups.length > 1 && !fromOnboarding;
   const group = resolveGroup({ groups, needsGroup, fromOnboarding, pickedGroup: sel.pickedGroup, activeGroupId });
@@ -94,7 +99,6 @@ export function useScheduleWizard() {
   const hoursPerMonth = perMonth * p.dutyHours;
   const replaces =
     !!group && state.patterns.some((x) => x.userId === currentUserId && x.groupId === group.id && x.active);
-  const turmaDays = phase !== null ? p.phaseCards.find((c) => c.i === phase)?.days.slice(0, 3) : undefined;
   const summaryLine =
     group && finalPattern
       ? `${finalPattern.label} · ${shiftText} · ${group.name} · ≈${num(perMonth)} plantões/mês · ${num(hoursPerMonth)}h`
@@ -137,7 +141,16 @@ export function useScheduleWizard() {
     wide: current === 'review',
     replaces,
     summaryLine,
-    reviewRows: buildReviewRows({ group, needsGroup, scale, cycle, shiftText, weekdays, phase, turmaDays }),
+    reviewRows: buildReviewRows({
+      group,
+      needsGroup,
+      scale,
+      cycle,
+      shiftText,
+      weekdays,
+      nextShift: p.nextShift,
+      startTime: p.startTime,
+    }),
     next: () => go(idx + 1),
     back: () => go(idx - 1),
     goToStep: sel.setStepId,

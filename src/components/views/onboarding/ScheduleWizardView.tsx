@@ -72,9 +72,13 @@ function StepContent({ w }: { w: ScheduleWizard }) {
           mode={w.type === 'weekdays' ? 'weekdays' : 'cycle'}
           weekdays={w.weekdays}
           onToggleWeekday={w.toggleWeekday}
-          phaseCards={w.phaseCards}
-          phase={w.phase}
-          onPhase={w.setPhase}
+          alternate={w.type === '12x36'}
+          options={w.nextOptions}
+          extras={w.optionExtras}
+          startTime={w.startTime}
+          showTime={w.startKind !== 'day'}
+          selected={w.nextAnchor}
+          onPick={w.setNextAnchor}
         />
       );
     default:

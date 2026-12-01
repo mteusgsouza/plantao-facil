@@ -25,16 +25,6 @@ export function atTime(day: Date, time: string) {
 }
 
 /**
- * Ancoras possiveis ("turmas") de um ciclo para quem nao sabe a data: a fase i comeca no dia `today + i`
- * as `startTime`. No de fases = cycleHours/24 arredondado, minimo 2 (max. 10).
- */
-export function cyclePhases(cycleHours: number, startTime: string, today: Date): Date[] {
-  const n = Math.min(10, Math.max(2, Math.round(cycleHours / 24)));
-  const base = startOfDay(today);
-  return Array.from({ length: n }, (_, i) => atTime(addDays(base, i), startTime));
-}
-
-/**
  * Gera os plantoes de um padrao recorrente que se sobrepoem a janela [from, to). Nada e gerado antes de anchorStart.
  * - cycle: inicio_k = ancora + k * cycleHours.
  * - parity: todo dia do mes com a paridade certa (segue o dia do mes, nao o ciclo), as startTime.

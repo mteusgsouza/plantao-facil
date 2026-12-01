@@ -1,3 +1,6 @@
+import { formatHour, dayLabel } from '@/lib/format';
+import { atTime } from '@/lib/schedule/generate';
+import type { NextShiftOption } from '@/lib/schedule/nextShift';
 import { SCALE_TYPES, weekdayNames, type ResolvedCycle, type ScaleValue } from './scale';
 import type { Group } from '@/lib/types';
 import type { StepId } from './wizardModel';
@@ -17,9 +20,10 @@ export interface ReviewInput {
   cycle: ResolvedCycle | null;
   shiftText: string;
   weekdays: number[];
-  phase: number | null;
-  /** Primeiros dias da turma escolhida (para exibir no resumo). */
-  turmaDays: string[] | undefined;
+  /** Opção de próximo plantão escolhida (ciclos). */
+  nextShift: NextShiftOption | null;
+  /** 'HH:mm' do início do plantão. */
+  startTime: string | null;
 }
 
 function scaleSummary(scale: ScaleValue | null, cycle: ResolvedCycle | null) {
@@ -32,9 +36,13 @@ function adjustRow(i: ReviewInput): ReviewRow | null {
   if (i.scale?.type === 'weekdays') {
     return { label: 'Dias', value: weekdayNames(i.weekdays).join(', '), step: 'adjust' };
   }
-  if (i.cycle && i.phase !== null) {
-    const days = i.turmaDays ? ` (${i.turmaDays.join(', ')}…)` : '';
-    return { label: 'Sua turma', value: `Turma ${String.fromCharCode(65 + i.phase)}${days}`, step: 'adjust' };
+  if (i.cycle && i.nextShift) {
+    if (i.scale?.type === '12x36') {
+      return { label: 'Você trabalha', value: `${i.nextShift.shortLabel} (dia sim, dia não)`, step: 'adjust' };
+    }
+    const when = `${dayLabel(i.nextShift.anchorStart)}${i.startTime ? ` às ${formatHour(atTime(i.nextShift.anchorStart, i.startTime))}` : ''}`;
+    const value = i.nextShift.ongoing ? `em andamento (iniciou ${when})` : when;
+    return { label: 'Próximo plantão', value, step: 'adjust' };
   }
   return null;
 }

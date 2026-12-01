@@ -1,12 +1,11 @@
-import { addDays, format } from 'date-fns';
-import { firstName, weekdayAbbr } from '@/lib/format';
-import { cyclePhases, generateShifts } from '@/lib/schedule/generate';
+import { addDays } from 'date-fns';
+import { firstName } from '@/lib/format';
+import { generateShifts } from '@/lib/schedule/generate';
+import { nextShiftOptions } from '@/lib/schedule/nextShift';
 import type { Group, MockState, SchedulePattern, Shift } from '@/lib/types';
 import { computePreview, type PreviewConflict } from './computePreview';
 import type { ResolvedCycle, StartKind } from './scale';
 import { buildPattern, type PatternCtx } from './wizardModel';
-
-const dayLabel = (d: Date) => `${weekdayAbbr(d)} ${format(d, 'dd')}`;
 
 // ---- colisões
 
@@ -37,13 +36,14 @@ export const collisionText = (c: Collision) =>
 type Hints = Partial<Record<StartKind, string>>;
 
 function cycleHint(ctx: PatternCtx, cycle: ResolvedCycle, startTime: string) {
-  const per = cyclePhases(cycle.cycleHours, startTime, ctx.now).map((anchor) =>
+  const options = nextShiftOptions({ ...cycle, startTime, now: ctx.now });
+  const per = options.map(({ anchorStart: anchor }) =>
     collisionOfPattern(ctx, buildPattern(ctx, { anchor, startTime, dutyHours: cycle.dutyHours, valid: true })),
   );
   const all = per.filter((c): c is Collision => c !== null);
   if (all.length !== per.length) return null;
   const min = all.reduce((m, x) => (x.count < m.count ? x : m));
-  return `todas as turmas batem com seus plantões ${min.where}`;
+  return `todas as datas possíveis batem com seus plantões ${min.where}`;
 }
 
 function fixedHint(ctx: PatternCtx, startTime: string) {
@@ -69,16 +69,15 @@ export function shiftHints(ctx: PatternCtx): Hints {
   return out;
 }
 
-// ---- turmas (fases do ciclo)
+// ---- opções de próximo plantão
 
-export interface PhaseCard {
-  i: number;
-  days: string[];
+export interface OptionExtra {
+  /** Colegas de turno e colisão da opção de mesmo índice em `nextShiftOptions`. */
   mates: string[];
   clash: Collision | null;
 }
 
-export interface PhaseInput {
+export interface OptionExtraInput {
   state: MockState;
   userId: string;
   now: Date;
@@ -118,11 +117,19 @@ function topMates(state: MockState, counts: Map<string, number>, total: number) 
     .filter(Boolean);
 }
 
-export function buildPhaseCards({ state, userId, now, group, cycle, startTime, anchors }: PhaseInput): PhaseCard[] {
+export function buildOptionExtras({
+  state,
+  userId,
+  now,
+  group,
+  cycle,
+  startTime,
+  anchors,
+}: OptionExtraInput): OptionExtra[] {
   const horizon = addDays(now, 90);
-  return anchors.map((anchor, i) => {
+  return anchors.map((anchor) => {
     const pattern: SchedulePattern = {
-      id: 'phase',
+      id: 'next-shift',
       userId,
       groupId: group.id,
       kind: 'cycle',
@@ -136,6 +143,6 @@ export function buildPhaseCards({ state, userId, now, group, cycle, startTime, a
     const next = generateShifts(pattern, group, now, horizon).slice(0, 4);
     const mates = topMates(state, countMates(state, group, userId, next), next.length);
     const clash = collisionOfBlocking(computePreview({ state, userId, group, pattern, now }).blocking);
-    return { i, days: next.map((s) => dayLabel(new Date(s.startsAt))), mates, clash };
+    return { mates, clash };
   });
 }

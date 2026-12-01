@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cyclePhases, generateShifts } from './generate';
+import { generateShifts } from './generate';
 import type { Group, SchedulePattern } from '../types';
 
 const group: Group = {
@@ -130,25 +130,5 @@ describe('generateShifts', () => {
     const s = generateShifts(p, group, new Date(2026, 11, 1), new Date(2026, 11, 15));
     expect(s.map((x) => new Date(x.startsAt).getDate())).toEqual([2, 4, 7, 9, 11, 14]);
     expect(s.every((x) => [1, 3, 5].includes(new Date(x.startsAt).getDay()) && x.period === 'day')).toBe(true);
-  });
-
-  it('fases de 12x36: duas turmas, em dias alternados', () => {
-    const phases = cyclePhases(48, '07:00', new Date(2026, 11, 1, 9));
-    expect(phases).toHaveLength(2);
-    const days = phases.map((a) =>
-      generateShifts(pattern(a), group, new Date(2026, 11, 1), new Date(2026, 11, 8)).map((x) =>
-        new Date(x.startsAt).getDate(),
-      ),
-    );
-    expect(days).toEqual([
-      [1, 3, 5, 7],
-      [2, 4, 6],
-    ]);
-  });
-
-  it('numero de fases: 24x72 => 4, 12x60 => 3', () => {
-    const t = new Date(2026, 11, 1);
-    expect(cyclePhases(96, '07:00', t)).toHaveLength(4);
-    expect(cyclePhases(72, '07:00', t)).toHaveLength(3);
   });
 });
