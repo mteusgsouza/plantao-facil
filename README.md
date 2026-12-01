@@ -23,7 +23,7 @@ npm test        # vitest
 - `src/lib/mock/actions/` transições puras `(state, ...) => state` (testáveis sem React), por assunto e reexportadas em `actions/index.ts`: `patterns` (createPattern), `swaps`, `absences`, `events` (eventos pessoais), `extras`, `settings` (notificações lidas, prefs, grupo, papel), `base` (`nowDate`, `newId`, `notif({ userId, type, title, body, link? })`).
 - `src/lib/mock/persist.ts` lógica pura do store: `parsePersisted`, `initialPersisted`, `acceptSwapResult`, `respondExtraResult` (o provider em `store.tsx` fica só com a cola React e fora da cobertura).
 - `src/lib/ui/theme.ts` `THEME_COLORS` e `MANIFEST_BACKGROUND`: únicas cores literais (themeColor/manifest). O resto usa tokens (`--on-solid` = texto sobre fundo sólido de tom, classe `text-on-solid`).
-- `src/lib/mock/store.tsx` `MockStoreProvider` (já no `app/layout.tsx`) + `useMockStore()`; persiste em `localStorage` (`escala-mock-v7`), SSR renderiza o seed e troca para o salvo ao hidratar (`hydrated`).
+- `src/lib/mock/store.tsx` `MockStoreProvider` (já no `app/layout.tsx`) + `useMockStore()`; persiste em `localStorage` (`escala-mock-v8`), SSR renderiza o seed e troca para o salvo ao hidratar (`hydrated`).
 - `src/lib/mock/selectors.ts` seletores puros (recebem `state`).
 - `src/components/` `calendar/MonthGrid`, `calendar/AgendaList`, `shift/ShiftChip`, `shift/ShiftCard`, `common/{UserAvatar,StatusBadge,PageHeader,EmptyState,StatTile,Placeholder}`, `shell/{AppShell,nav}`, `ui/*` (shadcn).
 
@@ -109,6 +109,14 @@ Dicas Next 16 (`cacheComponents`): hooks de URL (`usePathname`, `useSearchParams
 ## Quality gates
 
 Antes de commitar/enviar rode `npm run check` (typecheck, lint, format:check, test:coverage, dup). Veja `CLAUDE.md` e `docs/quality/baseline.md`.
+
+## Cadeia de transferências, desfazer e pedir de volta
+
+- `Shift.history?: ShiftTransfer[]` (`types.ts`): `{ type: 'swap'|'cover'|'undo'|'return'|'extra'|'leave', fromUserId, toUserId, at, requestId? }`. `originalUserId` nunca muda; `assignedUserId` = quem está com o plantão. `acceptSwap`, extra (convite/oferta) e folga aprovada registram entradas; a contrapartida da troca também (`swap`). Sem `history`, `historyOf` sintetiza uma troca se original != atribuído.
+- `lib/schedule/transfers.ts` (puro): `transferChain`, `chainPath`, `transferSummary` ("Trocado com X" / "Original de X · com Y (2 trocas)"), `canSeeChain` (quem está na cadeia ou gerente do grupo), `noticeOk`/`noticeLabel`/`noticeHoursOf`, `canUndo`, `canRequestReturn`, `transferOptions`, `returnCandidates`, `transferShift`.
+- `SwapRequest.kind?: 'swap'|'undo'|'return'` (ausente = swap), no mesmo fluxo/aba Trocas de `/pedidos`. `undo`: `undoOfSwapId`, só troca direta aceita cujo último evento, nos dois plantões, é ela; aceitar reverte os dois (entradas `undo`). `return`: `requesterShiftId` é o plantão com quem está hoje (`targetId`), `offeredShiftIds` são plantões do solicitante dados em contrapartida; aceitar devolve só esse plantão (`return`). Mensagem obrigatória; `requestUndo`/`requestReturn` e `acceptSwap` (despacha por tipo) em `mock/actions/transfers.ts`; notificações via `quietNotif` (silêncio).
+- `Group.minChangeNoticeHours` (padrão 48, editável em `/gerente/membros`): só dá para pedir se faltar MAIS que isso; passado/iniciado nunca. Botões desabilitados com explicação; `NegotiationNotice` (common) aparece antes de enviar (troca, desfazer, devolver).
+- UI: `shift/TransferTimeline` (linha do tempo com fotos), `views/calendar/{TransferActions,TransferRequestDialog}`, `views/swaps/TransferRequestCard` (recebidos/enviados, com "Simular aceite/recusa" só no protótipo), `views/swaps/OfferedDates`.
 
 ## Folgas e ofertas de extra
 
