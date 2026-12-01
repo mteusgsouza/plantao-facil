@@ -1,9 +1,10 @@
-import { Ban, Moon, Plus, Repeat, Stethoscope, Sun, type LucideIcon } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
+import { isStruck, markFor } from './shiftMarks';
 import { format } from 'date-fns';
 import type { ComponentProps } from 'react';
 import { formatRange } from '@/lib/format';
 import type { GroupColor, Period, Shift, ShiftKind, ShiftStatus } from '@/lib/types';
-import { groupColorVars, PERIOD_LABEL, PERIOD_TONE, STATUS_LABEL, TONES, type Tone } from '@/lib/ui/colors';
+import { groupColorVars, PERIOD_LABEL, PERIOD_TONE, STATUS_LABEL, TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 
 type ChipShift = Pick<Shift, 'period' | 'status' | 'kind' | 'startsAt' | 'endsAt'>;
@@ -23,18 +24,6 @@ export interface ShiftChipProps extends Omit<ComponentProps<'span'>, 'children'>
   colorBy?: 'period' | 'group';
   groupColor?: GroupColor;
   classNames?: Partial<Record<'root' | 'icon' | 'text' | 'mark', string>>;
-}
-
-const MARK_ICON = { swapped: Repeat, absent: Ban, medical_leave: Stethoscope } as const;
-const MARK_TONE = { swapped: 'swapped', absent: 'absent', medical_leave: 'medical' } as const;
-type MarkStatus = keyof typeof MARK_ICON;
-
-const isStruck = (st: ShiftStatus) => st === 'absent' || st === 'medical_leave' || st === 'cancelled';
-
-/** Mini-ícone de status/kind (troca, falta, atestado ou extra); null para plantão regular agendado. */
-function markFor(status: ShiftStatus, kind: ShiftKind): { Icon: LucideIcon; tone: Tone } | null {
-  if (status in MARK_ICON) return { Icon: MARK_ICON[status as MarkStatus], tone: MARK_TONE[status as MarkStatus] };
-  return kind === 'extra' ? { Icon: Plus, tone: 'extra' } : null;
 }
 
 interface TextOptions {
@@ -150,111 +139,4 @@ export function ShiftChip(allProps: ShiftChipProps) {
   );
 }
 
-type PairShift = Pick<Shift, 'period' | 'status' | 'kind'>;
-
-export interface ShiftPairChipProps extends Omit<ComponentProps<'span'>, 'children'> {
-  /** horas contínuas quando o par é uma dobra (só afeta o rótulo acessível; o selo visual é o DoubleBadge) */
-  doubleHours?: number;
-  shifts: PairShift[];
-  colorBy?: 'period' | 'group';
-  /** cor do grupo de cada plantão, na mesma ordem de `shifts` */
-  groupColors?: GroupColor[];
-  classNames?: Partial<Record<'root' | 'part' | 'mark', string>>;
-}
-
-type GroupVars = ReturnType<typeof groupColorVars>;
-
-/** Fundo do par: gradiente por período (padrão) ou pelas cores dos grupos. */
-function pairBackground(gvDay: GroupVars | null, gvNight: GroupVars | null, byGroup: boolean) {
-  if (byGroup && (gvDay || gvNight)) {
-    const a = gvDay ?? gvNight!;
-    const b = gvNight ?? a;
-    return {
-      backgroundImage: `linear-gradient(90deg, ${a.soft} 50%, ${b.soft} 50%)`,
-      borderColor: 'transparent',
-    };
-  }
-  return {
-    backgroundImage: 'linear-gradient(90deg, var(--tone-day-soft) 50%, var(--tone-night-soft) 50%)',
-    borderColor: 'var(--tone-night-border)',
-  };
-}
-
-function PairPart({
-  shift,
-  gv,
-  classNames,
-}: {
-  shift: PairShift;
-  gv: GroupVars | null;
-  classNames?: ShiftPairChipProps['classNames'];
-}) {
-  const p = shift.period;
-  const Icon = p === 'day' ? Sun : Moon;
-  const mark = markFor(shift.status, shift.kind);
-  return (
-    <span
-      data-slot="shift-pair-part"
-      data-period={p}
-      className={cn('flex items-center gap-px', isStruck(shift.status) && 'opacity-60', classNames?.part)}
-    >
-      <Icon
-        className={cn('size-[11px]', !gv && (p === 'day' ? 'text-day-fg' : 'text-night-fg'))}
-        style={gv ? { color: gv.strong } : undefined}
-        aria-hidden
-      />
-      {mark ? (
-        <span
-          data-slot="shift-pair-mark"
-          className={cn(
-            'flex size-[9px] items-center justify-center rounded-full',
-            TONES[mark.tone].solid,
-            classNames?.mark,
-          )}
-        >
-          <mark.Icon className="size-[6px]" strokeWidth={3.5} aria-hidden />
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
-/** Chip combinado para dobra (diurno + noturno no mesmo dia): dois ícones lado a lado. */
-export function ShiftPairChip({
-  shifts,
-  colorBy = 'period',
-  groupColors,
-  doubleHours,
-  className,
-  classNames,
-  style,
-  ...props
-}: ShiftPairChipProps) {
-  const day = shifts.find((s) => s.period === 'day');
-  const night = shifts.find((s) => s.period === 'night');
-  const colorOf = (s: PairShift | undefined) => {
-    const c = s ? groupColors?.[shifts.indexOf(s)] : undefined;
-    return colorBy === 'group' && c ? groupColorVars(c) : null;
-  };
-  const gvDay = colorOf(day);
-  const gvNight = colorOf(night);
-  const aria = doubleHours ? `Diurno e noturno (dobra de ${doubleHours}h)` : 'Diurno e noturno';
-  return (
-    <span
-      data-slot="shift-pair-chip"
-      role="img"
-      aria-label={aria}
-      title={aria}
-      style={{ ...pairBackground(gvDay, gvNight, colorBy === 'group' && !!groupColors?.length), ...style }}
-      {...props}
-      className={cn(
-        'inline-flex h-[18px] max-w-full items-center gap-1 rounded-full border px-1 leading-none',
-        classNames?.root,
-        className,
-      )}
-    >
-      {day ? <PairPart shift={day} gv={gvDay} classNames={classNames} /> : null}
-      {night ? <PairPart shift={night} gv={gvNight} classNames={classNames} /> : null}
-    </span>
-  );
-}
+export { ShiftPairChip, type ShiftPairChipProps } from './ShiftPairChip';
