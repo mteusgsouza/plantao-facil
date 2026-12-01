@@ -21,6 +21,8 @@ export interface Group {
   minStaffDay: number;
   minStaffNight: number;
   minRestHours: number;
+  /** Antecedência mínima (horas) para pedir desfazer troca / pedir de volta (padrão 48). */
+  minChangeNoticeHours: number;
 }
 export interface GroupMember {
   groupId: string;
@@ -46,6 +48,16 @@ export interface SchedulePattern {
   label: string; /* '12x36', 'Dias pares', 'Seg, qua, sex' */
   active: boolean;
 }
+/** Tipo de evento na cadeia de um plantão: `swap`/`cover` (troca com/sem contrapartida), `undo` (troca desfeita), `return` (devolvido a alguém da cadeia), `extra` (plantão extra aceito) e `leave` (folga aprovada). */
+export type TransferType = 'swap' | 'cover' | 'undo' | 'return' | 'extra' | 'leave';
+/** Um evento da cadeia do plantão. `fromUserId`/`toUserId`: quem tinha e quem passou a ter (extra: gerente → pessoa; folga: pessoa → gerente). */
+export interface ShiftTransfer {
+  type: TransferType;
+  fromUserId: string;
+  toUserId: string;
+  at: string;
+  requestId?: string;
+}
 export interface Shift {
   id: string;
   groupId: string;
@@ -58,10 +70,17 @@ export interface Shift {
   kind: ShiftKind;
   status: ShiftStatus;
   swapRequestId?: string;
+  /** Cadeia completa de transferências, em ordem. Ausente = plantão nunca mudou de mãos (veja `transferChain`). */
+  history?: ShiftTransfer[];
 }
 export type SwapStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'expired';
+/** `swap`: troca comum; `undo`: pedido para desfazer uma troca direta já aceita (`undoOfSwapId`); `return`: pedir de volta um plantão que já passou adiante (quem o tem hoje é o `targetId`; `offeredShiftIds` = plantões do solicitante oferecidos em contrapartida). Ausente = `swap`. */
+export type SwapKind = 'swap' | 'undo' | 'return';
 export interface SwapRequest {
   id: string;
+  kind?: SwapKind;
+  /** Só `undo`: troca aceita que será desfeita. */
+  undoOfSwapId?: string;
   requesterId: string;
   targetId: string;
   requesterShiftId: string;

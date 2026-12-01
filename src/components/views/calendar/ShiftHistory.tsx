@@ -1,5 +1,7 @@
 import { format, parseISO } from 'date-fns';
 import { Ban, Paperclip, Plus, Repeat, Stethoscope } from 'lucide-react';
+import { TransferTimeline } from '@/components/shift/TransferTimeline';
+import { transferChain } from '@/lib/schedule/transfers';
 import type { Absence, Shift, User } from '@/lib/types';
 import { TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
@@ -26,42 +28,54 @@ function AbsenceItem({ absence }: { absence: Absence }) {
 
 export interface ShiftHistoryProps extends React.ComponentProps<'section'> {
   shift: Shift;
-  original?: User;
+  users: User[];
   currentUserId: string;
-  swappedOn?: string;
+  /** Mostra a cadeia completa (quem está nela ou gerente do grupo); senão só o dono original. */
+  chainVisible: boolean;
   absence?: Absence;
 }
 
-/** Histórico do plantão (troca, extra, falta/atestado). Não renderiza nada se não houver eventos. */
+/** Histórico do plantão: cadeia de transferências (linha do tempo), extra, falta/atestado. Nada se não houver eventos. */
 export function ShiftHistory({
   shift,
-  original,
+  users,
   currentUserId,
-  swappedOn,
+  chainVisible,
   absence,
   className,
   ...props
 }: ShiftHistoryProps) {
-  if (!original && shift.kind !== 'extra' && !absence) return null;
+  const { steps } = transferChain(shift);
+  const original =
+    shift.originalUserId !== shift.assignedUserId ? users.find((u) => u.id === shift.originalUserId) : undefined;
+  const timeline = chainVisible && steps.some((s) => s.type !== 'origin');
+  if (!timeline && !original && shift.kind !== 'extra' && !absence) return null;
   return (
     <section data-slot="shift-history" {...props} className={cn('rounded-xl border bg-card p-4', className)}>
       <h2 className="mb-2 font-display text-base font-semibold">Histórico</h2>
-      <ul className="flex flex-col gap-2 text-sm">
-        {original ? (
-          <li className={cn('flex items-center gap-2', TONES.swapped.text)}>
-            <Repeat className="size-4 shrink-0" aria-hidden />
-            Originalmente de {original.id === currentUserId ? 'você' : original.name}
-            {swappedOn ? <span className="num"> · trocado em {swappedOn}</span> : null}
-          </li>
-        ) : null}
-        {shift.kind === 'extra' ? (
-          <li className={cn('flex items-center gap-2', TONES.extra.text)}>
-            <Plus className="size-4 shrink-0" aria-hidden />
-            Plantão extra aceito por convite do gerente
-          </li>
-        ) : null}
-        {absence ? <AbsenceItem absence={absence} /> : null}
-      </ul>
+      {timeline ? (
+        <TransferTimeline shift={shift} users={users} currentUserId={currentUserId} className="mb-3" />
+      ) : (
+        <ul className="flex flex-col gap-2 text-sm">
+          {original ? (
+            <li className={cn('flex items-center gap-2', TONES.swapped.text)}>
+              <Repeat className="size-4 shrink-0" aria-hidden />
+              Originalmente de {original.id === currentUserId ? 'você' : original.name}
+            </li>
+          ) : null}
+          {shift.kind === 'extra' ? (
+            <li className={cn('flex items-center gap-2', TONES.extra.text)}>
+              <Plus className="size-4 shrink-0" aria-hidden />
+              Plantão extra aceito por convite do gerente
+            </li>
+          ) : null}
+        </ul>
+      )}
+      {absence ? (
+        <ul className="flex flex-col gap-2 text-sm">
+          <AbsenceItem absence={absence} />
+        </ul>
+      ) : null}
     </section>
   );
 }

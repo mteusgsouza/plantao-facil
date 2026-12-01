@@ -54,6 +54,7 @@ export function GroupSettingsForm({ group, className, ...props }: GroupSettingsF
   const [minDay, setMinDay] = useState(String(group.minStaffDay));
   const [minNight, setMinNight] = useState(String(group.minStaffNight));
   const [rest, setRest] = useState(String(group.minRestHours));
+  const [notice, setNotice] = useState(String(group.minChangeNoticeHours));
   const [color, setColor] = useState<GroupColor>(group.color);
 
   const valid = name.trim().length > 0 && dayStart && nightStart && dayStart !== nightStart;
@@ -69,6 +70,7 @@ export function GroupSettingsForm({ group, className, ...props }: GroupSettingsF
       minStaffDay: clamp(minDay, 0, 30),
       minStaffNight: clamp(minNight, 0, 30),
       minRestHours: clamp(rest, 0, 48),
+      minChangeNoticeHours: clamp(notice, 0, 336),
     });
     toast.success('Configurações salvas');
   }
@@ -125,6 +127,18 @@ export function GroupSettingsForm({ group, className, ...props }: GroupSettingsF
           inputMode: 'numeric',
           value: rest,
           onChange: (e) => setRest(e.target.value),
+        }}
+      />
+      <FormField
+        label="Antecedência mínima para desfazer troca ou pedir plantão de volta (horas)"
+        hint="Dentro desse prazo antes do início, o pedido fica bloqueado e a pessoa precisa falar com a gerência."
+        classNames={{ input: 'num w-28' }}
+        inputProps={{
+          type: 'number',
+          min: 0,
+          inputMode: 'numeric',
+          value: notice,
+          onChange: (e) => setNotice(e.target.value),
         }}
       />
       <Button type="submit" className="h-11" disabled={!valid}>

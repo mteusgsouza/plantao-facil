@@ -7,3 +7,4 @@ export * from './events';
 export * from './extras';
 export * from './settings';
 export * from './requests';
+export * from './transfers';

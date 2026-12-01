@@ -12,6 +12,7 @@ const group: Group = {
   minStaffDay: 3,
   minStaffNight: 2,
   minRestHours: 11,
+  minChangeNoticeHours: 48,
 };
 const pattern = (anchor: Date, over: Partial<SchedulePattern> = {}): SchedulePattern => ({
   id: 'p1',

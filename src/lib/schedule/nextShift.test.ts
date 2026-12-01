@@ -13,6 +13,7 @@ const group: Group = {
   minStaffDay: 3,
   minStaffNight: 2,
   minRestHours: 11,
+  minChangeNoticeHours: 48,
 };
 const days = (xs: { anchorStart: Date }[]) => xs.map((x) => x.anchorStart.getDate());
 

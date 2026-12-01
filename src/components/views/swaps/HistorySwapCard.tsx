@@ -7,7 +7,9 @@ import { UserAvatar } from '@/components/common/UserAvatar';
 import { dayLabel, firstName, formatDateTime, shiftWhen } from '@/lib/format';
 import { shiftById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { swapKind } from '@/lib/schedule/transfers';
 import type { SwapRequest } from '@/lib/types';
+import { acceptedTitle, SWAP_KIND_LABEL } from '@/lib/ui/transferLabels';
 import { cn } from '@/lib/utils';
 
 export interface HistorySwapCardProps extends Omit<ComponentProps<'li'>, 'children'> {
@@ -16,6 +18,7 @@ export interface HistorySwapCardProps extends Omit<ComponentProps<'li'>, 'childr
 
 export function HistorySwapCard({ swap, className, ...props }: HistorySwapCardProps) {
   const { state, currentUserId } = useMockStore();
+  const kind = swapKind(swap);
   const mineReq = swap.requesterId === currentUserId;
   const other = userById(state, mineReq ? swap.targetId : swap.requesterId);
   const rs = shiftById(state, swap.requesterShiftId);
@@ -31,15 +34,20 @@ export function HistorySwapCard({ swap, className, ...props }: HistorySwapCardPr
         <UserAvatar user={other} />
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium">
-            {swap.status === 'accepted' ? `Trocado com ${firstName(other?.name ?? '?')}` : other?.name}
+            {acceptedTitle(kind, swap.status, firstName(other?.name ?? '?')) ?? other?.name}
           </div>
-          <div className="text-xs text-muted-foreground num">{formatDateTime(swap.respondedAt ?? swap.createdAt)}</div>
+          <div className="text-xs text-muted-foreground num">
+            {kind === 'swap' ? '' : `${SWAP_KIND_LABEL[kind]} · `}
+            {formatDateTime(swap.respondedAt ?? swap.createdAt)}
+          </div>
         </div>
         <SwapStatusBadge status={swap.status} />
       </div>
       {rs ? (
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          <span className="text-muted-foreground">{mineReq ? 'Seu plantão' : 'Plantão dela(e)'}:</span>
+          <span className="text-muted-foreground">
+            {kind !== 'swap' ? 'Plantão' : mineReq ? 'Seu plantão' : 'Plantão dela(e)'}:
+          </span>
           <span className="font-medium num">{shiftWhen(rs)}</span>
           {accepted ? (
             <>

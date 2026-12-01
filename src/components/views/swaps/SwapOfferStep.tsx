@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { Ban, Send } from 'lucide-react';
 import type { ComponentProps } from 'react';
+import { NegotiationNotice } from '@/components/common/NegotiationNotice';
 import { SelectableRow } from '@/components/common/SelectableRow';
 import { ShiftChip } from '@/components/shift/ShiftChip';
 import { Button } from '@/components/ui/button';
@@ -104,7 +105,8 @@ export function SwapOfferStep({
         placeholder="Mensagem (opcional)"
         aria-label="Mensagem"
       />
-      <div className="mt-4 rounded-xl border bg-muted/40 p-3">
+      <NegotiationNotice name={name} className="mt-3" />
+      <div className="mt-3 rounded-xl border bg-muted/40 p-3">
         <div className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Resumo</div>
         <p className="mt-1 text-sm">{canSend ? summary : 'Marque ao menos uma data ou escolha "Sem contrapartida".'}</p>
       </div>

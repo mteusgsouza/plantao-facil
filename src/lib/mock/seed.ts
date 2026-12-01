@@ -12,6 +12,7 @@ import type {
   PersonalEvent,
   SchedulePattern,
   Shift,
+  ShiftTransfer,
   SwapRequest,
   User,
 } from '../types';
@@ -60,6 +61,7 @@ export const groups: Group[] = [
     minStaffDay: 3,
     minStaffNight: 2,
     minRestHours: 0,
+    minChangeNoticeHours: 48,
   },
   {
     id: 'g2',
@@ -71,6 +73,7 @@ export const groups: Group[] = [
     minStaffDay: 2,
     minStaffNight: 1,
     minRestHours: 0,
+    minChangeNoticeHours: 48,
   },
 ];
 
@@ -183,6 +186,8 @@ const find = (userId: string, groupId: string, m: number, d: number, period: 'da
   return s;
 };
 const mut = (s: Shift, patch: Partial<Shift>) => Object.assign(s, patch);
+/** Adiciona um evento à cadeia do plantão (seed). */
+const link = (s: Shift, entry: ShiftTransfer) => Object.assign(s, { history: [...(s.history ?? []), entry] });
 
 // ---- Trocas ----
 const swaps: SwapRequest[] = [];
@@ -193,6 +198,8 @@ const swaps: SwapRequest[] = [];
   const b = find('u5', 'g1', 11, 20, 'day');
   mut(a, { assignedUserId: 'u5', status: 'swapped', swapRequestId: 'sw1' });
   mut(b, { assignedUserId: 'u3', status: 'swapped', swapRequestId: 'sw1' });
+  link(a, { type: 'swap', fromUserId: 'u3', toUserId: 'u5', at: iso(2026, 11, 12, 15), requestId: 'sw1' });
+  link(b, { type: 'swap', fromUserId: 'u5', toUserId: 'u3', at: iso(2026, 11, 12, 15), requestId: 'sw1' });
   swaps.push({
     id: 'sw1',
     requesterId: 'u3',
@@ -212,6 +219,8 @@ const swaps: SwapRequest[] = [];
   const b = find('u6', 'g1', 12, 10, 'day');
   mut(a, { assignedUserId: 'u6', status: 'swapped', swapRequestId: 'sw2' });
   mut(b, { assignedUserId: 'u1', status: 'swapped', swapRequestId: 'sw2' });
+  link(a, { type: 'swap', fromUserId: 'u1', toUserId: 'u6', at: iso(2026, 11, 27, 9), requestId: 'sw2' });
+  link(b, { type: 'swap', fromUserId: 'u6', toUserId: 'u1', at: iso(2026, 11, 27, 9), requestId: 'sw2' });
   swaps.push({
     id: 'sw2',
     requesterId: 'u1',
@@ -272,6 +281,60 @@ const swaps: SwapRequest[] = [];
     message: 'Alguém pode cobrir 25/11? Surgiu um compromisso.',
     createdAt: iso(2026, 11, 22, 9),
     respondedAt: iso(2026, 11, 23, 11),
+  });
+}
+
+// 6) Cadeia de 2 saltos, u1 é o dono original: u1 -> Fernanda (troca sw6, 21/12 por 28/12) -> Diego (cobertura sw7).
+//    Desfazer sw6 está bloqueado (o plantão de 21/12 já passou adiante); u1 pode PEDIR DE VOLTA a Diego.
+{
+  const a = find('u1', 'g1', 12, 21, 'day');
+  const b = find('u6', 'g1', 12, 28, 'day');
+  mut(a, { assignedUserId: 'u5', status: 'swapped', swapRequestId: 'sw7' });
+  mut(b, { assignedUserId: 'u1', status: 'swapped', swapRequestId: 'sw6' });
+  link(a, { type: 'swap', fromUserId: 'u1', toUserId: 'u6', at: iso(2026, 11, 24, 9), requestId: 'sw6' });
+  link(a, { type: 'cover', fromUserId: 'u6', toUserId: 'u5', at: iso(2026, 11, 29, 14), requestId: 'sw7' });
+  link(b, { type: 'swap', fromUserId: 'u6', toUserId: 'u1', at: iso(2026, 11, 24, 9), requestId: 'sw6' });
+  swaps.push(
+    {
+      id: 'sw6',
+      requesterId: 'u1',
+      targetId: 'u6',
+      requesterShiftId: a.id,
+      offeredShiftIds: [b.id],
+      acceptedShiftId: b.id,
+      status: 'accepted',
+      message: 'Troco o dia 21 pelo seu dia 28?',
+      createdAt: iso(2026, 11, 23, 10),
+      respondedAt: iso(2026, 11, 24, 9),
+    },
+    {
+      id: 'sw7',
+      requesterId: 'u6',
+      targetId: 'u5',
+      requesterShiftId: a.id,
+      offeredShiftIds: [],
+      status: 'accepted',
+      message: 'Consegue cobrir o dia 21 para mim?',
+      createdAt: iso(2026, 11, 28, 20),
+      respondedAt: iso(2026, 11, 29, 14),
+    },
+  );
+}
+// 8) Troca direta DENTRO das 48h (sem contrapartida): u1 passou o PS de 02/12 a Helena. Desfazer fica desabilitado.
+{
+  const a = find('u1', 'g2', 12, 2, 'day');
+  mut(a, { assignedUserId: 'u9', status: 'swapped', swapRequestId: 'sw8' });
+  link(a, { type: 'cover', fromUserId: 'u1', toUserId: 'u9', at: iso(2026, 11, 30, 18), requestId: 'sw8' });
+  swaps.push({
+    id: 'sw8',
+    requesterId: 'u1',
+    targetId: 'u9',
+    requesterShiftId: a.id,
+    offeredShiftIds: [],
+    status: 'accepted',
+    message: 'Preciso resolver um assunto no dia 2, consegue cobrir?',
+    createdAt: iso(2026, 11, 29, 20),
+    respondedAt: iso(2026, 11, 30, 18),
   });
 }
 
@@ -362,6 +425,7 @@ allShifts.push({
   period: 'day',
   kind: 'extra',
   status: 'scheduled',
+  history: [{ type: 'extra', fromUserId: 'u2', toUserId: 'u3', at: iso(2026, 12, 1, 8, 45) }],
 });
 
 allShifts.push({
@@ -374,6 +438,7 @@ allShifts.push({
   period: 'night',
   kind: 'extra',
   status: 'scheduled',
+  history: [{ type: 'extra', fromUserId: 'u2', toUserId: 'u1', at: iso(2026, 11, 28, 10, 5) }],
 });
 
 // ---- Pedidos de folga e ofertas de extra ----
@@ -382,6 +447,7 @@ const leaves: LeaveRequest[] = [];
   // Passada e aprovada: u1 folgou o diurno da UTI em 11/11 (compensação). O plantão já é `day_off`.
   const past = find('u1', 'g1', 11, 11, 'day');
   mut(past, { status: 'day_off' });
+  link(past, { type: 'leave', fromUserId: 'u1', toUserId: 'u2', at: iso(2026, 11, 7, 9) });
   leaves.push({
     id: 'lv0',
     userId: 'u1',
@@ -551,9 +617,9 @@ const notifications: AppNotification[] = [
     id: 'n4',
     userId: 'u1',
     type: 'shift_reminder',
-    title: 'Plantão amanhã no PS',
-    body: 'Pronto-Socorro, diurno 07h–19h em 02/12.',
-    sendAt: iso(2026, 12, 1, 20),
+    title: 'Plantão em 03/12',
+    body: 'UTI Adulto, diurno 07h–19h em 03/12.',
+    sendAt: iso(2026, 12, 2, 20),
     read: false,
     link: '/calendario',
   },

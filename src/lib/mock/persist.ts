@@ -14,7 +14,7 @@ export interface ActionResult {
   error?: string;
 }
 
-export const STORAGE_KEY = 'escala-mock-v7';
+export const STORAGE_KEY = 'escala-mock-v8';
 
 export const DEFAULT_VIEW_AS: Role = 'member';
 /** Grupo ativo inicial (e o que o servidor renderiza). */

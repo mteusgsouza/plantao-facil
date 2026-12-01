@@ -79,6 +79,7 @@ export function respondExtra(s: MockState, extraId: string, userId: string, stat
         period: ex.period,
         kind: 'extra',
         status: 'scheduled',
+        history: [{ type: 'extra', fromUserId: ex.createdBy, toUserId: userId, at: nowIso() }],
       },
     ];
   }

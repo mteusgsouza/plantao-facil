@@ -8,6 +8,7 @@ import { UserAvatar } from '@/components/common/UserAvatar';
 import { firstName, formatDayLong, formatHour, formatRange, periodLabel } from '@/lib/format';
 import { groupById, pendingSwapsForUser, shiftsForUser, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { transferSummary } from '@/lib/schedule/transfers';
 import type { Shift } from '@/lib/types';
 import { PERIOD_TONE, TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
@@ -41,8 +42,9 @@ export function NextShiftCard({ className, ...props }: React.ComponentProps<'div
         .map((s) => userById(state, s.assignedUserId))
     : [];
   const Icon = next?.period === 'night' ? Moon : Sun;
-  const swappedWith =
-    next && next.originalUserId !== next.assignedUserId ? userById(state, next.originalUserId) : undefined;
+  const swappedText = next
+    ? transferSummary(next, { nameOf: (id) => firstName(userById(state, id)?.name ?? '?'), viewerId: currentUserId })
+    : null;
 
   return (
     <div data-slot="next-shift-card" {...props} className={cn('flex flex-col gap-2', className)}>
@@ -68,9 +70,9 @@ export function NextShiftCard({ className, ...props }: React.ComponentProps<'div
               </p>
             </div>
           </div>
-          {swappedWith ? (
-            <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium">
-              <Repeat className="size-3" aria-hidden /> Originalmente de {firstName(swappedWith.name)}
+          {swappedText ? (
+            <p data-slot="next-shift-swap" className="mt-2 inline-flex items-center gap-1 text-xs font-medium">
+              <Repeat className="size-3" aria-hidden /> {swappedText}
             </p>
           ) : null}
           <div className="mt-3 flex items-center justify-between gap-2">

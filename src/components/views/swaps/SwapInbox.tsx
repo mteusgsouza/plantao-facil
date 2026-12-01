@@ -8,11 +8,13 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { buttonVariants } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { swapKind } from '@/lib/schedule/transfers';
 import type { SwapRequest } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { HistorySwapCard } from './HistorySwapCard';
 import { ReceivedSwapCard } from './ReceivedSwapCard';
 import { SentSwapCard } from './SentSwapCard';
+import { TransferRequestCard } from './TransferRequestCard';
 import { SWAP_TABS, useSwapInbox, type SwapTab } from './useSwapInbox';
 
 const LABELS: Record<SwapTab, string> = { recebidas: 'Recebidas', enviadas: 'Enviadas', historico: 'Histórico' };
@@ -36,14 +38,16 @@ const EMPTY: Record<SwapTab, { icon: typeof Inbox; title: string; description: s
   historico: {
     icon: History,
     title: 'Sem histórico ainda',
-    description: 'Trocas aceitas, recusadas ou canceladas ficam registradas aqui.',
+    description: 'Trocas, devoluções e pedidos para desfazer — aceitos, recusados ou cancelados — ficam aqui.',
   },
 };
 
 function SwapCard({ tab, swap }: { tab: SwapTab; swap: SwapRequest }) {
+  if (tab === 'historico') return <HistorySwapCard swap={swap} />;
+  if (swapKind(swap) !== 'swap')
+    return <TransferRequestCard swap={swap} side={tab === 'recebidas' ? 'received' : 'sent'} />;
   if (tab === 'recebidas') return <ReceivedSwapCard swap={swap} />;
-  if (tab === 'enviadas') return <SentSwapCard swap={swap} />;
-  return <HistorySwapCard swap={swap} />;
+  return <SentSwapCard swap={swap} />;
 }
 
 function SwapList({ tab, swaps }: { tab: SwapTab; swaps: SwapRequest[] }) {

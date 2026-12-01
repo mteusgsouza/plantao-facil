@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import { CalendarOff, CalendarX, Repeat, Stethoscope } from 'lucide-react';
 import { useState } from 'react';
 import { DoubleLine, useMyDoubles } from '@/components/shift/DoubleInfo';
@@ -10,15 +10,16 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { hasPendingLeave } from '@/lib/mock/requestSelectors';
-import { groupById, shiftById, swapById, userById } from '@/lib/mock/selectors';
+import { groupById, shiftById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { doubleFor } from '@/lib/schedule/doubles';
-import type { MockState } from '@/lib/types';
+import { canSeeChain } from '@/lib/schedule/transfers';
 import { cn } from '@/lib/utils';
 import { AbsenceDialog } from './AbsenceDialog';
 import { ShiftHistory } from './ShiftHistory';
 import { ShiftMates } from './ShiftMates';
 import { ShiftSummaryCard } from './ShiftSummaryCard';
+import { TransferActions } from './TransferActions';
 import { ViewSkeleton } from './shared';
 
 function ShiftNotFound() {
@@ -37,11 +38,6 @@ function ShiftNotFound() {
       />
     </div>
   );
-}
-
-function swapDate(state: MockState, swapRequestId?: string) {
-  const swap = swapRequestId ? swapById(state, swapRequestId) : undefined;
-  return swap?.respondedAt ? format(parseISO(swap.respondedAt), 'dd/MM') : undefined;
 }
 
 function ShiftActions({
@@ -88,11 +84,9 @@ export function ShiftDetail({ className, ...props }: React.ComponentProps<'div'>
   const shift = shiftById(state, id);
   if (!shift) return <ShiftNotFound />;
 
-  const original = shift.originalUserId !== shift.assignedUserId ? userById(state, shift.originalUserId) : undefined;
   const mine = shift.assignedUserId === currentUserId;
   const future = parseISO(shift.startsAt) > now;
   const canAct = mine && (shift.status === 'scheduled' || shift.status === 'swapped');
-  const swappedOn = swapDate(state, shift.swapRequestId);
   const dbl = mine ? doubleFor(shift.id, doubles) : undefined;
   const leavePending = hasPendingLeave(state, shift.id);
 
@@ -113,13 +107,15 @@ export function ShiftDetail({ className, ...props }: React.ComponentProps<'div'>
 
         <ShiftHistory
           shift={shift}
-          original={original}
+          users={state.users}
           currentUserId={currentUserId}
-          swappedOn={swappedOn}
+          chainVisible={canSeeChain(state, shift, currentUserId)}
           absence={state.absences.find((a) => a.shiftId === shift.id)}
         />
 
         <ShiftMates shift={shift} />
+
+        <TransferActions shift={shift} />
 
         {canAct ? (
           <ShiftActions

@@ -65,7 +65,10 @@ export function WeekGrid({ groupId, days, manager, onOpenDay, className, ...prop
                     <span
                       className={cn('flex items-center', TONES.swapped.text)}
                       title={replaced
-                        .map((p) => `${firstName(p.user?.name ?? '?')} no lugar de ${p.replaced}`)
+                        .map(
+                          (p) =>
+                            `${firstName(p.user?.name ?? '?')} no lugar de ${p.replaced}${p.chain ? ` (${p.chain})` : ''}`,
+                        )
                         .join('; ')}
                     >
                       <Repeat className="size-3" aria-hidden />

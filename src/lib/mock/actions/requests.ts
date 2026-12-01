@@ -1,6 +1,7 @@
 import { formatDayShort, periodLabel } from '../../format';
 import { isAvailable } from '../../schedule/availability';
 import { parseSlotDate, sameSlot, shiftRange } from '../../schedule/slots';
+import { historyOf } from '../../schedule/transfers';
 import type { ExtraOffer, ExtraSlot, LeaveReason, LeaveRequest, MockState, Shift } from '../../types';
 import { fmtName } from '../internal';
 import { CURRENT_USER_ID } from '../seed';
@@ -113,7 +114,18 @@ export function decideLeave(s: MockState, id: string, input: DecideLeaveInput): 
         : x,
     ),
     shifts: input.approve
-      ? s.shifts.map((x) => (ids.has(x.id) && WORKING.has(x.status) ? { ...x, status: 'day_off' } : x))
+      ? s.shifts.map((x) =>
+          ids.has(x.id) && WORKING.has(x.status)
+            ? {
+                ...x,
+                status: 'day_off',
+                history: [
+                  ...historyOf(x),
+                  { type: 'leave', fromUserId: x.assignedUserId, toUserId: decidedBy, at: decidedAt },
+                ],
+              }
+            : x,
+        )
       : s.shifts,
     notifications: [
       quietNotif(
@@ -196,7 +208,7 @@ export interface DecideExtraOfferInput {
 }
 
 /** Cria os plantões extra dos slots aprovados, um a um: slots que gerariam sobreposição são recusados. */
-function createOfferShifts(s: MockState, o: ExtraOffer, approved: ExtraSlot[]) {
+function createOfferShifts(s: MockState, o: ExtraOffer, approved: ExtraSlot[], decidedBy: string) {
   const group = s.groups.find((g) => g.id === o.groupId);
   let cur = s;
   const done: ExtraSlot[] = [];
@@ -213,6 +225,7 @@ function createOfferShifts(s: MockState, o: ExtraOffer, approved: ExtraSlot[]) {
       period: slot.period,
       kind: 'extra',
       status: 'scheduled',
+      history: [{ type: 'extra', fromUserId: decidedBy, toUserId: o.userId, at: nowIso() }],
     };
     cur = { ...cur, shifts: [...cur.shifts, shift] };
     done.push(slot);
@@ -227,7 +240,7 @@ export function decideExtraOffer(s: MockState, id: string, input: DecideExtraOff
   const decidedBy = deciderOf(s, o.groupId, input.by);
   if (!decidedBy) return s;
   const wanted = o.slots.filter((sl) => input.approvedSlots.some((a) => sameSlot(a, sl)));
-  const { state, done } = createOfferShifts(s, o, wanted);
+  const { state, done } = createOfferShifts(s, o, wanted, decidedBy);
   const status = done.length === 0 ? 'rejected' : done.length === o.slots.length ? 'approved' : 'partially_approved';
   const decidedAt = nowIso();
   const body =

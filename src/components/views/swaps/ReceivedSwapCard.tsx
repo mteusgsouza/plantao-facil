@@ -4,49 +4,18 @@ import { useState, type ComponentProps } from 'react';
 import { toast } from 'sonner';
 import { SwapStatusBadge } from '@/components/common/StatusBadge';
 import { UserAvatar } from '@/components/common/UserAvatar';
-import { ShiftChip } from '@/components/shift/ShiftChip';
 import { Button } from '@/components/ui/button';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { firstName, shiftWhen } from '@/lib/format';
+import { firstName } from '@/lib/format';
 import { groupById, shiftById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import type { Shift, SwapRequest } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { AcceptSwapDialog } from './AcceptSwapDialog';
+import { OfferedDates } from './OfferedDates';
 import { ShiftLine } from '@/components/shift/ShiftLine';
 
 export interface ReceivedSwapCardProps extends Omit<ComponentProps<'li'>, 'children'> {
   swap: SwapRequest;
-}
-
-function OfferedDates({
-  name,
-  shifts,
-  value,
-  onChange,
-}: {
-  name: string;
-  shifts: Shift[];
-  value: string;
-  onChange: (id: string) => void;
-}) {
-  return (
-    <div>
-      <div className="mb-1 text-sm font-medium">{name} se oferece para cobrir uma destas datas suas:</div>
-      <RadioGroup value={value} onValueChange={(v) => onChange(String(v))}>
-        {shifts.map((s) => (
-          <label
-            key={s.id}
-            className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border bg-background px-3 py-2 hover:bg-muted/50"
-          >
-            <RadioGroupItem value={s.id} />
-            <span className="flex-1 text-sm font-medium num">{shiftWhen(s)}</span>
-            <ShiftChip shift={s} label="icon" />
-          </label>
-        ))}
-      </RadioGroup>
-    </div>
-  );
 }
 
 export function ReceivedSwapCard({ swap, className, ...props }: ReceivedSwapCardProps) {
@@ -77,7 +46,12 @@ export function ReceivedSwapCard({ swap, className, ...props }: ReceivedSwapCard
           <p className="rounded-lg bg-muted/60 px-3 py-2 text-sm italic">&ldquo;{swap.message}&rdquo;</p>
         ) : null}
         {needsChoice ? (
-          <OfferedDates name={name} shifts={offeredShifts} value={choice} onChange={setChoice} />
+          <OfferedDates
+            heading={`${name} se oferece para cobrir uma destas datas suas:`}
+            shifts={offeredShifts}
+            value={choice}
+            onChange={setChoice}
+          />
         ) : (
           <p className="text-sm text-muted-foreground">Sem contrapartida: só cobertura.</p>
         )}

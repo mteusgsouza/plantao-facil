@@ -16,8 +16,8 @@ describe('seed + selectors', () => {
   });
   it('u1 tem trocas recebidas/cedidas em dezembro', () => {
     const st = monthlyStats(s, { userId: 'u1', month: new Date(2026, 11, 1), now: MOCK_NOW });
-    expect(st.swapsGiven).toBe(1);
-    expect(st.swapsReceived).toBe(1);
+    expect(st.swapsGiven).toBe(3); // sw2, sw6 (cadeia) e sw8
+    expect(st.swapsReceived).toBe(2); // sw2 e sw6
     expect(st.scheduled).toBeGreaterThan(10);
   });
   it('swapCandidates retorna plantões futuros do alvo', () => {

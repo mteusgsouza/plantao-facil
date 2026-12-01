@@ -86,6 +86,12 @@ export function DayRoster({
                             <p className={cn('text-[11px]', TONES.swapped.text)}>
                               <Repeat className="mr-0.5 inline size-3" aria-hidden />
                               no lugar de {p.replaced}
+                              {p.hops > 1 ? ` · ${p.hops} trocas` : ''}
+                            </p>
+                          ) : null}
+                          {p.chain ? (
+                            <p data-slot="roster-chain" className="truncate text-[11px] text-muted-foreground">
+                              {p.chain}
                             </p>
                           ) : null}
                         </div>

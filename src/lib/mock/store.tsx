@@ -79,7 +79,11 @@ export interface MockStore {
   createPattern: (input: A.CreatePatternInput) => string;
   /** Retorna o id da troca. */
   requestSwap: (input: A.RequestSwapInput) => string;
-  /** Sem acceptedShiftId usa a primeira oferecida (se houver). */
+  /** Pede para desfazer uma troca direta aceita (mensagem obrigatória). Retorna o id ('' se não for permitido: antecedência, plantão que mudou de mãos...). */
+  requestUndo: (input: Omit<A.RequestUndoInput, 'userId' | 'now'>) => string;
+  /** Pede de volta um plantão que passou adiante (mensagem obrigatória). Retorna o id ('' se não for permitido). */
+  requestReturn: (input: Omit<A.RequestReturnInput, 'userId' | 'now'>) => string;
+  /** Aceita troca, pedido de desfazer ou de devolução. Sem acceptedShiftId usa a primeira oferecida (se houver). */
   /** Recusa (ok: false + error) se gerar plantões sobrepostos. */
   acceptSwap: (swapId: string, acceptedShiftId?: string) => ActionResult;
   rejectSwap: (swapId: string) => void;
@@ -122,6 +126,18 @@ const actions: Omit<MockStore, 'hydrated' | 'state' | 'now' | 'currentUserId' | 
     const id = A.newId('sw');
     update((s) => A.requestSwap(s, id, input));
     return id;
+  },
+  requestUndo: (input) => {
+    const id = A.newId('sw');
+    const before = current.state;
+    update((s) => A.requestUndo(s, id, { ...input, userId: CURRENT_USER_ID }));
+    return current.state === before ? '' : id;
+  },
+  requestReturn: (input) => {
+    const id = A.newId('sw');
+    const before = current.state;
+    update((s) => A.requestReturn(s, id, { ...input, userId: CURRENT_USER_ID }));
+    return current.state === before ? '' : id;
   },
   acceptSwap: (swapId, acceptedShiftId) => {
     const before = current.state;

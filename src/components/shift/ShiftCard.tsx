@@ -9,6 +9,7 @@ import { formatDayShort, formatRange, firstName, periodLabel } from '@/lib/forma
 import { hasPendingLeave } from '@/lib/mock/requestSelectors';
 import { groupById, userById } from '@/lib/mock/selectors';
 import { doubleFor } from '@/lib/schedule/doubles';
+import { transferSummary } from '@/lib/schedule/transfers';
 import { DoubleBadge, useMyDoubles } from './DoubleInfo';
 import { useMockStore } from '@/lib/mock/store';
 import type { MockState, Shift } from '@/lib/types';
@@ -32,14 +33,10 @@ export interface ShiftCardProps extends Omit<ComponentProps<'div'>, 'children'> 
 const WORKING = ['scheduled', 'swapped'];
 const MAX_COWORKERS = 6;
 
-/** "Trocado com Fulano" / "Original: Fulano"; null se o plantão não foi trocado. */
+/** "Trocado com Fulano" (um salto) ou "Original de Fulano · com Ciclano (2 trocas)"; null se não foi trocado. */
 function swapLabel(state: MockState, shift: Shift, currentUserId: string): string | null {
-  if (shift.originalUserId === shift.assignedUserId) return null;
-  const orig = firstName(userById(state, shift.originalUserId)?.name ?? '?');
-  if (shift.assignedUserId === currentUserId) return `Trocado com ${orig}`;
-  if (shift.originalUserId === currentUserId)
-    return `Trocado com ${firstName(userById(state, shift.assignedUserId)?.name ?? '?')}`;
-  return `Original: ${orig}`;
+  const nameOf = (id: string) => firstName(userById(state, id)?.name ?? '?');
+  return transferSummary(shift, { nameOf, viewerId: currentUserId });
 }
 
 /** Colegas escalados no mesmo grupo/turno/horário (exceto o próprio plantão). */

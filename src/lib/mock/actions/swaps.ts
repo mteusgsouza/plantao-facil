@@ -1,7 +1,10 @@
 import type { MockState, SwapRequest } from '../../types';
 import { isAvailable } from '../../schedule/availability';
+import { swapKind, transferShift } from '../../schedule/transfers';
 import { fmtName } from '../internal';
 import { nowIso, notif } from './base';
+import { quietNotif } from './requestNotify';
+import { acceptReturn, acceptUndo, transferAcceptedNotif, transferAcceptError } from './transfers';
 
 export interface RequestSwapInput {
   requesterShiftId: string;
@@ -41,6 +44,7 @@ export function requestSwap(s: MockState, id: string, input: RequestSwapInput): 
 
 /** Mensagem de erro se aceitar a troca geraria plantões sobrepostos para alguém; senão undefined. */
 export function swapOverlapError(s: MockState, sw: SwapRequest, acceptedShiftId?: string): string | undefined {
+  if (swapKind(sw) !== 'swap') return transferAcceptError(s, sw, acceptedShiftId);
   const rs = s.shifts.find((x) => x.id === sw.requesterShiftId);
   if (!rs) return undefined;
   const mine = isAvailable({ userId: sw.targetId, startsAt: rs.startsAt, endsAt: rs.endsAt }, s, {
@@ -57,23 +61,36 @@ export function swapOverlapError(s: MockState, sw: SwapRequest, acceptedShiftId?
   return undefined;
 }
 
-/** Aceita a troca (devolve o mesmo estado se gerar sobreposição): inverte assignedUserId (originalUserId permanece), status 'swapped'. Sem acceptedShiftId usa a 1ª oferecida (se houver). */
+/** Aceita o pedido (devolve o mesmo estado se não puder): troca inverte `assignedUserId` (`originalUserId` permanece) e registra a cadeia; desfazer/devolver seguem `transfers.ts`. Sem acceptedShiftId usa a 1ª oferecida (se houver). */
 export function acceptSwap(s: MockState, swapId: string, acceptedShiftId?: string): MockState {
   const sw = s.swaps.find((x) => x.id === swapId);
   if (!sw || sw.status !== 'pending') return s;
   const accepted = acceptedShiftId ?? sw.offeredShiftIds[0];
-  if (swapOverlapError(s, sw, accepted)) return s;
   const respondedAt = nowIso();
+  const kind = swapKind(sw);
+  if (kind !== 'swap') {
+    const next = kind === 'undo' ? acceptUndo(s, sw, respondedAt) : acceptReturn(s, sw, accepted, respondedAt);
+    return next === s
+      ? s
+      : { ...next, notifications: [transferAcceptedNotif(s, sw, respondedAt), ...next.notifications] };
+  }
+  if (swapOverlapError(s, sw, accepted)) return s;
+  const entry = { fromUserId: sw.requesterId, toUserId: sw.targetId, at: respondedAt, requestId: swapId };
   return {
     ...s,
     swaps: s.swaps.map((x) =>
       x.id === swapId ? { ...x, status: 'accepted', acceptedShiftId: accepted, respondedAt } : x,
     ),
     shifts: s.shifts.map((x) => {
-      if (x.id === sw.requesterShiftId)
-        return { ...x, assignedUserId: sw.targetId, status: 'swapped', swapRequestId: swapId };
+      if (x.id === sw.requesterShiftId) return transferShift(x, { ...entry, type: accepted ? 'swap' : 'cover' });
       if (accepted && x.id === accepted)
-        return { ...x, assignedUserId: sw.requesterId, status: 'swapped', swapRequestId: swapId };
+        return transferShift(x, {
+          type: 'swap',
+          fromUserId: sw.targetId,
+          toUserId: sw.requesterId,
+          at: respondedAt,
+          requestId: swapId,
+        });
       return x;
     }),
     notifications: [
@@ -89,31 +106,37 @@ export function acceptSwap(s: MockState, swapId: string, acceptedShiftId?: strin
   };
 }
 
+const KIND_OF = { swap: ' de troca', undo: ' para desfazer a troca', return: ' de devolução' } as const;
+function closeTitle(kind: keyof typeof KIND_OF, status: 'rejected' | 'cancelled', actor: string): string {
+  if (kind === 'swap') return status === 'rejected' ? `Troca recusada por ${actor}` : 'Pedido de troca cancelado';
+  const what = kind === 'undo' ? 'Pedido para desfazer troca' : 'Pedido de devolução';
+  return status === 'rejected' ? `${what} recusado por ${actor}` : `${what} cancelado`;
+}
 function closeSwap(s: MockState, swapId: string, status: 'rejected' | 'cancelled'): MockState {
   const sw = s.swaps.find((x) => x.id === swapId);
   if (!sw || sw.status !== 'pending') return s;
   const respondedAt = nowIso();
   const notifyId = status === 'rejected' ? sw.requesterId : sw.targetId;
   const actor = status === 'rejected' ? sw.targetId : sw.requesterId;
+  const kind = swapKind(sw);
+  const title = closeTitle(kind, status, fmtName(s, actor));
+  const input = {
+    userId: notifyId,
+    type: 'swap_response' as const,
+    title,
+    body:
+      status === 'rejected'
+        ? `${fmtName(s, actor)} recusou seu pedido${KIND_OF[kind]}.`
+        : `${fmtName(s, actor)} cancelou o pedido${KIND_OF[kind]}.`,
+    link: kind === 'swap' ? '/trocas' : '/pedidos?tab=trocas',
+  };
   return {
     ...s,
     swaps: s.swaps.map((x) => (x.id === swapId ? { ...x, status, respondedAt } : x)),
     shifts: s.shifts.map((x) =>
       x.id === sw.requesterShiftId && x.swapRequestId === swapId ? { ...x, swapRequestId: undefined } : x,
     ),
-    notifications: [
-      notif({
-        userId: notifyId,
-        type: 'swap_response',
-        title: status === 'rejected' ? `Troca recusada por ${fmtName(s, actor)}` : `Pedido de troca cancelado`,
-        body:
-          status === 'rejected'
-            ? `${fmtName(s, actor)} recusou seu pedido de troca.`
-            : `${fmtName(s, actor)} cancelou o pedido de troca.`,
-        link: '/trocas',
-      }),
-      ...s.notifications,
-    ],
+    notifications: [kind === 'swap' ? notif(input) : quietNotif(s, input, respondedAt), ...s.notifications],
   };
 }
 export const rejectSwap = (s: MockState, swapId: string) => closeSwap(s, swapId, 'rejected');

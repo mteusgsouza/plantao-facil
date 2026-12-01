@@ -19,7 +19,7 @@ function Body({ groupId }: { groupId: string }) {
       <section className="mt-6">
         <h2 className="mb-2 font-display text-base font-semibold">Configurações do grupo</h2>
         <GroupSettingsForm
-          key={`${group.id}-${group.name}-${group.dayStart}-${group.nightStart}-${group.minStaffDay}-${group.minStaffNight}-${group.minRestHours}-${group.color}`}
+          key={`${group.id}-${group.name}-${group.dayStart}-${group.nightStart}-${group.minStaffDay}-${group.minStaffNight}-${group.minRestHours}-${group.minChangeNoticeHours}-${group.color}`}
           group={group}
         />
       </section>
