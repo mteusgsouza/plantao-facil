@@ -3,12 +3,11 @@
 import Link from 'next/link';
 import { format } from 'date-fns';
 import { Moon, Plus, Repeat, Sun, UserPlus } from 'lucide-react';
-import { LevelBadge } from '@/components/common/StatusBadge';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { buttonVariants } from '@/components/ui/button';
 import { firstName } from '@/lib/format';
 import type { Period } from '@/lib/types';
-import { LEVEL_LABEL, PERIOD_TONE, TONES } from '@/lib/ui/colors';
+import { PERIOD_TONE, TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 import type { RosterSlot } from './groupData';
 
@@ -34,37 +33,6 @@ export function PeriodIcon({ period, className, ...props }: { period: Period } &
     >
       <Icon className="size-4" aria-hidden />
       <span className="sr-only">{period === 'day' ? 'Diurno' : 'Noturno'}</span>
-    </span>
-  );
-}
-
-/** "3/3" com bolinha na cor da lotação (gerente: badge com nível). */
-export function Count({
-  slot,
-  manager,
-  className,
-  ...props
-}: {
-  slot: RosterSlot['staffing'];
-  manager: boolean;
-  className?: string;
-} & Omit<React.ComponentProps<'span'>, 'children' | 'slot'>) {
-  if (manager) {
-    return (
-      <LevelBadge level={slot.level} className={cn('num', className)}>
-        {slot.count}/{slot.min} · {LEVEL_LABEL[slot.level]}
-      </LevelBadge>
-    );
-  }
-  return (
-    <span
-      data-slot="roster-count"
-      {...props}
-      className={cn('inline-flex items-center gap-1 text-[11px] text-muted-foreground num', className)}
-      title={`Lotação: ${LEVEL_LABEL[slot.level]}`}
-    >
-      <span className={cn('size-1.5 rounded-full', TONES[slot.level].dot)} aria-hidden />
-      {slot.count}/{slot.min}
     </span>
   );
 }

@@ -2,7 +2,8 @@
 
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
-import { OptionCard, WeekdayPicker } from './PatternPicker';
+import { OptionCard } from '@/components/common/OptionCard';
+import { WeekdayPicker } from './PatternPicker';
 import { collisionText, type PhaseCard } from './wizardCollisions';
 
 export interface StepDaysProps extends ComponentProps<'div'> {

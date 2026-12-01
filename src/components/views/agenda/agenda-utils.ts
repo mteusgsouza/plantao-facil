@@ -1,14 +1,6 @@
-import { format, parseISO } from 'date-fns';
-import { formatHour, formatRange, weekdayAbbr } from '@/lib/format';
-import type { PersonalEvent, Shift } from '@/lib/types';
-
-/** "qua 03/12" */
-export const dayLabel = (d: Date | string) =>
-  `${weekdayAbbr(d)} ${format(typeof d === 'string' ? parseISO(d) : d, 'dd/MM')}`;
-
-/** "qua 03/12 19h–07h" */
-export const shiftWhen = (s: Pick<Shift, 'startsAt' | 'endsAt'>) =>
-  `${dayLabel(s.startsAt)} ${formatRange(s.startsAt, s.endsAt)}`;
+import { format } from 'date-fns';
+import { formatHour } from '@/lib/format';
+import type { PersonalEvent } from '@/lib/types';
 
 export function eventTime(e: PersonalEvent) {
   return e.allDay ? 'Dia inteiro' : `${formatHour(e.startsAt)}–${formatHour(e.endsAt)}`;

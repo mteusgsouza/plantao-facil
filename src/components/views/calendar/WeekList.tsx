@@ -4,9 +4,10 @@ import { isSameDay } from 'date-fns';
 import { ChevronRight } from 'lucide-react';
 import { formatDayShort } from '@/lib/format';
 import { useMockStore } from '@/lib/mock/store';
+import { StaffingCount } from '@/components/staffing/StaffingCount';
 import { cn } from '@/lib/utils';
 import { rosterForDay } from './groupData';
-import { Count, ExtraLink, PersonChip, PeriodIcon, type WeekRosterProps } from './RosterParts';
+import { ExtraLink, PersonChip, PeriodIcon, type WeekRosterProps } from './RosterParts';
 
 const PERIODS = ['day', 'night'] as const;
 
@@ -41,7 +42,7 @@ export function WeekList({ groupId, days, manager, onOpenDay, className, ...prop
                   <PeriodIcon period={period} className="size-9" />
                   <div className="min-w-0 flex-1">
                     <div className="mb-0.5 flex flex-wrap items-center gap-2">
-                      <Count slot={r[period].staffing} manager={manager} />
+                      <StaffingCount slot={r[period].staffing} manager={manager} />
                       {manager && r[period].staffing.level !== 'ok' ? (
                         <ExtraLink date={d} period={period} compact />
                       ) : null}

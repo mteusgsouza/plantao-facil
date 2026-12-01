@@ -21,6 +21,11 @@ export const formatHour = (d: D) => {
 export const formatRange = (a: D, b: D) => `${formatHour(a)}–${formatHour(b)}`;
 /** "dezembro 2026" */
 export const formatMonth = (d: D) => format(toDate(d), 'MMMM yyyy', { locale: ptBR });
+/** "qua 03/12" */
+export const dayLabel = (d: D) => `${weekdayAbbr(d)} ${format(toDate(d), 'dd/MM')}`;
+/** "qua 03/12 19h–07h" */
+export const shiftWhen = (s: { startsAt: D; endsAt: D }) =>
+  `${dayLabel(s.startsAt)} ${formatRange(s.startsAt, s.endsAt)}`;
 /** "seg, 02/12 · 07h–19h" */
 export const formatShiftWhen = (a: D, b: D) => `${formatDayShort(a)} · ${formatRange(a, b)}`;
 /** "01/12 às 09:00" */
@@ -49,3 +54,11 @@ export const hhmmToMinutes = (s: string) => {
   const [h, m] = s.split(':').map(Number);
   return (h ?? 0) * 60 + (m ?? 0);
 };
+/** Texto sem acentos/maiúsculas, com `-` entre palavras: "Pronto-Socorro Adulto" -> "pronto-socorro-adulto". */
+export const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');

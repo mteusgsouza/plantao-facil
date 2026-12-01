@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { FormField } from '@/components/common/FormField';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -13,14 +14,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { shiftsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import type { Shift } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { eventRange, shiftWhen } from './agenda-utils';
+import { shiftWhen } from '@/lib/format';
+import { eventRange } from './agenda-utils';
 
 function ClashWarning({ clash, className, ...props }: { clash: Shift[] } & React.ComponentProps<'div'>) {
   if (!clash.length) return null;
@@ -39,16 +39,6 @@ function ClashWarning({ clash, className, ...props }: { clash: Shift[] } & React
           </Link>
         ))}
       </div>
-    </div>
-  );
-}
-
-/** Campo de formulário: rótulo + input (altura de toque 44px). */
-function Field({ id, label, className, ...props }: { label: string } & React.ComponentProps<typeof Input>) {
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Input id={id} {...props} className={cn('h-11', className)} />
     </div>
   );
 }
@@ -92,20 +82,18 @@ export function NewEventDialog({ open, onOpenChange, defaultDate, className }: N
           <DialogDescription>Só você vê os detalhes. O gerente vê apenas &ldquo;indisponível&rdquo;.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          <Field
-            id="ev-title"
+          <FormField
             label="Título"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Ex.: Consulta médica"
+            inputProps={{
+              value: title,
+              onChange: (e) => setTitle(e.target.value),
+              placeholder: 'Ex.: Consulta médica',
+            }}
           />
-          <Field
-            id="ev-date"
+          <FormField
             label="Data"
-            type="date"
-            className="num"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
+            classNames={{ input: 'num' }}
+            inputProps={{ type: 'date', value: date, onChange: (e) => setDate(e.target.value) }}
           />
           <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-medium">
             Dia inteiro
@@ -113,21 +101,15 @@ export function NewEventDialog({ open, onOpenChange, defaultDate, className }: N
           </label>
           {!allDay ? (
             <div className="grid grid-cols-2 gap-3">
-              <Field
-                id="ev-start"
+              <FormField
                 label="Início"
-                type="time"
-                className="num"
-                value={start}
-                onChange={(e) => setStart(e.target.value)}
+                classNames={{ input: 'num' }}
+                inputProps={{ type: 'time', value: start, onChange: (e) => setStart(e.target.value) }}
               />
-              <Field
-                id="ev-end"
+              <FormField
                 label="Fim"
-                type="time"
-                className="num"
-                value={end}
-                onChange={(e) => setEnd(e.target.value)}
+                classNames={{ input: 'num' }}
+                inputProps={{ type: 'time', value: end, onChange: (e) => setEnd(e.target.value) }}
               />
             </div>
           ) : null}

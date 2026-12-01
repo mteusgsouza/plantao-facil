@@ -14,7 +14,8 @@ import { DayRoster } from './DayRoster';
 import { GroupMonthCell } from './GroupMonthCell';
 import { GroupNav } from './GroupNav';
 import { Legend } from './Legend';
-import { Segmented, ViewSkeleton } from './shared';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { ViewSkeleton } from './shared';
 import { WeekGrid } from './WeekGrid';
 import { WeekList } from './WeekList';
 
@@ -56,7 +57,7 @@ export function GroupCalendar({ className, ...props }: React.ComponentProps<'div
       <PageHeader title={manager ? 'Escala' : 'Escala do grupo'} subtitle={group.name} />
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Segmented<View>
+          <SegmentedControl<View>
             label="Visão"
             value={view}
             onChange={setView}
@@ -67,7 +68,7 @@ export function GroupCalendar({ className, ...props }: React.ComponentProps<'div
             ]}
           />
           {groups.length > 1 ? (
-            <Segmented<string>
+            <SegmentedControl<string>
               label="Grupo"
               value={group.id}
               onChange={setActiveGroupId}

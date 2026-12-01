@@ -16,10 +16,10 @@ App PWA de escalas de plantão (Next.js 16 + React 19 + Tailwind v4 + shadcn bas
 
 ## Reutilização de componentes
 
-- **Antes de criar um componente, procure** em `src/components/{ui,common,shift,calendar}` e em `src/components/views/**`. Se algo parecido existe, estenda (prop/variant) em vez de duplicar.
+- **Antes de criar um componente, procure** em `src/components/{ui,common,shift,staffing,calendar}` e em `src/components/views/**`. Se algo parecido existe, estenda (prop/variant) em vez de duplicar.
 - Hierarquia:
   - `components/ui/` — primitivos shadcn (não editar à mão salvo ajuste de tema; regenerar com `npx shadcn`).
-  - `components/common/` e `components/shift/`, `components/calendar/` — blocos reutilizáveis do domínio (avatar, badge, chip, card, grade de mês…).
+  - `components/common/` e `components/shift/`, `components/staffing/` (lotação: barra, contagem, bolinha de nível), `components/calendar/` — blocos reutilizáveis do domínio (avatar, badge, chip, card, grade de mês, campo de formulário, linha de configuração, controle segmentado…).
   - `components/views/<área>/` — composição de tela. Não pode ser importado por outra área; se duas áreas precisam, promova para `common/`.
 - Um componente usado em 2+ lugares **deve** morar fora de `views/`.
 - Não recrie primitivos dentro de telas (botão, card, badge, dialog, segmented control, skeleton, empty state). Use os existentes.

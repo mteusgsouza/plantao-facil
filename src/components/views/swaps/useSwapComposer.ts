@@ -4,11 +4,10 @@ import { useRouter } from 'next/navigation';
 import { addDays, format, startOfWeek } from 'date-fns';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { firstName } from '@/lib/format';
+import { firstName, shiftWhen } from '@/lib/format';
 import { freeMembersFor, groupById, shiftById, shiftsForUser, swapCandidates, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import type { Shift } from '@/lib/types';
-import { shiftWhen } from './swap-utils';
 
 /** Plantões futuros do usuário que ainda podem ser passados (sem pedido pendente). */
 function useTradableShifts() {

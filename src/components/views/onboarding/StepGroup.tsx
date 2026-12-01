@@ -3,7 +3,7 @@
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 import type { Group } from '@/lib/types';
-import { OptionCard } from './PatternPicker';
+import { OptionCard } from '@/components/common/OptionCard';
 
 export interface StepGroupProps extends ComponentProps<'div'> {
   groups: Group[];

@@ -16,3 +16,6 @@ export const NIGHT_OPTIONS: { value: NotificationPrefs['nightShiftReminder']; la
 
 /** "HH:mm" */
 export const hm = (d: Date) => format(d, 'HH:mm');
+
+export const SELECT_CLASS =
+  'h-11 rounded-lg border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring';

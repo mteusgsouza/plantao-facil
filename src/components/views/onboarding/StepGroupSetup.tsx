@@ -2,11 +2,10 @@
 
 import type { ComponentProps } from 'react';
 import { UserPlus, Users, UsersRound } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FormField } from '@/components/common/FormField';
 import { cn } from '@/lib/utils';
-import { CountStepper } from './CountStepper';
-import { OptionCard } from './PatternPicker';
+import { CountStepper } from '@/components/common/CountStepper';
+import { OptionCard } from '@/components/common/OptionCard';
 import type { GroupForm } from './useOnboarding';
 
 export interface InviteInfo {
@@ -23,17 +22,15 @@ interface FormPartProps {
 function JoinFields({ form, onChange, invite }: FormPartProps & { invite: InviteInfo }) {
   return (
     <div className="space-y-3">
-      <div className="space-y-1.5">
-        <Label htmlFor="code">Código ou link de convite</Label>
-        <Input
-          id="code"
-          value={form.code}
-          onChange={(e) => onChange({ code: e.target.value })}
-          placeholder="Ex.: UTI-4821 ou escala.app/c/uti"
-          className="h-11"
-          autoComplete="off"
-        />
-      </div>
+      <FormField
+        label="Código ou link de convite"
+        inputProps={{
+          value: form.code,
+          onChange: (e) => onChange({ code: e.target.value }),
+          placeholder: 'Ex.: UTI-4821 ou escala.app/c/uti',
+          autoComplete: 'off',
+        }}
+      />
       {form.code.trim() ? (
         <div className="flex items-center gap-3 rounded-xl border bg-card p-3" aria-live="polite">
           <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -54,37 +51,29 @@ function JoinFields({ form, onChange, invite }: FormPartProps & { invite: Invite
 function CreateFields({ form, onChange }: FormPartProps) {
   return (
     <div className="space-y-4">
-      <div className="space-y-1.5">
-        <Label htmlFor="gname">Nome do grupo</Label>
-        <Input
-          id="gname"
-          value={form.name}
-          onChange={(e) => onChange({ name: e.target.value })}
-          placeholder="Ex.: Centro Cirúrgico"
-          className="h-11"
-        />
-      </div>
+      <FormField
+        label="Nome do grupo"
+        inputProps={{
+          value: form.name,
+          onChange: (e) => onChange({ name: e.target.value }),
+          placeholder: 'Ex.: Centro Cirúrgico',
+        }}
+      />
       <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="ds">Turno diurno</Label>
-          <Input
-            id="ds"
-            type="time"
-            value={form.dayStart}
-            onChange={(e) => onChange({ dayStart: e.target.value })}
-            className="h-11 num"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="ns">Turno noturno</Label>
-          <Input
-            id="ns"
-            type="time"
-            value={form.nightStart}
-            onChange={(e) => onChange({ nightStart: e.target.value })}
-            className="h-11 num"
-          />
-        </div>
+        <FormField
+          label="Turno diurno"
+          classNames={{ input: 'num' }}
+          inputProps={{ type: 'time', value: form.dayStart, onChange: (e) => onChange({ dayStart: e.target.value }) }}
+        />
+        <FormField
+          label="Turno noturno"
+          classNames={{ input: 'num' }}
+          inputProps={{
+            type: 'time',
+            value: form.nightStart,
+            onChange: (e) => onChange({ nightStart: e.target.value }),
+          }}
+        />
       </div>
       <div className="space-y-2">
         <CountStepper

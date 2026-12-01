@@ -2,6 +2,7 @@
 
 import { Moon, Sun } from 'lucide-react';
 import { AvatarStack } from '@/components/common/AvatarStack';
+import { StaffingDot } from '@/components/staffing/StaffingDot';
 import { useMockStore } from '@/lib/mock/store';
 import { LEVEL_TONE, TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
@@ -21,10 +22,7 @@ export function GroupMonthCell({
   const r = rosterForDay(state, groupId, date, currentUserId);
   if (r.day.staffing.count === 0 && r.night.staffing.count === 0 && r.day.staffing.min === 0) return null;
   const lvl = (l: Level) => (manager ? TONES[LEVEL_TONE[l]].text : 'text-muted-foreground');
-  const dot = (l: Level) =>
-    manager && l !== 'ok' ? (
-      <span className={cn('size-1.5 rounded-full', TONES[LEVEL_TONE[l]].dot)} aria-hidden />
-    ) : null;
+  const dot = (l: Level) => (manager && l !== 'ok' ? <StaffingDot level={l} /> : null);
   return (
     <div data-slot="group-month-cell" {...props} className={cn('contents', className)}>
       <div className="flex flex-col gap-0.5 md:hidden">

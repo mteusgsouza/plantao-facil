@@ -14,7 +14,7 @@ import { formatMonth } from '@/lib/format';
 import { groupsForUser, monthlyStats, shiftsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { DayNightSplit } from './DayNightSplit';
-import { GroupFilterChips } from './GroupFilterChips';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { MonthStatsGrid } from './MonthStatsGrid';
 
 export function MyMonthView() {
@@ -34,9 +34,9 @@ export function MyMonthView() {
   const day = working.filter((s) => s.period === 'day').length;
 
   const chips = [
-    { id: undefined, label: 'Todos' },
+    { value: 'all', label: 'Todos' },
     ...groups.map((g) => ({
-      id: g.id as string | undefined,
+      value: g.id,
       label: g.name.replace(' Adulto', '').replace('Pronto-Socorro', 'PS'),
     })),
   ];
@@ -59,7 +59,14 @@ export function MyMonthView() {
       />
 
       <MonthSwitcher month={month} onChange={setMonth} />
-      <GroupFilterChips chips={chips} value={groupId} onChange={setGroupId} />
+      <SegmentedControl
+        variant="chips"
+        label="Filtrar por grupo"
+        className="mb-4"
+        options={chips}
+        value={groupId ?? 'all'}
+        onChange={(v) => setGroupId(v === 'all' ? undefined : v)}
+      />
       <MonthStatsGrid stats={stats} />
       <DayNightSplit className="mt-5" day={day} night={working.length - day} />
 

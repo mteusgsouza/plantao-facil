@@ -19,7 +19,8 @@ import { MyCalendarList } from './MyCalendarList';
 import { MyMonthSection } from './MyMonthSection';
 import { dayKey, useMyCalendarData } from './myCalendarData';
 import { NextShiftCard } from './NextShiftCard';
-import { Segmented, useIsDesktop, ViewSkeleton } from './shared';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { useIsDesktop, ViewSkeleton } from './shared';
 
 type View = 'month' | 'list';
 
@@ -61,7 +62,7 @@ export function MyCalendar({ className, ...props }: React.ComponentProps<'div'>)
         ))}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Segmented<View>
+          <SegmentedControl<View>
             label="Visão"
             value={view}
             onChange={setView}
@@ -71,7 +72,7 @@ export function MyCalendar({ className, ...props }: React.ComponentProps<'div'>)
             ]}
           />
           {groups.length > 1 ? (
-            <Segmented<string>
+            <SegmentedControl<string>
               label="Filtro de grupo"
               value={groupFilter}
               onChange={setFilter}

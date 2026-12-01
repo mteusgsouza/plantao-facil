@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  dayLabel,
   firstName,
   formatDate,
   formatDateTime,
@@ -13,6 +14,8 @@ import {
   hhmmToMinutes,
   initials,
   periodLabel,
+  shiftWhen,
+  slugify,
   weekdayAbbr,
 } from './format';
 
@@ -61,5 +64,14 @@ describe('format', () => {
     expect(hhmmToMinutes('07:30')).toBe(450);
     expect(hhmmToMinutes('00:00')).toBe(0);
     expect(hhmmToMinutes('')).toBe(0);
+  });
+  it('dayLabel e shiftWhen', () => {
+    expect(dayLabel('2026-12-03T10:00:00')).toBe('qui 03/12');
+    expect(dayLabel(new Date(2026, 11, 2))).toBe('qua 02/12');
+    expect(shiftWhen({ startsAt: '2026-12-03T19:00:00', endsAt: '2026-12-04T07:00:00' })).toBe('qui 03/12 19h–07h');
+  });
+  it('slugify', () => {
+    expect(slugify('Pronto-Socorro Adulto')).toBe('pronto-socorro-adulto');
+    expect(slugify('  UTI Neonatal (Açaí)! ')).toBe('uti-neonatal-acai');
   });
 });

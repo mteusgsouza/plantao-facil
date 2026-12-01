@@ -2,8 +2,7 @@
 
 import type { ComponentProps } from 'react';
 import { UserAvatar } from '@/components/common/UserAvatar';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FormField } from '@/components/common/FormField';
 import { firstName } from '@/lib/format';
 import type { User } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -23,17 +22,11 @@ export function StepProfile({ me, name, onNameChange, className, ...props }: Ste
         <h1 className="font-display text-3xl font-bold tracking-tight">Olá, {firstName(name || 'bem-vindo')}</h1>
         <p className="text-muted-foreground">Vimos seu nome e foto pelo Google. Está certo?</p>
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="name">Como você quer ser chamado</Label>
-        <Input
-          id="name"
-          value={name}
-          onChange={(e) => onNameChange(e.target.value)}
-          className="h-11"
-          autoComplete="name"
-        />
-        <p className="text-xs text-muted-foreground">{me?.email}</p>
-      </div>
+      <FormField
+        label="Como você quer ser chamado"
+        hint={me?.email}
+        inputProps={{ value: name, onChange: (e) => onNameChange(e.target.value), autoComplete: 'name' }}
+      />
     </div>
   );
 }

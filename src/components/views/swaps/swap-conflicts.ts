@@ -1,8 +1,7 @@
 import { isAvailable } from '@/lib/schedule/availability';
-import { firstName } from '@/lib/format';
+import { dayLabel, firstName } from '@/lib/format';
 import { groupById, shiftById, userById } from '@/lib/mock/selectors';
 import type { MockState, Shift, SwapRequest } from '@/lib/types';
-import { dayLabel } from './swap-utils';
 
 const REASON: Record<string, string> = {
   overlap: 'você já tem plantão nesse horário',

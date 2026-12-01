@@ -51,6 +51,23 @@ Estado: `state` (`users groups members patterns shifts swaps absences personalEv
 - `ShiftChip {shift | period/status/kind, label?: 'letter'|'time'|'icon'|'cell', colorBy?: 'period'|'group', groupColor?}` (cor = grupo, ícone sol/lua = turno, no calendário pessoal; `Group.color` + tokens `--grp-<c>[-soft|-fg]`, `groupColorVars` em colors.ts) · `ShiftCard {shift, showGroup?, showCoworkers?, href?, footer?}` (não coloque botões em `footer` junto com `href`)
 - `UserAvatar {user, size?}` · `StatusBadge {tone}` / `ShiftStatusBadge` / `SwapStatusBadge` / `LevelBadge` · `PageHeader {title, subtitle?, action?, back?: string|boolean}` · `EmptyState {icon?, title, description?, action?}` · `StatTile {label, value, hint?, tone?, icon?}`
 
+### Componentes compartilhados (promovidos de `views/`)
+
+| Componente                                                                                             | Para que serve                                                                                         | Onde é usado                                                                 |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `common/OptionCard {selected, onSelect}`                                                               | Cartão de escolha única (`role="radio"`, `data-selected`)                                              | Onboarding (escala, turno, turma, grupo, modo do grupo)                      |
+| `common/CountStepper {label, value, onChange, min?, max?}`                                             | Contador − / + com alvos de 44px                                                                       | Onboarding (tamanho do grupo)                                                |
+| `common/SettingRow` / `SettingSwitchRow`                                                               | Linha "ícone? + título + descrição + controle livre" (`variant: 'plain' \| 'card'`); atalho com Switch | Onboarding (permissões), Preferências (horário de sono, Google)              |
+| `common/FormField {label, hint?, error?, inputProps?, children?}`                                      | Rótulo + Input 44px (ou controle próprio via render-prop) com `htmlFor`/`id` por `useId`               | Novo compromisso, Horário de sono, onboarding, configurações do grupo, extra |
+| `common/SegmentedControl {options, value, onChange, label, variant?: 'track' \| 'chips' \| 'compact'}` | Escolha única (`radiogroup`, `data-state=on/off`, opção `{value,label,dotColor?,icon?}`)               | Calendário (Visão/Grupo), Meu mês (filtro), Header (Membro/Gerente)          |
+| `common/DayTimeline {start, hours?, bands, markers, legend?}`                                          | Linha do tempo genérica (faixas `{start,end,tone,label,lane?}` + marcadores)                           | Pré-visualização do lembrete (`ReminderTimeline`)                            |
+| `shift/ShiftLine {shift, label?}`                                                                      | Linha compacta de plantão: chip, dia, horário, rótulo                                                  | Trocas (recebidas e enviadas)                                                |
+| `staffing/StaffingMiniBar {period, staffing}`                                                          | Barra de lotação (ícone + progresso + n/mín) na cor do nível                                           | Gerente › Lotação                                                            |
+| `staffing/StaffingCount {slot, manager?}`                                                              | "escalados/mín" com bolinha de nível (gerente: selo com nível)                                         | Escala do grupo (dia, semana, lista)                                         |
+| `staffing/StaffingDot {level}`                                                                         | Bolinha na cor do nível de lotação                                                                     | `StaffingCount`, célula do mês do grupo                                      |
+
+Helpers: `lib/format` (`dayLabel`, `shiftWhen`, `slugify`), `lib/csv` (`toCsv`), `lib/download` (`downloadFile`, `downloadCsv`).
+
 ### Padrão de estilização (CLAUDE.md › Todo componente é estilizável)
 
 Todo componente de `components/**` (fora de `ui/`) aceita `className` (aplicado por último via `cn`), repassa `...props` (com `ref`) ao elemento raiz, marca as partes com `data-slot`, expõe `classNames` para partes internas e publica estados em `data-*`:

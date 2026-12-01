@@ -6,9 +6,10 @@ import { AvatarStack } from '@/components/common/AvatarStack';
 import { firstName, formatDayShort } from '@/lib/format';
 import { useMockStore } from '@/lib/mock/store';
 import { PERIOD_TONE, TONES } from '@/lib/ui/colors';
+import { StaffingCount } from '@/components/staffing/StaffingCount';
 import { cn } from '@/lib/utils';
 import { rosterForDay, stackUser } from './groupData';
-import { Count, ExtraLink, PeriodIcon, type WeekRosterProps } from './RosterParts';
+import { ExtraLink, PeriodIcon, type WeekRosterProps } from './RosterParts';
 
 const PERIODS = ['day', 'night'] as const;
 
@@ -57,7 +58,7 @@ export function WeekGrid({ groupId, days, manager, onOpenDay, className, ...prop
                 )}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <Count slot={slot.staffing} manager={manager} className="min-w-0 truncate" />
+                  <StaffingCount slot={slot.staffing} manager={manager} className="min-w-0 truncate" />
                   {replaced.length ? (
                     <span
                       className={cn('flex items-center', TONES.swapped.text)}

@@ -7,14 +7,13 @@ import { UserAvatar } from '@/components/common/UserAvatar';
 import { ShiftChip } from '@/components/shift/ShiftChip';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { firstName } from '@/lib/format';
+import { firstName, shiftWhen } from '@/lib/format';
 import { groupById, shiftById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import type { Shift, SwapRequest } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { AcceptSwapDialog } from './AcceptSwapDialog';
-import { SwapShiftLine } from './SwapShiftLine';
-import { shiftWhen } from './swap-utils';
+import { ShiftLine } from '@/components/shift/ShiftLine';
 
 export interface ReceivedSwapCardProps extends Omit<ComponentProps<'li'>, 'children'> {
   swap: SwapRequest;
@@ -73,7 +72,7 @@ export function ReceivedSwapCard({ swap, className, ...props }: ReceivedSwapCard
         <SwapStatusBadge status={swap.status} />
       </div>
       <div className="mt-3 space-y-2">
-        <SwapShiftLine shift={rs} label={groupById(state, rs.groupId)?.name} />
+        <ShiftLine shift={rs} label={groupById(state, rs.groupId)?.name} />
         {swap.message ? (
           <p className="rounded-lg bg-muted/60 px-3 py-2 text-sm italic">&ldquo;{swap.message}&rdquo;</p>
         ) : null}

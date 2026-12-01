@@ -13,7 +13,7 @@ import { LEVEL_TONE, TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 import { NeedyShiftsList } from './NeedyShiftsList';
 import { StaffingDayPanel } from './StaffingDayPanel';
-import { StaffingMiniBar } from './StaffingMiniBar';
+import { StaffingMiniBar } from '@/components/staffing/StaffingMiniBar';
 import { needyShifts, staffingKpi } from './staffing-utils';
 
 const LEVEL_LEGEND = { ok: 'Completo', warn: 'Falta 1', critical: 'Falta 2 ou mais' } as const;

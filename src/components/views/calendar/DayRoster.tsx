@@ -10,9 +10,10 @@ import { groupById, roleIn } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import type { Period } from '@/lib/types';
 import { TONES } from '@/lib/ui/colors';
+import { StaffingCount } from '@/components/staffing/StaffingCount';
 import { cn } from '@/lib/utils';
 import { rosterForDay } from './groupData';
-import { Count, ExtraLink, PeriodIcon } from './RosterParts';
+import { ExtraLink, PeriodIcon } from './RosterParts';
 
 const PERIODS = ['day', 'night'] as const;
 
@@ -49,7 +50,7 @@ export function DayRoster({
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <PeriodIcon period={period} className="size-8" />
                 <span className="text-xs font-medium text-muted-foreground">{PERIOD_RANGE[period]}</span>
-                <Count slot={slot.staffing} manager={manager} />
+                <StaffingCount slot={slot.staffing} manager={manager} />
                 {manager && slot.staffing.level !== 'ok' ? <ExtraLink date={date} period={period} /> : null}
               </div>
               {slot.people.length ? (

@@ -4,12 +4,11 @@ import { ArrowRight } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { SwapStatusBadge } from '@/components/common/StatusBadge';
 import { UserAvatar } from '@/components/common/UserAvatar';
-import { firstName, formatDateTime } from '@/lib/format';
+import { dayLabel, firstName, formatDateTime, shiftWhen } from '@/lib/format';
 import { shiftById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import type { SwapRequest } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { dayLabel, shiftWhen } from './swap-utils';
 
 export interface HistorySwapCardProps extends Omit<ComponentProps<'li'>, 'children'> {
   swap: SwapRequest;

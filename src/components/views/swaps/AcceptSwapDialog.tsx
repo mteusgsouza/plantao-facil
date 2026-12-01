@@ -13,13 +13,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { doubleHoursLabel, previewDouble } from '@/lib/schedule/doubles';
-import { firstName } from '@/lib/format';
+import { firstName, formatRange } from '@/lib/format';
 import { userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import type { Shift, SwapRequest } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { swapConflicts } from './swap-conflicts';
-import { shiftDayPeriod, shiftWhen } from './swap-utils';
+import { shiftDayPeriod } from './swap-utils';
 
 export interface AcceptSwapDialogProps {
   swap: SwapRequest;
@@ -73,7 +73,7 @@ export function AcceptSwapDialog({
         <DialogHeader>
           <DialogTitle>Confirmar troca</DialogTitle>
           <DialogDescription>
-            Você passa a trabalhar {shiftDayPeriod(rs)} ({shiftWhen(rs).split(' ').slice(2).join(' ')})
+            Você passa a trabalhar {shiftDayPeriod(rs)} ({formatRange(rs.startsAt, rs.endsAt)})
             {chosen ? `; ${name} trabalha no seu ${shiftDayPeriod(chosen)}.` : ', sem contrapartida.'}
           </DialogDescription>
         </DialogHeader>

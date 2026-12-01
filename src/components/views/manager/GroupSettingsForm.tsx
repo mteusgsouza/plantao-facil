@@ -3,7 +3,7 @@
 import { useState, type ComponentProps, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { FormField } from '@/components/common/FormField';
 import { Label } from '@/components/ui/label';
 import { useMockStore } from '@/lib/mock/store';
 import type { Group, GroupColor } from '@/lib/types';
@@ -45,15 +45,6 @@ function ColorPicker({ value, onChange }: { value: GroupColor; onChange: (c: Gro
   );
 }
 
-function Field({ id, label, className, ...input }: { label: string } & ComponentProps<'input'> & { id: string }) {
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Input id={id} className={cn('h-11 num', className)} {...input} />
-    </div>
-  );
-}
-
 /** Formulário de configurações do grupo (nome, cor, turnos, mínimos e descanso). */
 export function GroupSettingsForm({ group, className, ...props }: GroupSettingsFormProps) {
   const { updateGroup } = useMockStore();
@@ -89,54 +80,52 @@ export function GroupSettingsForm({ group, className, ...props }: GroupSettingsF
       onSubmit={save}
       className={cn('space-y-4 rounded-xl border bg-card p-4', className)}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="g-name">Nome do grupo</Label>
-        <Input id="g-name" className="h-11" value={name} onChange={(e) => setName(e.target.value)} />
-      </div>
+      <FormField label="Nome do grupo" inputProps={{ value: name, onChange: (e) => setName(e.target.value) }} />
       <ColorPicker value={color} onChange={setColor} />
       <div className="grid grid-cols-2 gap-3">
-        <Field
-          id="g-day"
+        <FormField
           label="Início do diurno"
-          type="time"
-          value={dayStart}
-          onChange={(e) => setDayStart(e.target.value)}
+          classNames={{ input: 'num' }}
+          inputProps={{ type: 'time', value: dayStart, onChange: (e) => setDayStart(e.target.value) }}
         />
-        <Field
-          id="g-night"
+        <FormField
           label="Início do noturno"
-          type="time"
-          value={nightStart}
-          onChange={(e) => setNightStart(e.target.value)}
+          classNames={{ input: 'num' }}
+          inputProps={{ type: 'time', value: nightStart, onChange: (e) => setNightStart(e.target.value) }}
         />
-        <Field
-          id="g-min-day"
+        <FormField
           label="Mínimo de pessoas (diurno)"
-          type="number"
-          min={0}
-          inputMode="numeric"
-          value={minDay}
-          onChange={(e) => setMinDay(e.target.value)}
+          classNames={{ input: 'num' }}
+          inputProps={{
+            type: 'number',
+            min: 0,
+            inputMode: 'numeric',
+            value: minDay,
+            onChange: (e) => setMinDay(e.target.value),
+          }}
         />
-        <Field
-          id="g-min-night"
+        <FormField
           label="Mínimo de pessoas (noturno)"
-          type="number"
-          min={0}
-          inputMode="numeric"
-          value={minNight}
-          onChange={(e) => setMinNight(e.target.value)}
+          classNames={{ input: 'num' }}
+          inputProps={{
+            type: 'number',
+            min: 0,
+            inputMode: 'numeric',
+            value: minNight,
+            onChange: (e) => setMinNight(e.target.value),
+          }}
         />
       </div>
-      <Field
-        id="g-rest"
+      <FormField
         label="Descanso mínimo entre plantões (horas)"
-        type="number"
-        min={0}
-        inputMode="numeric"
-        className="w-28"
-        value={rest}
-        onChange={(e) => setRest(e.target.value)}
+        classNames={{ input: 'num w-28' }}
+        inputProps={{
+          type: 'number',
+          min: 0,
+          inputMode: 'numeric',
+          value: rest,
+          onChange: (e) => setRest(e.target.value),
+        }}
       />
       <Button type="submit" className="h-11" disabled={!valid}>
         Salvar configurações

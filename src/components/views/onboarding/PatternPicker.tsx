@@ -1,38 +1,11 @@
 'use client';
 
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import { Clock, Moon, Sun } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { OptionCard } from '@/components/common/OptionCard';
+import { FormField } from '@/components/common/FormField';
 import { cn } from '@/lib/utils';
 import { SCALE_TYPES, WEEK, WEEK_ORDER, type ScaleValue, type StartKind } from './scale';
-
-export interface OptionCardProps extends Omit<ComponentProps<'button'>, 'onSelect'> {
-  selected: boolean;
-  onSelect: () => void;
-  children: ReactNode;
-}
-
-export function OptionCard({ selected, onSelect, children, className, ...props }: OptionCardProps) {
-  return (
-    <button
-      data-slot="option-card"
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      data-selected={selected ? '' : undefined}
-      onClick={onSelect}
-      {...props}
-      className={cn(
-        'flex min-h-[4.5rem] flex-col items-start justify-center gap-0.5 rounded-xl border bg-card p-3 text-left transition-all outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-        selected ? 'border-primary bg-accent ring-2 ring-primary' : 'hover:bg-muted/60',
-        className,
-      )}
-    >
-      {children}
-    </button>
-  );
-}
 
 export interface ScalePickerProps extends Omit<ComponentProps<'div'>, 'onChange'> {
   value: ScaleValue | null;
@@ -57,32 +30,30 @@ export function ScalePicker({ value, onChange, className, ...props }: ScalePicke
       </div>
       {value?.type === 'custom' ? (
         <div data-slot="scale-picker-custom" className="grid grid-cols-2 gap-3 rounded-xl border bg-muted/40 p-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="work">Horas de trabalho</Label>
-            <Input
-              id="work"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={48}
-              className="h-11 num"
-              value={value.customWork || ''}
-              onChange={(e) => onChange({ ...value, customWork: Number(e.target.value) })}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="rest">Horas de folga</Label>
-            <Input
-              id="rest"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={240}
-              className="h-11 num"
-              value={value.customRest}
-              onChange={(e) => onChange({ ...value, customRest: Number(e.target.value) })}
-            />
-          </div>
+          <FormField
+            label="Horas de trabalho"
+            classNames={{ input: 'num' }}
+            inputProps={{
+              type: 'number',
+              inputMode: 'numeric',
+              min: 1,
+              max: 48,
+              value: value.customWork || '',
+              onChange: (e) => onChange({ ...value, customWork: Number(e.target.value) }),
+            }}
+          />
+          <FormField
+            label="Horas de folga"
+            classNames={{ input: 'num' }}
+            inputProps={{
+              type: 'number',
+              inputMode: 'numeric',
+              min: 0,
+              max: 240,
+              value: value.customRest,
+              onChange: (e) => onChange({ ...value, customRest: Number(e.target.value) }),
+            }}
+          />
         </div>
       ) : null}
     </div>
@@ -183,30 +154,24 @@ export function StartPicker({
       </div>
       {kind === 'other' ? (
         <div data-slot="start-picker-other" className="flex flex-wrap gap-3 rounded-xl border bg-muted/40 p-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="other-time">Horário de início</Label>
-            <Input
-              id="other-time"
-              type="time"
-              value={other}
-              onChange={(e) => onOther(e.target.value)}
-              className="h-11 w-36 num"
-            />
-          </div>
+          <FormField
+            label="Horário de início"
+            classNames={{ input: 'w-36 num' }}
+            inputProps={{ type: 'time', value: other, onChange: (e) => onOther(e.target.value) }}
+          />
           {onDuration ? (
-            <div className="space-y-1.5">
-              <Label htmlFor="other-dur">Duração (horas)</Label>
-              <Input
-                id="other-dur"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={24}
-                value={duration || ''}
-                onChange={(e) => onDuration(Number(e.target.value))}
-                className="h-11 w-28 num"
-              />
-            </div>
+            <FormField
+              label="Duração (horas)"
+              classNames={{ input: 'w-28 num' }}
+              inputProps={{
+                type: 'number',
+                inputMode: 'numeric',
+                min: 1,
+                max: 24,
+                value: duration || '',
+                onChange: (e) => onDuration(Number(e.target.value)),
+              }}
+            />
           ) : null}
         </div>
       ) : null}

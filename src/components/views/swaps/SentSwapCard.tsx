@@ -5,13 +5,12 @@ import { toast } from 'sonner';
 import { SwapStatusBadge } from '@/components/common/StatusBadge';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { Button } from '@/components/ui/button';
-import { formatDateTime } from '@/lib/format';
+import { dayLabel, formatDateTime } from '@/lib/format';
 import { shiftById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import type { Shift, SwapRequest } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { SwapShiftLine } from './SwapShiftLine';
-import { dayLabel } from './swap-utils';
+import { ShiftLine } from '@/components/shift/ShiftLine';
 
 export interface SentSwapCardProps extends Omit<ComponentProps<'li'>, 'children'> {
   swap: SwapRequest;
@@ -36,7 +35,7 @@ export function SentSwapCard({ swap, className, ...props }: SentSwapCardProps) {
         <SwapStatusBadge status={swap.status} />
       </div>
       <div className="mt-3 space-y-2">
-        <SwapShiftLine shift={rs} label="seu plantão" />
+        <ShiftLine shift={rs} label="seu plantão" />
         <p className="text-sm text-muted-foreground">
           {offered.length ? (
             <>

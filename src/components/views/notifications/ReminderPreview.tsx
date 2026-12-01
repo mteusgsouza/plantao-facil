@@ -9,7 +9,7 @@ import { shiftsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { computeShiftReminder, DEFAULT_TZ } from '@/lib/notifications/computeSendAt';
 import { cn } from '@/lib/utils';
-import { DayTimeline } from './DayTimeline';
+import { ReminderTimeline } from './ReminderTimeline';
 import { hm } from './prefs-utils';
 
 export type ReminderPreviewProps = Omit<ComponentProps<'section'>, 'children'>;
@@ -91,7 +91,7 @@ export function ReminderPreview({ className, ...props }: ReminderPreviewProps) {
           })}
         </ul>
       )}
-      {first?.at ? <DayTimeline shift={first.shift} remindAt={first.at} prefs={prefs} shifts={mine} /> : null}
+      {first?.at ? <ReminderTimeline shift={first.shift} remindAt={first.at} prefs={prefs} shifts={mine} /> : null}
       <Button variant="outline" className="mt-4 h-11" onClick={testNotification}>
         <BellRing /> Testar notificação
       </Button>

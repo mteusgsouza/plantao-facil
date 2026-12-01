@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Bell, CalendarRange } from 'lucide-react';
 import type { ComponentProps } from 'react';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { cn } from '@/lib/utils';
 import { CountBadge } from './NavLink';
 import { useShellState } from './useShellState';
@@ -41,22 +42,20 @@ export function Header({ className, ...props }: HeaderProps) {
           ))}
         </select>
         <div className="ml-auto flex items-center gap-2">
-          <div role="group" aria-label="Ver como" className="flex items-center gap-1.5">
-            <span className="hidden text-xs text-muted-foreground sm:inline">Ver como:</span>
-            <div className="flex rounded-lg border bg-muted p-0.5 text-xs font-medium">
-              {(['member', 'manager'] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  aria-pressed={viewAs === r}
-                  data-state={viewAs === r ? 'active' : 'inactive'}
-                  onClick={() => setViewAs(r)}
-                  className="rounded-md px-2.5 py-1 text-muted-foreground transition-colors hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
-                >
-                  {r === 'member' ? 'Membro' : 'Gerente'}
-                </button>
-              ))}
-            </div>
+          <div className="flex items-center gap-1.5">
+            <span className="hidden text-xs text-muted-foreground sm:inline" aria-hidden>
+              Ver como:
+            </span>
+            <SegmentedControl
+              variant="compact"
+              label="Ver como"
+              value={viewAs}
+              onChange={setViewAs}
+              options={[
+                { value: 'member', label: 'Membro' },
+                { value: 'manager', label: 'Gerente' },
+              ]}
+            />
           </div>
           <Link
             href="/notificacoes"

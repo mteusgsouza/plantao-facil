@@ -1,4 +1,6 @@
 import { format } from 'date-fns';
+import { toCsv } from '@/lib/csv';
+import { slugify } from '@/lib/format';
 import type { MonthlyStats } from '@/lib/mock/selectors';
 
 export type ReportRow = MonthlyStats & { id: string; name: string; swaps: number };
@@ -39,11 +41,6 @@ export function totalsOf(rows: ReportRow[]): ReportTotals {
   return totals;
 }
 
-const csvCell = (v: string | number) => {
-  const s = String(v);
-  return /[;"\n,]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
-
 const CSV_HEAD = [
   'Membro',
   'Previstos',
@@ -57,7 +54,7 @@ const CSV_HEAD = [
   'Atestados',
 ];
 
-/** CSV com ponto e vírgula + BOM: abre corretamente no Excel em pt-BR. */
+/** CSV do relatório mensal (ver `toCsv`). */
 export function buildCsv(rows: ReportRow[]): string {
   const lines = rows.map((r) => [
     r.name,
@@ -71,28 +68,9 @@ export function buildCsv(rows: ReportRow[]): string {
     r.absences,
     r.medicalCertificates,
   ]);
-  return '﻿' + [CSV_HEAD, ...lines].map((l) => l.map(csvCell).join(';')).join('\r\n');
+  return toCsv([CSV_HEAD, ...lines]);
 }
 
 /** "relatorio-grupo-a-2026-12.csv" */
-export function csvFileName(groupName: string, month: Date): string {
-  const slug = groupName
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-');
-  return `relatorio-${slug}-${format(month, 'yyyy-MM')}.csv`;
-}
-
-/** Dispara o download de um CSV no navegador. */
-export function downloadCsv(content: string, fileName: string) {
-  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
+export const csvFileName = (groupName: string, month: Date): string =>
+  `relatorio-${slugify(groupName)}-${format(month, 'yyyy-MM')}.csv`;

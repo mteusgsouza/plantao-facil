@@ -11,12 +11,12 @@ import { Button } from '@/components/ui/button';
 import { formatMonth } from '@/lib/format';
 import { groupById, membersOfGroup, monthlyStats } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { downloadCsv } from '@/lib/download';
 import { ReportCards } from './ReportCards';
 import { ReportTable } from './ReportTable';
 import {
   buildCsv,
   csvFileName,
-  downloadCsv,
   sortRows,
   totalsOf,
   type ReportRow,

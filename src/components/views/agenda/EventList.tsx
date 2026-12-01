@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import type { PersonalEvent } from '@/lib/types';
 import { TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
-import { dayLabel, eventTime } from './agenda-utils';
+import { dayLabel } from '@/lib/format';
+import { eventTime } from './agenda-utils';
 import { GoogleMark } from './GoogleMark';
 
 export interface EventListProps extends React.ComponentProps<'div'> {

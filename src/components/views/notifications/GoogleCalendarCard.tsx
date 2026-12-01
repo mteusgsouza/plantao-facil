@@ -1,9 +1,9 @@
 'use client';
 
 import type { ComponentProps } from 'react';
+import { SettingSwitchRow } from '@/components/common/SettingRow';
 import type { NotificationPrefs } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { PrefSwitchRow } from './PrefRows';
 
 export interface GoogleCalendarCardProps extends Omit<ComponentProps<'section'>, 'children'> {
   prefs: NotificationPrefs;
@@ -16,17 +16,17 @@ export function GoogleCalendarCard({ prefs, onPatch, className, ...props }: Goog
     <section data-slot="google-calendar-card" {...props} className={cn('rounded-xl border bg-card px-4', className)}>
       <h2 className="pt-3 font-display text-base font-semibold">Google Agenda</h2>
       <div className="divide-y">
-        <PrefSwitchRow
+        <SettingSwitchRow
           title="Sincronizar com o Google Agenda"
-          hint="Seus plantões aparecem na sua agenda do Google"
+          description="Seus plantões aparecem na sua agenda do Google"
           checked={prefs.googleCalendarSync}
-          onChange={(v) => onPatch({ googleCalendarSync: v })}
+          onCheckedChange={(v) => onPatch({ googleCalendarSync: v })}
         />
-        <PrefSwitchRow
+        <SettingSwitchRow
           title="Importar horários ocupados"
-          hint="Só marca você como indisponível; ninguém vê os detalhes"
+          description="Só marca você como indisponível; ninguém vê os detalhes"
           checked={prefs.googleFreeBusyImport}
-          onChange={(v) => onPatch({ googleFreeBusyImport: v })}
+          onCheckedChange={(v) => onPatch({ googleFreeBusyImport: v })}
         />
       </div>
     </section>

@@ -5,11 +5,10 @@ import { ShiftChip } from '@/components/shift/ShiftChip';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
-import { firstName } from '@/lib/format';
+import { dayLabel, firstName } from '@/lib/format';
 import type { Shift, User } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { SwapStepTitle } from './SwapStepTitle';
-import { dayLabel } from './swap-utils';
 
 export interface SwapOfferStepProps extends Omit<ComponentProps<'section'>, 'children' | 'onSubmit'> {
   target: User;

@@ -4,6 +4,7 @@ import { Moon, Sun } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { LevelBadge } from '@/components/common/StatusBadge';
 import { Button } from '@/components/ui/button';
+import { FormField } from '@/components/common/FormField';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -101,16 +102,11 @@ export function ExtraForm({ group, values, staffing, after, afterLevel, classNam
   return (
     <section data-slot="extra-form" {...props} className={cn('space-y-4 rounded-xl border bg-card p-4', className)}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="extra-date">Dia</Label>
-          <Input
-            id="extra-date"
-            type="date"
-            className="h-11 num"
-            value={values.date}
-            onChange={(e) => values.setDate(e.target.value)}
-          />
-        </div>
+        <FormField
+          label="Dia"
+          classNames={{ input: 'num' }}
+          inputProps={{ type: 'date', value: values.date, onChange: (e) => values.setDate(e.target.value) }}
+        />
         <SlotsField slots={values.slots} setSlots={values.setSlots} />
       </div>
       <PeriodField group={group} period={values.period} setPeriod={values.setPeriod} />

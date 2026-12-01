@@ -1,40 +1,24 @@
 'use client';
 
 import type { ComponentProps } from 'react';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FormField } from '@/components/common/FormField';
+import { SettingRow, SettingSwitchRow } from '@/components/common/SettingRow';
 import type { NotificationPrefs } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { PrefRow, PrefSwitchRow, SELECT_CLASS } from './PrefRows';
-import { DAY_OPTIONS, NIGHT_OPTIONS } from './prefs-utils';
+import { DAY_OPTIONS, NIGHT_OPTIONS, SELECT_CLASS } from './prefs-utils';
 
 export interface QuietHoursCardProps extends Omit<ComponentProps<'section'>, 'children'> {
   prefs: NotificationPrefs;
   onPatch: (patch: Partial<NotificationPrefs>) => void;
 }
 
-function TimeField({
-  id,
-  label,
-  value,
-  onCommit,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onCommit: (v: string) => void;
-}) {
+function TimeField({ label, value, onCommit }: { label: string; value: string; onCommit: (v: string) => void }) {
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        type="time"
-        className="h-11 num"
-        value={value}
-        onChange={(e) => e.target.value && onCommit(e.target.value)}
-      />
-    </div>
+    <FormField
+      label={label}
+      classNames={{ input: 'num' }}
+      inputProps={{ type: 'time', value, onChange: (e) => e.target.value && onCommit(e.target.value) }}
+    />
   );
 }
 
@@ -45,16 +29,11 @@ export function QuietHoursCard({ prefs, onPatch, className, ...props }: QuietHou
       <h2 className="pt-3 font-display text-base font-semibold">Horário de sono</h2>
       <p className="text-xs text-muted-foreground">Sem avisos nesse período, exceto urgentes se você permitir.</p>
       <div className="grid grid-cols-2 gap-3 py-3">
-        <TimeField
-          id="quiet-start"
-          label="Início"
-          value={prefs.quietStart}
-          onCommit={(v) => onPatch({ quietStart: v })}
-        />
-        <TimeField id="quiet-end" label="Fim" value={prefs.quietEnd} onCommit={(v) => onPatch({ quietEnd: v })} />
+        <TimeField label="Início" value={prefs.quietStart} onCommit={(v) => onPatch({ quietStart: v })} />
+        <TimeField label="Fim" value={prefs.quietEnd} onCommit={(v) => onPatch({ quietEnd: v })} />
       </div>
       <div className="divide-y border-t">
-        <PrefRow id="day-rem" title="Lembrete de plantão diurno" hint="Quando avisar antes do diurno">
+        <SettingRow htmlFor="day-rem" title="Lembrete de plantão diurno" description="Quando avisar antes do diurno">
           <select
             id="day-rem"
             className={SELECT_CLASS}
@@ -67,8 +46,12 @@ export function QuietHoursCard({ prefs, onPatch, className, ...props }: QuietHou
               </option>
             ))}
           </select>
-        </PrefRow>
-        <PrefRow id="night-rem" title="Lembrete de plantão noturno" hint="Quando avisar antes do noturno">
+        </SettingRow>
+        <SettingRow
+          htmlFor="night-rem"
+          title="Lembrete de plantão noturno"
+          description="Quando avisar antes do noturno"
+        >
           <select
             id="night-rem"
             className={SELECT_CLASS}
@@ -81,18 +64,18 @@ export function QuietHoursCard({ prefs, onPatch, className, ...props }: QuietHou
               </option>
             ))}
           </select>
-        </PrefRow>
-        <PrefSwitchRow
+        </SettingRow>
+        <SettingSwitchRow
           title="Silêncio depois do noturno"
-          hint="Sem avisos das 07h às 14h no dia em que você sai de um noturno"
+          description="Sem avisos das 07h às 14h no dia em que você sai de um noturno"
           checked={prefs.postNightSilence}
-          onChange={(v) => onPatch({ postNightSilence: v })}
+          onCheckedChange={(v) => onPatch({ postNightSilence: v })}
         />
-        <PrefSwitchRow
+        <SettingSwitchRow
           title="Permitir urgentes"
-          hint="Avisos urgentes (como falta de última hora) ignoram o silêncio"
+          description="Avisos urgentes (como falta de última hora) ignoram o silêncio"
           checked={prefs.allowUrgent}
-          onChange={(v) => onPatch({ allowUrgent: v })}
+          onCheckedChange={(v) => onPatch({ allowUrgent: v })}
         />
       </div>
     </section>
