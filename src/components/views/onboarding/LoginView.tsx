@@ -1,0 +1,84 @@
+import type { ComponentProps } from 'react';
+import { cn } from '@/lib/utils';
+import { BrandOrbit } from './BrandOrbit';
+import { GoogleButton } from './GoogleButton';
+import { LoginFeatures } from './LoginFeatures';
+
+const LINK = 'font-medium text-foreground underline underline-offset-4';
+
+function Glows() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      <div className="absolute -top-32 -left-32 size-80 rounded-full bg-day-icon/20 blur-3xl" />
+      <div className="absolute -top-24 -right-32 size-80 rounded-full bg-night-icon/25 blur-3xl" />
+      <div className="absolute inset-0 bg-gradient-to-b from-day-soft/60 via-background to-night-soft/60" />
+    </div>
+  );
+}
+
+function BrandSide() {
+  return (
+    <section
+      data-slot="login-brand"
+      className="relative isolate flex flex-1 flex-col items-center justify-center gap-6 px-6 pt-10 pb-8 md:gap-8 md:p-12"
+    >
+      <Glows />
+      <BrandOrbit className="md:size-56" />
+      <div className="space-y-2 text-center">
+        <p className="font-display text-3xl font-bold tracking-tight md:text-4xl">Meu Plantão</p>
+        <h1 className="mx-auto max-w-xs text-balance text-muted-foreground md:max-w-sm md:text-lg">
+          Seus plantões, trocas e folgas num lugar só
+        </h1>
+      </div>
+      <LoginFeatures className="w-full max-w-xs" />
+    </section>
+  );
+}
+
+function SignInSide() {
+  return (
+    <section
+      data-slot="login-signin"
+      className={cn(
+        'relative z-10 rounded-t-3xl border-t bg-card px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl',
+        'md:flex md:flex-col md:justify-center md:rounded-none md:border-t-0 md:border-l md:bg-background md:px-16 md:shadow-none',
+      )}
+    >
+      <div className="mx-auto w-full max-w-sm space-y-5 md:space-y-8">
+        <div className="hidden space-y-2 md:block">
+          <h2 className="font-display text-3xl font-bold tracking-tight">Boas-vindas</h2>
+          <p className="text-muted-foreground">Entre para ver sua escala, pedir trocas e acompanhar o seu grupo.</p>
+        </div>
+        <div className="space-y-3">
+          <GoogleButton href="/onboarding">Entrar com Google</GoogleButton>
+          <p className="text-center text-xs text-muted-foreground">Sem senha. Usamos só seu nome, e-mail e foto.</p>
+        </div>
+        <p className="text-center text-xs text-balance text-muted-foreground">
+          Ao entrar, você concorda com os{' '}
+          <a href="#termos" className={LINK}>
+            Termos de uso
+          </a>{' '}
+          e a{' '}
+          <a href="#privacidade" className={LINK}>
+            Política de privacidade
+          </a>
+          .
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** Tela de entrada: marca em destaque (logo na órbita dia/noite) e botão de entrar. */
+export function LoginView({ className, ...props }: ComponentProps<'main'>) {
+  return (
+    <main
+      data-slot="login-view"
+      {...props}
+      className={cn('flex min-h-dvh flex-col overflow-x-hidden md:grid md:grid-cols-2', className)}
+    >
+      <BrandSide />
+      <SignInSide />
+    </main>
+  );
+}

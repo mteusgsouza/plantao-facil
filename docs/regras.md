@@ -21,7 +21,10 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   no centro, sobre fundo `#eef2ff`. Fontes em `assets/brand/`; PNGs e favicon gerados por
   `node scripts/build-icons.mjs` (nunca editar os PNGs à mão).
 - **M-03** Versão pequena (≤ 48px, favicon) é simplificada: sem estrelas, cruz e argolas mais grossas.
-- **M-04** A marca aparece sempre via `common/BrandLogo` (login `lg`, sidebar `md`, header mobile `sm`).
+- **M-04** A marca aparece sempre via `common/BrandLogo` (login `xl`, sidebar `md`, header mobile `sm`).
+- **M-07** Tela de entrada (`/login`): a logo é o destaque, grande no centro de uma órbita com sol (âmbar) e lua
+  (marinho), seguida do nome, da frase "Seus plantões, trocas e folgas num lugar só" e de três linhas do que o app faz.
+  No celular o botão "Entrar com Google" fica num painel fixo embaixo; no desktop, coluna à direita.
 - **M-05** As cores do app (botões, `--brand`, `theme_color`) continuam azul/índigo. Levar âmbar/marinho para a UI é
   decisão em aberto, não fazer sem pedido.
 - **M-06** "Escala" continua sendo usado quando significa escala de plantão (aba do menu, "Escala do grupo",

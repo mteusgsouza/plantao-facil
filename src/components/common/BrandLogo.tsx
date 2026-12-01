@@ -4,16 +4,16 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 const markVariants = cva('shrink-0 rounded-[22%]', {
-  variants: { size: { sm: 'size-6', md: 'size-7', lg: 'size-10' } },
+  variants: { size: { sm: 'size-6', md: 'size-7', lg: 'size-10', xl: 'size-24' } },
   defaultVariants: { size: 'md' },
 });
 
 const wordmarkVariants = cva('font-display font-bold tracking-tight', {
-  variants: { size: { sm: 'text-base', md: 'text-lg', lg: 'text-2xl' } },
+  variants: { size: { sm: 'text-base', md: 'text-lg', lg: 'text-2xl', xl: 'text-4xl' } },
   defaultVariants: { size: 'md' },
 });
 
-const PIXELS = { sm: 24, md: 28, lg: 40 } as const;
+const PIXELS = { sm: 24, md: 28, lg: 40, xl: 96 } as const;
 const BRAND_NAME = 'Meu Plantão';
 
 export interface BrandLogoProps extends Omit<ComponentProps<'span'>, 'children'>, VariantProps<typeof markVariants> {
