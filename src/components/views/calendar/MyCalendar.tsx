@@ -8,7 +8,7 @@ import { AgendaList } from '@/components/calendar/AgendaList';
 import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ShiftCard } from '@/components/shift/ShiftCard';
-import { ShiftChip } from '@/components/shift/ShiftChip';
+import { ShiftChip, ShiftPairChip } from '@/components/shift/ShiftChip';
 import { buttonVariants } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { formatHour } from '@/lib/format';
@@ -117,16 +117,32 @@ export function MyCalendar() {
                 setSelected(d);
                 if (!isDesktop) setSheetOpen(true);
               }}
+              getDayTone={(date) => {
+                const ss = (shiftsByDay.get(dayKey(date)) ?? []).filter((s) => s.status !== 'cancelled');
+                const d = ss.some((s) => s.period === 'day');
+                const n = ss.some((s) => s.period === 'night');
+                return d && n ? 'both' : d ? 'day' : n ? 'night' : undefined;
+              }}
               renderDay={(date) => {
                 const k = dayKey(date);
                 const ss = shiftsByDay.get(k) ?? [];
                 const ev = eventsByDay.get(k) ?? [];
+                const dayS = ss.filter((s) => s.period === 'day');
+                const nightS = ss.filter((s) => s.period === 'night');
+                const startOf = (s: Shift) => {
+                  const g = state.groups.find((x) => x.id === s.groupId);
+                  return s.period === 'day' ? g?.dayStart : g?.nightStart;
+                };
+                const double = dayS.length > 0 && nightS.length > 0;
+                const rest = double ? ss.length - 2 : ss.length - 1;
                 return (
                   <>
-                    {ss.slice(0, 2).map((s) => (
-                      <ShiftChip key={s.id} shift={s} label="letter" className="w-fit" />
-                    ))}
-                    {ss.length > 2 ? <span className="text-[10px] text-muted-foreground num">+{ss.length - 2}</span> : null}
+                    {double ? (
+                      <ShiftPairChip shifts={[dayS[0], nightS[0]]} className="w-fit" />
+                    ) : ss[0] ? (
+                      <ShiftChip shift={ss[0]} label="cell" defaultStart={startOf(ss[0])} className="w-fit" />
+                    ) : null}
+                    {rest > 0 ? <span className="text-[10px] text-muted-foreground num">+{rest}</span> : null}
                     {ev.length ? <span className={cn('size-1.5 rounded-full', TONES.personal.dot)} title={`${ev.length} compromisso(s)`} aria-label={`${ev.length} compromisso(s) pessoal(is)`} /> : null}
                   </>
                 );

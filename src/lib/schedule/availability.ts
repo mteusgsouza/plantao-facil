@@ -6,7 +6,8 @@ export interface AvailabilityState {
   absences?: Absence[];
 }
 export type UnavailableReason = 'overlap' | 'rest' | 'personal' | 'absence';
-export interface AvailabilityResult { ok: boolean; reason?: UnavailableReason }
+export type AvailabilityWarning = 'rest' | 'double';
+export interface AvailabilityResult { ok: boolean; reason?: UnavailableReason; warnings?: AvailabilityWarning[] }
 
 const HOUR = 3_600_000;
 const ms = (d: Date | string) => (typeof d === 'string' ? new Date(d) : d).getTime();
@@ -14,9 +15,11 @@ const overlaps = (a0: number, a1: number, b0: number, b1: number) => a0 < b1 && 
 const WORKING = new Set(['scheduled', 'swapped']);
 
 /**
- * O usuário pode cobrir [startsAt, endsAt)? Considera plantões atribuídos a ele em QUALQUER grupo
- * (status scheduled/swapped), faltas/atestados declarados, descanso mínimo e eventos pessoais.
- * Ordem de verificação: overlap, absence, rest, personal.
+ * O usuário pode cobrir [startsAt, endsAt)? Bloqueiam: sobreposição real de horário com plantão atribuído
+ * a ele em QUALQUER grupo (scheduled/swapped), falta/atestado declarado e evento pessoal.
+ * Plantões emendados (fim == início) são permitidos. Avisos (não bloqueiam): 'double' (emendado com outro
+ * plantão, ex.: dia + noite) e 'rest' (intervalo > 0 e menor que `groupMinRestHours`).
+ * Ordem de verificação: overlap, absence, personal.
  * `opts.ignoreShiftIds`: plantões a desconsiderar (ex.: o plantão que ele está cedendo na troca).
  */
 export function isAvailable(
@@ -43,13 +46,17 @@ export function isAvailable(
     const sh = state.shifts.find((x) => x.id === a.shiftId);
     if (sh && !ignore.has(sh.id) && overlaps(s, e, ms(sh.startsAt), ms(sh.endsAt))) return { ok: false, reason: 'absence' };
   }
-  for (const x of mine) {
-    const xs = ms(x.startsAt);
-    const xe = ms(x.endsAt);
-    if ((xe <= s && s - xe < rest) || (xs >= e && xs - e < rest)) return { ok: false, reason: 'rest' };
-  }
   for (const ev of state.personalEvents) {
     if (ev.userId === userId && overlaps(s, e, ms(ev.startsAt), ms(ev.endsAt))) return { ok: false, reason: 'personal' };
   }
-  return { ok: true };
+  const warnings: AvailabilityWarning[] = [];
+  for (const x of mine) {
+    const xs = ms(x.startsAt);
+    const xe = ms(x.endsAt);
+    const gap = xe <= s ? s - xe : xs >= e ? xs - e : Infinity;
+    if (gap === 0) {
+      if (!warnings.includes('double')) warnings.push('double');
+    } else if (gap < rest && !warnings.includes('rest')) warnings.push('rest');
+  }
+  return warnings.length ? { ok: true, warnings } : { ok: true };
 }

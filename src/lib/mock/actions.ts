@@ -4,6 +4,7 @@ import type {
   AbsenceType, AppNotification, ExtraInviteStatus, ExtraRequest, Group, MockState, NotificationPrefs,
   NotificationType, PersonalEvent, Period, Role, SchedulePattern, SwapRequest,
 } from '../types';
+import { isAvailable } from '../schedule/availability';
 import { fmtName, freeMembersForState } from './internal';
 import { MOCK_NOW, CURRENT_USER_ID, SEED_FROM, SEED_TO } from './seed';
 
@@ -50,14 +51,15 @@ export function createPattern(s: MockState, id: string, input: CreatePatternInpu
   const anchor = new Date(anchorStart);
   const to = new Date(Math.max(SEED_TO.getTime(), addMonths(anchor, 4).getTime(), addMonths(today, 4).getTime()));
   const from = new Date(Math.min(SEED_FROM.getTime(), anchor.getTime()));
-  const fresh = generateShifts(pattern, group, from, to).filter((x) => !s.shifts.some((y) => y.id === x.id));
+  const kept = s.shifts.filter((x) => !(x.scheduleId && old.has(x.scheduleId) && x.status === 'scheduled' && new Date(x.startsAt).getTime() >= now));
+  // Nunca gera plantão que se sobreponha a outro já atribuído ao usuário (em qualquer grupo).
+  const fresh = generateShifts(pattern, group, from, to).filter(
+    (x) => !s.shifts.some((y) => y.id === x.id) && isAvailable(userId, x.startsAt, x.endsAt, { ...s, shifts: kept }, 0).reason !== 'overlap',
+  );
   return {
     ...s,
     patterns: [...s.patterns.map((p) => (old.has(p.id) ? { ...p, active: false } : p)), pattern],
-    shifts: [
-      ...s.shifts.filter((x) => !(x.scheduleId && old.has(x.scheduleId) && x.status === 'scheduled' && new Date(x.startsAt).getTime() >= now)),
-      ...fresh,
-    ],
+    shifts: [...kept, ...fresh],
   };
 }
 
@@ -80,11 +82,26 @@ export function requestSwap(s: MockState, id: string, input: RequestSwapInput): 
   };
 }
 
-/** Aceita a troca: inverte assignedUserId (originalUserId permanece), status 'swapped'. Sem acceptedShiftId usa a 1ª oferecida (se houver). */
+/** Mensagem de erro se aceitar a troca geraria plantões sobrepostos para alguém; senão undefined. */
+export function swapOverlapError(s: MockState, sw: SwapRequest, acceptedShiftId?: string): string | undefined {
+  const rs = s.shifts.find((x) => x.id === sw.requesterShiftId);
+  if (!rs) return undefined;
+  const mine = isAvailable(sw.targetId, rs.startsAt, rs.endsAt, s, 0, { ignoreShiftIds: acceptedShiftId ? [acceptedShiftId] : [] });
+  if (mine.reason === 'overlap') return `${fmtName(s, sw.targetId)} já tem plantão nesse horário.`;
+  const ac = acceptedShiftId ? s.shifts.find((x) => x.id === acceptedShiftId) : undefined;
+  if (ac) {
+    const hers = isAvailable(sw.requesterId, ac.startsAt, ac.endsAt, s, 0, { ignoreShiftIds: [rs.id] });
+    if (hers.reason === 'overlap') return `${fmtName(s, sw.requesterId)} já tem plantão no horário da data escolhida.`;
+  }
+  return undefined;
+}
+
+/** Aceita a troca (devolve o mesmo estado se gerar sobreposição): inverte assignedUserId (originalUserId permanece), status 'swapped'. Sem acceptedShiftId usa a 1ª oferecida (se houver). */
 export function acceptSwap(s: MockState, swapId: string, acceptedShiftId?: string): MockState {
   const sw = s.swaps.find((x) => x.id === swapId);
   if (!sw || sw.status !== 'pending') return s;
   const accepted = acceptedShiftId ?? sw.offeredShiftIds[0];
+  if (swapOverlapError(s, sw, accepted)) return s;
   const respondedAt = nowIso();
   return {
     ...s,
@@ -164,6 +181,10 @@ export function createExtra(s: MockState, id: string, input: CreateExtraInput): 
   };
 }
 
+/** O usuário já tem outro plantão sobreposto ao extra? */
+export const extraOverlap = (s: MockState, ex: ExtraRequest, userId: string) =>
+  isAvailable(userId, ex.startsAt, ex.endsAt, s, 0, { ignoreShiftIds: [`extra_${ex.id}_${userId}`] }).reason === 'overlap';
+
 /** Responde ao convite. Aceitar cria Shift kind 'extra' (id `extra_<extraId>_<userId>`) se ainda houver vaga; recusar/voltar atrás remove-o. */
 export function respondExtra(s: MockState, extraId: string, userId: string, status: ExtraInviteStatus): MockState {
   const ex = s.extras.find((x) => x.id === extraId);
@@ -171,6 +192,7 @@ export function respondExtra(s: MockState, extraId: string, userId: string, stat
   const shiftId = `extra_${extraId}_${userId}`;
   const taken = ex.invites.filter((i) => i.status === 'accepted' && i.userId !== userId).length;
   if (status === 'accepted' && taken >= ex.slots) return s; // vagas esgotadas
+  if (status === 'accepted' && extraOverlap(s, ex, userId)) return s; // já tem plantão nesse horário
   let shifts = s.shifts.filter((x) => x.id !== shiftId);
   if (status === 'accepted') {
     shifts = [...shifts, { id: shiftId, groupId: ex.groupId, originalUserId: userId, assignedUserId: userId, startsAt: ex.startsAt, endsAt: ex.endsAt, period: ex.period, kind: 'extra', status: 'scheduled' }];

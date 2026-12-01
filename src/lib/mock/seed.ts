@@ -35,8 +35,8 @@ export const users: User[] = [
 ];
 
 export const groups: Group[] = [
-  { id: 'g1', name: 'UTI Adulto', timezone: 'America/Sao_Paulo', dayStart: '07:00', nightStart: '19:00', minStaffDay: 3, minStaffNight: 2, minRestHours: 11 },
-  { id: 'g2', name: 'Pronto-Socorro', timezone: 'America/Sao_Paulo', dayStart: '07:00', nightStart: '19:00', minStaffDay: 2, minStaffNight: 1, minRestHours: 11 },
+  { id: 'g1', name: 'UTI Adulto', timezone: 'America/Sao_Paulo', dayStart: '07:00', nightStart: '19:00', minStaffDay: 3, minStaffNight: 2, minRestHours: 0 },
+  { id: 'g2', name: 'Pronto-Socorro', timezone: 'America/Sao_Paulo', dayStart: '07:00', nightStart: '19:00', minStaffDay: 2, minStaffNight: 1, minRestHours: 0 },
 ];
 
 export const members: GroupMember[] = [

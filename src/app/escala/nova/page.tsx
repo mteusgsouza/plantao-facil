@@ -3,13 +3,13 @@
 import { Suspense, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { addDays, format, startOfDay } from 'date-fns';
-import { CalendarPlus, ChevronRight, Info } from 'lucide-react';
+import { CalendarPlus, Info, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/button';
 import {
-  isCycleType, OptionCard, resolveCycle, ScalePicker, StartPicker, WeekdayPicker, type ScaleValue, type StartKind,
+  isCycleType, OptionCard, resolveCycle, SCALE_TYPES, ScalePicker, StartPicker, WeekdayPicker, type ScaleValue, type StartKind,
 } from '@/components/views/onboarding/PatternPicker';
 import { computePreview, SchedulePreview } from '@/components/views/onboarding/SchedulePreview';
 import { StepIndicator } from '@/components/views/onboarding/StepIndicator';
@@ -20,12 +20,11 @@ import { cyclePhases, generateShifts } from '@/lib/schedule/generate';
 import type { SchedulePattern } from '@/lib/types';
 
 type StepId = 'group' | 'type' | 'shift' | 'adjust' | 'review';
-const STEP_LABEL: Record<StepId, string> = { group: 'Grupo', type: 'Tipo de escala', shift: 'Turno', adjust: 'Ajuste', review: 'Revisar' };
 const TITLE: Record<StepId, string> = {
   group: 'Em qual grupo você trabalha?',
   type: 'Como é a sua escala?',
   shift: 'Qual é o seu turno?',
-  adjust: 'Ajuste da escala',
+  adjust: 'Seus dias',
   review: 'Revise e confirme',
 };
 
@@ -88,6 +87,11 @@ function Wizard() {
   ];
   const current: StepId = steps.includes(stepId) ? stepId : steps[0]!;
   const idx = steps.indexOf(current);
+  const stepLabel = (s: StepId) =>
+    s === 'group' ? 'Grupo' : s === 'type' ? 'Escala' : s === 'shift' ? 'Turno'
+      : s === 'adjust' ? (type === 'weekdays' ? 'Dias da semana' : isCycle ? 'Sua turma' : 'Seus dias') : 'Revisar';
+  const stepTitle = (s: StepId) =>
+    s === 'adjust' ? (type === 'weekdays' ? 'Em quais dias da semana você trabalha?' : 'Qual é a sua turma?') : TITLE[s];
 
   // ---- turno
   const startTime = !group || !startKind ? null
@@ -102,9 +106,9 @@ function Wizard() {
     () => (isCycle && cycle && startTime && shiftValid ? cyclePhases(cycle.cycleHours, startTime, now) : []),
     [isCycle, cycle, startTime, shiftValid, now],
   );
-  const patternFor = (anchor: Date | null): SchedulePattern | null => {
-    if (!group || !type || !startTime || !shiftValid) return null;
-    const base = { id: 'preview', userId: currentUserId, groupId: group.id, startTime, dutyHours, active: true };
+  const patternFor = (anchor: Date | null, st: string | null = startTime, duty = dutyHours, valid = shiftValid): SchedulePattern | null => {
+    if (!group || !type || !st || !valid) return null;
+    const base = { id: 'preview', userId: currentUserId, groupId: group.id, startTime: st, dutyHours: duty, active: true };
     if (type === 'even' || type === 'odd') {
       return { ...base, kind: 'parity', parity: type, anchorStart: startOfDay(now).toISOString(), cycleHours: 24, label: type === 'even' ? 'Dias pares' : 'Dias ímpares' };
     }
@@ -117,6 +121,17 @@ function Wizard() {
     if (!cycle || !anchor) return null;
     return { ...base, kind: 'cycle', anchorStart: anchor.toISOString(), cycleHours: cycle.cycleHours, label: cycle.label };
   };
+
+  /** Sobreposições reais (dias) do padrão com plantões que a pessoa já tem. */
+  const collision = (pattern: SchedulePattern | null) => {
+    if (!group || !pattern) return null;
+    const bl = computePreview(state, currentUserId, group, pattern, now).blocking;
+    if (bl.length === 0) return null;
+    const names = [...new Set(bl.map((c) => c.otherGroup).filter(Boolean))] as string[];
+    return { count: bl.length, where: names.length ? `${names.length === 1 ? 'no grupo ' : 'nos grupos '}${names.join(' e ')}` : 'em outro grupo' };
+  };
+  const collisionText = (c: { count: number; where: string }) =>
+    `bate com seu plantão ${c.where} em ${c.count} ${c.count === 1 ? 'dia' : 'dias'}`;
 
   const phaseCards = useMemo(() => {
     if (!group || phaseAnchors.length === 0 || !cycle || !startTime) return [];
@@ -147,9 +162,33 @@ function Wizard() {
         .slice(0, 3)
         .map(([id]) => firstName(state.users.find((u) => u.id === id)?.name ?? ''))
         .filter(Boolean);
-      return { i, days: next.map((s) => dayLabel(new Date(s.startsAt))), mates };
+      const bl = computePreview(state, currentUserId, group, p, now).blocking;
+      const names = [...new Set(bl.map((c) => c.otherGroup).filter(Boolean))] as string[];
+      const clash = bl.length ? { count: bl.length, where: names.length ? `${names.length === 1 ? 'no grupo ' : 'nos grupos '}${names.join(' e ')}` : 'em outro grupo' } : null;
+      return { i, days: next.map((s) => dayLabel(new Date(s.startsAt))), mates, clash };
     });
   }, [group, phaseAnchors, cycle, startTime, now, currentUserId, state]);
+
+  /** Turnos que colidem com plantões existentes (só quando a escala já está definida até aqui). */
+  const shiftHints = (() => {
+    const out: Partial<Record<StartKind, string>> = {};
+    if (!group || !type || type === 'weekdays') return out;
+    const kinds: [StartKind, string][] = [['day', group.dayStart], ['night', group.nightStart]];
+    for (const [k, st] of kinds) {
+      const duty = isCycle ? cycle?.dutyHours ?? 0 : 12;
+      if (duty < 1) continue;
+      let c: { count: number; where: string } | null;
+      if (isCycle && cycle) {
+        const per = cyclePhases(cycle.cycleHours, st, now).map((a) => collision(patternFor(a, st, duty, true)));
+        c = per.every(Boolean) ? per.reduce((m, x) => (x!.count < m!.count ? x : m)) : null;
+        if (c) { out[k] = `todas as turmas batem com seus plantões ${c.where}`; continue; }
+      } else {
+        c = collision(patternFor(null, st, duty, true));
+        if (c) out[k] = collisionText(c);
+      }
+    }
+    return out;
+  })();
 
   const adjustValid = !needsAdjust || (type === 'weekdays' ? weekdays.length > 0 : phase !== null);
   const finalPattern = patternFor(isCycle && phase !== null ? phaseAnchors[phase] ?? null : null);
@@ -171,7 +210,7 @@ function Wizard() {
     : current === 'type' ? !!scale && (type !== 'custom' || (shiftValidCustom(scale)))
       : current === 'shift' ? shiftValid
         : current === 'adjust' ? adjustValid
-          : !!finalPattern;
+          : !!finalPattern && !(preview && preview.blocking.length > 0);
 
   const go = (i: number) => setStepId(steps[Math.max(0, Math.min(steps.length - 1, i))]!);
 
@@ -198,6 +237,18 @@ function Wizard() {
     );
   }
 
+  const turmaDays = phase !== null ? phaseCards.find((c) => c.i === phase)?.days.slice(0, 3) : undefined;
+  const reviewRows: { label: string; value: string; step?: StepId }[] = [
+    { label: 'Grupo', value: group?.name ?? '', step: needsGroup ? 'group' : undefined },
+    { label: 'Escala', value: scale ? (type === 'custom' ? `Personalizada (${cycle?.label ?? ''})` : SCALE_TYPES.find((x) => x.id === type)?.title ?? '') : '', step: 'type' },
+    { label: 'Turno', value: shiftText, step: 'shift' },
+    ...(type === 'weekdays'
+      ? [{ label: 'Dias', value: [1, 2, 3, 4, 5, 6, 0].filter((d) => weekdays.includes(d)).map((d) => ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d]).join(', '), step: 'adjust' as StepId }]
+      : isCycle && phase !== null
+        ? [{ label: 'Sua turma', value: `Turma ${String.fromCharCode(65 + phase)}${turmaDays ? ` (${turmaDays.join(', ')}…)` : ''}`, step: 'adjust' as StepId }]
+        : []),
+  ];
+
   const summaryLine = group && finalPattern
     ? `${finalPattern.label} · ${shiftText} · ${group.name} · ≈${num(perMonth)} plantões/mês · ${num(hoursPerMonth)}h`
     : '';
@@ -206,8 +257,8 @@ function Wizard() {
   return (
     <main className={`mx-auto w-full px-4 pb-28 pt-4 ${wide ? 'max-w-4xl' : 'max-w-xl'}`}>
       <PageHeader title="Cadastrar minha escala" back={idx === 0 ? '/calendario' : undefined} className="pb-3" />
-      <StepIndicator steps={steps.map((s) => STEP_LABEL[s])} current={idx} />
-      <h2 className="mt-5 font-display text-xl font-bold tracking-tight">{TITLE[current]}</h2>
+      <StepIndicator steps={steps.map(stepLabel)} current={idx} />
+      <h2 className="mt-5 font-display text-xl font-bold tracking-tight">{stepTitle(current)}</h2>
 
       <div className="mt-4 space-y-4">
         {current === 'group' ? (
@@ -238,7 +289,7 @@ function Wizard() {
           <>
             <StartPicker kind={startKind ?? ('none' as StartKind)} onKind={(k) => { setStartKind(k); setPhase(null); }} other={otherTime}
               onOther={(v) => { setOtherTime(v); setPhase(null); }} dayStart={group.dayStart} nightStart={group.nightStart}
-              duration={isCycle ? undefined : otherDuration} onDuration={isCycle ? undefined : setOtherDuration} />
+              duration={isCycle ? undefined : otherDuration} onDuration={isCycle ? undefined : setOtherDuration} hints={shiftHints} />
             {isCycle && cycle ? <p className="text-sm text-muted-foreground">Plantão de {cycle.dutyHours} h por ciclo.</p> : null}
             {startKind && !shiftValid ? <p className="text-sm text-critical-fg">Informe valores válidos.</p> : null}
           </>
@@ -246,8 +297,7 @@ function Wizard() {
 
         {current === 'adjust' && type === 'weekdays' ? (
           <>
-            <p className="text-sm text-muted-foreground">Em quais dias da semana você trabalha?</p>
-            <WeekdayPicker value={weekdays} onChange={setWeekdays} />
+                        <WeekdayPicker value={weekdays} onToggle={(d) => setWeekdays((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d].sort()))} />
           </>
         ) : null}
 
@@ -260,6 +310,7 @@ function Wizard() {
                   <span className="font-display text-lg font-bold">Turma {String.fromCharCode(65 + c.i)}</span>
                   <span className="num text-sm">{c.days.join(' · ')}</span>
                   {c.mates.length > 0 ? <span className="text-xs text-muted-foreground">com {c.mates.join(', ')}</span> : null}
+                  {c.clash ? <span className="text-xs text-critical-fg">{collisionText(c.clash)}</span> : null}
                 </OptionCard>
               ))}
             </div>
@@ -268,15 +319,31 @@ function Wizard() {
 
         {current === 'review' && group && finalPattern ? (
           <>
-            <div className="rounded-xl border bg-card p-3">
-              <p className="num text-sm font-semibold">{summaryLine}</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {steps.slice(0, -1).map((s, i) => (
-                  <Button key={s} type="button" variant="outline" size="sm" className="h-9" onClick={() => go(i)}>
-                    Alterar {STEP_LABEL[s].toLowerCase()} <ChevronRight className="size-3.5" aria-hidden />
-                  </Button>
-                ))}
-              </div>
+            <div className="rounded-xl border bg-card">
+              <p className="num border-b px-3 py-2.5 text-sm font-semibold">{summaryLine}</p>
+              <ul className="divide-y">
+                {reviewRows.map((r) => {
+                  const body = (
+                    <>
+                      <span className="w-24 shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground">{r.label}</span>
+                      <span className="num min-w-0 flex-1 text-sm font-medium">{r.value}</span>
+                      {r.step ? <Pencil className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : null}
+                    </>
+                  );
+                  return (
+                    <li key={r.label}>
+                      {r.step ? (
+                        <button type="button" aria-label={`${r.label}: ${r.value}. Alterar`} onClick={() => setStepId(r.step!)}
+                          className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50">
+                          {body}
+                        </button>
+                      ) : (
+                        <div className="flex min-h-11 items-center gap-3 px-3 py-2">{body}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
             {preview ? <SchedulePreview preview={preview} now={now} /> : null}
             {replaces ? (

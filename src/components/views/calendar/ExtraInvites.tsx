@@ -44,8 +44,9 @@ export function ExtraInvites() {
                 className="h-11 flex-1"
                 disabled={!av.ok}
                 onClick={() => {
-                  respondExtra(ex.id, currentUserId, 'accepted');
-                  toast.success('Extra aceito. Ele já está no seu calendário.');
+                  const res = respondExtra(ex.id, currentUserId, 'accepted');
+                  if (res.ok) toast.success('Extra aceito. Ele já está no seu calendário.');
+                  else toast.error(res.error ?? 'Não foi possível aceitar este extra.');
                 }}
               >
                 Aceitar

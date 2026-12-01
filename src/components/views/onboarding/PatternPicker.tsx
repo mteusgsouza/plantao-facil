@@ -86,9 +86,9 @@ export function ScalePicker({ value, onChange }: { value: ScaleValue | null; onC
 
 const WEEK = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 /** Seleção múltipla de dias da semana (0=dom…6=sáb), exibida de seg a dom. */
-export function WeekdayPicker({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
+export function WeekdayPicker({ value, onToggle }: { value: number[]; onToggle: (day: number) => void }) {
   const order = [1, 2, 3, 4, 5, 6, 0];
-  const toggle = (d: number) => onChange(value.includes(d) ? value.filter((x) => x !== d) : [...value, d].sort());
+  const toggle = onToggle;
   return (
     <div role="group" aria-label="Dias da semana" className="grid grid-cols-7 gap-1.5">
       {order.map((d) => {
@@ -106,10 +106,12 @@ export function WeekdayPicker({ value, onChange }: { value: number[]; onChange: 
 }
 
 export type StartKind = 'day' | 'night' | 'other';
-export function StartPicker({ kind, onKind, other, onOther, dayStart, nightStart, duration, onDuration }: {
+export function StartPicker({ kind, onKind, other, onOther, dayStart, nightStart, duration, onDuration, hints }: {
   kind: StartKind; onKind: (k: StartKind) => void; other: string; onOther: (v: string) => void; dayStart: string; nightStart: string;
   /** Se informado, mostra o campo de duração em "Outro horário". */
   duration?: number; onDuration?: (n: number) => void;
+  /** Aviso discreto por turno (ex.: colisão com plantões que a pessoa já tem). */
+  hints?: Partial<Record<StartKind, string>>;
 }) {
   const h = (s: string) => s.slice(0, 2) + 'h';
   return (
@@ -119,11 +121,13 @@ export function StartPicker({ kind, onKind, other, onOther, dayStart, nightStart
           <Sun className="size-5 text-day-fg" aria-hidden />
           <span className="text-sm font-semibold">Diurno</span>
           <span className="num text-xs text-muted-foreground">{h(dayStart)}–{h(nightStart)}</span>
+          {hints?.day ? <span className="text-[11px] leading-tight text-critical-fg">{hints.day}</span> : null}
         </OptionCard>
         <OptionCard selected={kind === 'night'} onSelect={() => onKind('night')} className="items-center text-center">
           <Moon className="size-5 text-night-fg" aria-hidden />
           <span className="text-sm font-semibold">Noturno</span>
           <span className="num text-xs text-muted-foreground">{h(nightStart)}–{h(dayStart)}</span>
+          {hints?.night ? <span className="text-[11px] leading-tight text-critical-fg">{hints.night}</span> : null}
         </OptionCard>
         <OptionCard selected={kind === 'other'} onSelect={() => onKind('other')} className="items-center text-center">
           <Clock className="size-5 text-muted-foreground" aria-hidden />

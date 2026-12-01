@@ -226,7 +226,7 @@ function Body({ groupId }: { groupId: string }) {
                           <span className="flex gap-1">
                             {i.status === 'pending' ? (
                               <>
-                                <Button variant="outline" className="h-11 px-3 text-xs" onClick={() => respondExtra(x.id, i.userId, 'accepted')}>Simular aceite</Button>
+                                <Button variant="outline" className="h-11 px-3 text-xs" onClick={() => { const r = respondExtra(x.id, i.userId, 'accepted'); if (!r.ok) toast.error(r.error ?? 'Não foi possível registrar o aceite.'); }}>Simular aceite</Button>
                                 <Button variant="outline" className="h-11 px-3 text-xs" onClick={() => respondExtra(x.id, i.userId, 'declined')}>Simular recusa</Button>
                               </>
                             ) : (

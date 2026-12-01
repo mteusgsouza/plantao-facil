@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { addMonths, format, isSameDay, startOfDay, startOfMonth } from 'date-fns';
-import { CheckCircle2, ChevronDown, Info } from 'lucide-react';
+import { Ban, CheckCircle2, ChevronDown, Info } from 'lucide-react';
 import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { ShiftChip } from '@/components/shift/ShiftChip';
 import { periodLabel, weekdayAbbr } from '@/lib/format';
@@ -15,10 +15,17 @@ export interface PreviewConflict {
   shift: Shift;
   reason: UnavailableReason;
   text: string;
+  /** Nome do grupo do plantão que bate (só em 'overlap'). */
+  otherGroup?: string;
 }
 export interface PreviewResult {
   shifts: Shift[];
+  /** Tudo que impede ou merece atenção (sobreposição, compromisso, falta). */
   conflicts: PreviewConflict[];
+  /** Sobreposição real de horário com plantão existente: bloqueia a confirmação. */
+  blocking: PreviewConflict[];
+  /** Plantões emendados em outro (dobra): só informativo. */
+  doubles: PreviewConflict[];
   conflictIds: Set<string>;
 }
 
@@ -44,28 +51,44 @@ export function computePreview(state: MockState, userId: string, group: Group, p
   const groupName = (id: string) => state.groups.find((g) => g.id === id)?.name ?? 'outro grupo';
 
   const conflicts: PreviewConflict[] = [];
+  const doubles: PreviewConflict[] = [];
+  const touching = (sh: Shift) => {
+    const s0 = ms(sh.startsAt);
+    const e0 = ms(sh.endsAt);
+    return state.shifts.find((x) => x.assignedUserId === userId && WORKING.has(x.status) && !ignoreSet.has(x.id) && (ms(x.endsAt) === s0 || ms(x.startsAt) === e0));
+  };
   for (const sh of shifts) {
     if (ms(sh.startsAt) < now.getTime()) continue;
     const r = isAvailable(userId, sh.startsAt, sh.endsAt, state, rest, { ignoreShiftIds: ignore });
-    if (r.ok || !r.reason) continue;
+    if (r.ok) {
+      if (r.warnings?.includes('double')) {
+        const o = touching(sh);
+        doubles.push({ shift: sh, reason: 'rest', text: `dobra: emenda com plantão${o ? ' no grupo ' + groupName(o.groupId) : ''}` });
+      }
+      continue;
+    }
+    if (!r.reason) continue;
     const s0 = ms(sh.startsAt);
     const e0 = ms(sh.endsAt);
     const mine = state.shifts.filter((x) => x.assignedUserId === userId && WORKING.has(x.status) && !ignoreSet.has(x.id));
     let text = '';
+    let otherGroup: string | undefined;
     if (r.reason === 'overlap') {
       const o = mine.find((x) => s0 < ms(x.endsAt) && ms(x.startsAt) < e0);
-      text = `você também tem plantão${o ? ' no ' + groupName(o.groupId) : ' nesse horário'}`;
-    } else if (r.reason === 'rest') {
-      const o = mine.find((x) => (ms(x.endsAt) <= s0 && s0 - ms(x.endsAt) < rest * 3600000) || (ms(x.startsAt) >= e0 && ms(x.startsAt) - e0 < rest * 3600000));
-      text = `intervalo menor que ${rest} h entre plantões${o ? ' (' + groupName(o.groupId) + ')' : ''}`;
+      otherGroup = o ? groupName(o.groupId) : undefined;
+      text = `bate com seu plantão${o ? ' no grupo ' + groupName(o.groupId) : ''}`;
     } else if (r.reason === 'personal') {
       text = 'você tem um compromisso na agenda';
     } else {
       text = 'há uma falta ou atestado registrado';
     }
-    conflicts.push({ shift: sh, reason: r.reason, text });
+    conflicts.push({ shift: sh, reason: r.reason, text, otherGroup });
   }
-  return { shifts, conflicts, conflictIds: new Set(conflicts.map((c) => c.shift.id)) };
+  return {
+    shifts, conflicts, doubles,
+    blocking: conflicts.filter((c) => c.reason === 'overlap'),
+    conflictIds: new Set([...conflicts, ...doubles].map((c) => c.shift.id)),
+  };
 }
 
 /** "05/12 — você também tem plantão no Pronto-Socorro" */
@@ -80,42 +103,68 @@ export function SchedulePreview({ preview, now }: { preview: PreviewResult; now:
   const renderDay = (date: Date) => {
     const todays = preview.shifts.filter((s) => isSameDay(new Date(s.startsAt), date));
     if (todays.length === 0) return null;
-    return todays.map((s) => <ShiftChip key={s.id} shift={s} label="letter" className="self-start" />);
+    return todays.map((s) => <ShiftChip key={s.id} shift={s} label="cell" className="self-start" />);
   };
-  const n = preview.conflicts.length;
+  const getDayTone = (date: Date): 'day' | 'night' | 'both' | undefined => {
+    const periods = new Set(preview.shifts.filter((s) => isSameDay(new Date(s.startsAt), date)).map((s) => s.period));
+    if (periods.size === 0) return undefined;
+    return periods.size > 1 ? 'both' : periods.has('day') ? 'day' : 'night';
+  };
+  const blocking = preview.blocking;
+  const soft = [...preview.conflicts.filter((c) => c.reason !== 'overlap'), ...preview.doubles].sort((x, y) => x.shift.startsAt.localeCompare(y.shift.startsAt));
+  const n = soft.length;
+  const otherGroups = [...new Set(blocking.map((c) => c.otherGroup).filter(Boolean))] as string[];
+  const where = otherGroups.length ? `${otherGroups.length === 1 ? 'no grupo ' : 'nos grupos '}${otherGroups.join(' e ')}` : 'em outro grupo';
 
   return (
     <div className="space-y-4">
       <div className="grid gap-6 lg:grid-cols-2">
         {months.map((m) => (
-          <MonthGrid key={m.toISOString()} defaultMonth={m} today={startOfDay(now)} renderDay={renderDay} cellClassName="min-h-[3.5rem]" />
+          <MonthGrid key={m.toISOString()} defaultMonth={m} today={startOfDay(now)} renderDay={renderDay} getDayTone={getDayTone} cellClassName="min-h-[3.5rem]" />
         ))}
       </div>
-      {n === 0 ? (
+      {blocking.length > 0 ? (
+        <div role="alert" className="rounded-xl border p-3 text-sm tone-critical">
+          <p className="flex items-start gap-2 font-semibold">
+            <Ban className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              {blocking.length === 1 ? 'Em 1 dia' : `Em ${blocking.length} dias`} essa escala bate no mesmo horário de plantões que você já tem {where}
+            </span>
+          </p>
+          <ul className="num mt-2 max-h-44 space-y-1 overflow-auto pl-6">
+            {blocking.map((c) => (
+              <li key={c.shift.id}>{conflictLine(c)}</li>
+            ))}
+          </ul>
+          <p className="mt-2 pl-6 font-medium">Escolha outra turma ou outro turno.</p>
+        </div>
+      ) : null}
+      {blocking.length === 0 && n === 0 ? (
         <p role="status" className="flex items-center gap-2 rounded-xl border p-3 text-sm tone-ok">
           <CheckCircle2 className="size-4 shrink-0" aria-hidden />
           Nenhuma coincidência com outros compromissos nos próximos dois meses.
         </p>
-      ) : (
+      ) : null}
+      {n > 0 ? (
         <div role="status" className="rounded-xl border tone-warn">
           <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}
             className="flex min-h-11 w-full items-center gap-2 p-3 text-left text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
             <Info className="size-4 shrink-0" aria-hidden />
-            <span className="flex-1">{n === 1 ? '1 dia coincide com outros compromissos' : `${n} dias coincidem com outros compromissos`}</span>
+            <span className="flex-1">{n === 1 ? '1 dia merece atenção' : `${n} dias merecem atenção`} (compromissos e dobras)</span>
             <ChevronDown className={cn('size-4 shrink-0 transition-transform', open && 'rotate-180')} aria-hidden />
           </button>
-          <p className="px-3 pb-3 text-sm">Você pode confirmar mesmo assim e resolver com uma troca depois.</p>
+          <p className="px-3 pb-3 text-sm">Isso não impede a confirmação; você pode resolver com uma troca depois.</p>
           {open ? (
             <div className="px-3 pb-3 text-sm">
               <ul className="num space-y-1">
-                {preview.conflicts.map((c) => (
+                {soft.map((c) => (
                   <li key={c.shift.id}>{conflictLine(c)}</li>
                 ))}
               </ul>
             </div>
           ) : null}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

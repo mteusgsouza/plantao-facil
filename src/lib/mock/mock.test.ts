@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptSwap, respondExtra } from './actions';
+import { acceptSwap, createPattern, respondExtra } from './actions';
 import { staffingForDay, swapCandidates, monthlyStats, freeMembersFor } from './selectors';
 import { createSeedState, MOCK_NOW } from './seed';
 
@@ -33,6 +33,25 @@ describe('seed + selectors', () => {
   });
 });
 
+describe('seed: sem sobreposição', () => {
+  it('nenhum usuário tem plantões sobrepostos (em qualquer grupo)', () => {
+    const s = createSeedState();
+    const bad: string[] = [];
+    for (const u of s.users) {
+      const mine = s.shifts
+        .filter((x) => x.assignedUserId === u.id && (x.status === 'scheduled' || x.status === 'swapped'))
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+      for (let i = 0; i < mine.length; i++) {
+        for (let j = i + 1; j < mine.length; j++) {
+          if (mine[j]!.startsAt >= mine[i]!.endsAt) break;
+          bad.push(`${u.id}: ${mine[i]!.id} x ${mine[j]!.id}`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
 describe('actions', () => {
   it('acceptSwap troca assignedUserId e mantém originalUserId', () => {
     const s = createSeedState();
@@ -54,5 +73,29 @@ describe('actions', () => {
     expect(full.shifts.some((x) => x.id === 'extra_x1_u4')).toBe(false);
     const b = respondExtra(a, 'x1', 'u1', 'declined');
     expect(b.shifts.some((x) => x.id === 'extra_x1_u1')).toBe(false);
+  });
+  it('acceptSwap recusa se gerar sobreposição', () => {
+    const s = createSeedState();
+    const sw = s.swaps.find((x) => x.id === 'sw3')!;
+    const rs = s.shifts.find((x) => x.id === sw.requesterShiftId)!;
+    // u1 passa a ter um plantão no PS no mesmo horário do plantão que cobriria
+    const bad = { ...s, shifts: [...s.shifts, { ...rs, id: 'clash', groupId: 'g2', assignedUserId: 'u1', originalUserId: 'u1' }] };
+    expect(acceptSwap(bad, 'sw3', sw.offeredShiftIds[0])).toBe(bad);
+  });
+  it('respondExtra recusa se o usuário já tem plantão no horário', () => {
+    const s = createSeedState();
+    const ex = s.extras.find((x) => x.id === 'x1')!;
+    const bad = {
+      ...s,
+      shifts: [...s.shifts, { id: 'clash', groupId: 'g2', originalUserId: 'u1', assignedUserId: 'u1', startsAt: ex.startsAt, endsAt: ex.endsAt, period: 'day' as const, kind: 'regular' as const, status: 'scheduled' as const }],
+    };
+    expect(respondExtra(bad, 'x1', 'u1', 'accepted')).toBe(bad);
+  });
+  it('createPattern não gera plantão sobreposto a plantões existentes', () => {
+    const s = createSeedState();
+    // PS diurno todo dia: os dias em que u1 já está na UTI (07–19) ficam de fora
+    const n = createPattern(s, 'pz', { groupId: 'g2', kind: 'parity', parity: 'odd', startTime: '07:00', dutyHours: 12, label: 'Dias ímpares' });
+    const mine = n.shifts.filter((x) => x.assignedUserId === 'u1' && (x.status === 'scheduled' || x.status === 'swapped')).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    for (let i = 1; i < mine.length; i++) expect(mine[i]!.startsAt >= mine[i - 1]!.endsAt).toBe(true);
   });
 });

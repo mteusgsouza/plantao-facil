@@ -1,4 +1,5 @@
 import { Ban, Moon, Plus, Repeat, Stethoscope, Sun } from 'lucide-react';
+import { format } from 'date-fns';
 import { formatRange } from '@/lib/format';
 import type { Period, Shift, ShiftKind, ShiftStatus } from '@/lib/types';
 import { PERIOD_LABEL, PERIOD_TONE, STATUS_LABEL, TONES } from '@/lib/ui/colors';
@@ -12,12 +13,14 @@ interface ShiftChipProps {
   status?: ShiftStatus;
   kind?: ShiftKind;
   /** 'time' = "07h–19h"; 'letter' = "D"/"N"; 'icon' = apenas ícone. Padrão: letter. */
-  label?: 'time' | 'letter' | 'icon';
+  label?: 'time' | 'letter' | 'icon' | 'cell';
+  /** Só para label='cell': início padrão do período no grupo ('HH:mm'). O horário só aparece se o plantão começar em outra hora. */
+  defaultStart?: string;
   className?: string;
 }
 
-/** Pílula compacta: cor por período (dia = âmbar / noite = índigo), ícone sol/lua e mini-ícone de status/kind. */
-export function ShiftChip({ shift, period, status, kind, label = 'letter', className }: ShiftChipProps) {
+/** Pílula compacta (label='cell': só ícone, + horário se fugir do padrão do grupo): cor por período (dia = âmbar / noite = índigo), ícone sol/lua e mini-ícone de status/kind. */
+export function ShiftChip({ shift, period, status, kind, label = 'letter', defaultStart, className }: ShiftChipProps) {
   const p = shift?.period ?? period ?? 'day';
   const st = shift?.status ?? status ?? 'scheduled';
   const k = shift?.kind ?? kind ?? 'regular';
@@ -26,8 +29,9 @@ export function ShiftChip({ shift, period, status, kind, label = 'letter', class
   const Mark =
     st === 'swapped' ? Repeat : st === 'absent' ? Ban : st === 'medical_leave' ? Stethoscope : k === 'extra' ? Plus : null;
   const markTone = st === 'swapped' ? 'swapped' : st === 'absent' ? 'absent' : st === 'medical_leave' ? 'medical' : 'extra';
+  const odd = label === 'cell' && !!shift && !!defaultStart && format(shift.startsAt, 'HH:mm') !== defaultStart;
   const text =
-    label === 'time' && shift ? formatRange(shift.startsAt, shift.endsAt) : label === 'letter' ? (p === 'day' ? 'D' : 'N') : null;
+    (label === 'time' || odd) && shift ? formatRange(shift.startsAt, shift.endsAt) : label === 'letter' ? (p === 'day' ? 'D' : 'N') : null;
   const aria = `${PERIOD_LABEL[p]}${st !== 'scheduled' ? ` · ${STATUS_LABEL[st]}` : ''}${k === 'extra' ? ' · Extra' : ''}`;
   return (
     <span
@@ -48,6 +52,44 @@ export function ShiftChip({ shift, period, status, kind, label = 'letter', class
           <Mark className="size-2" strokeWidth={3} aria-hidden />
         </span>
       ) : null}
+    </span>
+  );
+}
+
+const MARK = { swapped: Repeat, absent: Ban, medical_leave: Stethoscope } as const;
+
+/** Chip combinado para dobra (diurno + noturno no mesmo dia): dois ícones lado a lado. */
+export function ShiftPairChip({ shifts, className }: { shifts: Pick<Shift, 'period' | 'status' | 'kind'>[]; className?: string }) {
+  const day = shifts.find((s) => s.period === 'day');
+  const night = shifts.find((s) => s.period === 'night');
+  const part = (s: typeof day, p: Period) => {
+    if (!s) return null;
+    const Icon = p === 'day' ? Sun : Moon;
+    const struck = s.status === 'absent' || s.status === 'medical_leave' || s.status === 'cancelled';
+    const M = s.status in MARK ? MARK[s.status as keyof typeof MARK] : s.kind === 'extra' ? Plus : null;
+    const mt = s.status === 'swapped' ? 'swapped' : s.status === 'absent' ? 'absent' : s.status === 'medical_leave' ? 'medical' : 'extra';
+    return (
+      <span key={p} className={cn('flex items-center gap-0.5', struck && 'opacity-60')}>
+        <Icon className={cn('size-3', p === 'day' ? 'text-day-fg' : 'text-night-fg')} aria-hidden />
+        {M ? (
+          <span className={cn('flex size-3 items-center justify-center rounded-full', TONES[mt].solid)}>
+            <M className="size-2" strokeWidth={3} aria-hidden />
+          </span>
+        ) : null}
+      </span>
+    );
+  };
+  const aria = 'Diurno e noturno (dobra)';
+  return (
+    <span
+      role="img"
+      aria-label={aria}
+      title={aria}
+      className={cn('inline-flex h-[18px] items-center gap-1.5 rounded-full border px-1.5 leading-none', className)}
+      style={{ backgroundImage: 'linear-gradient(90deg, var(--tone-day-soft) 50%, var(--tone-night-soft) 50%)', borderColor: 'var(--tone-night-border)' }}
+    >
+      {part(day, 'day')}
+      {part(night, 'night')}
     </span>
   );
 }

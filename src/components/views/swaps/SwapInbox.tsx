@@ -73,7 +73,11 @@ function ReceivedCard({ swap }: { swap: SwapRequest }) {
   const name = firstName(requester?.name ?? 'A pessoa');
 
   const confirm = () => {
-    acceptSwap(swap.id, chosen?.id);
+    const r = acceptSwap(swap.id, chosen?.id);
+    if (!r.ok) {
+      toast.error(r.error ?? 'Não foi possível aceitar a troca.');
+      return;
+    }
     setOpen(false);
     toast.success('Troca aceita');
   };

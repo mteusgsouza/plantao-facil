@@ -7,7 +7,7 @@ import type {
 import * as A from './actions';
 import { createSeedState, CURRENT_USER_ID, MOCK_NOW } from './seed';
 
-const STORAGE_KEY = 'escala-mock-v2';
+const STORAGE_KEY = 'escala-mock-v3';
 
 interface Persisted {
   state: MockState;
@@ -62,6 +62,8 @@ const noopSubscribe = () => () => {};
 const update = (fn: (s: MockState) => MockState) => commit({ ...current, state: fn(current.state) });
 
 // ---- API pública ----
+export interface ActionResult { ok: boolean; error?: string }
+
 export interface MockStore {
   /** false durante SSR/hidratação (dados = seed); true depois de ler o localStorage. */
   hydrated: boolean;
@@ -79,7 +81,8 @@ export interface MockStore {
   /** Retorna o id da troca. */
   requestSwap: (input: A.RequestSwapInput) => string;
   /** Sem acceptedShiftId usa a primeira oferecida (se houver). */
-  acceptSwap: (swapId: string, acceptedShiftId?: string) => void;
+  /** Recusa (ok: false + error) se gerar plantões sobrepostos. */
+  acceptSwap: (swapId: string, acceptedShiftId?: string) => ActionResult;
   rejectSwap: (swapId: string) => void;
   cancelSwap: (swapId: string) => void;
   markAbsence: (input: { shiftId: string; type: AbsenceType; note?: string; attachmentName?: string }) => string;
@@ -87,7 +90,8 @@ export interface MockStore {
   removePersonalEvent: (id: string) => void;
   /** Sem inviteUserIds convida todos os membros livres. Retorna o id. */
   createExtra: (input: A.CreateExtraInput) => string;
-  respondExtra: (extraId: string, userId: string, status: ExtraInviteStatus) => void;
+  /** Aceitar falha (ok: false + error) se houver sobreposição ou não houver vaga. */
+  respondExtra: (extraId: string, userId: string, status: ExtraInviteStatus) => ActionResult;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   updatePrefs: (patch: Partial<NotificationPrefs>) => void;
@@ -110,7 +114,14 @@ const actions: Omit<MockStore, 'hydrated' | 'state' | 'now' | 'currentUserId' | 
     update((s) => A.requestSwap(s, id, input));
     return id;
   },
-  acceptSwap: (swapId, acceptedShiftId) => update((s) => A.acceptSwap(s, swapId, acceptedShiftId)),
+  acceptSwap: (swapId, acceptedShiftId) => {
+    const before = current.state;
+    update((s) => A.acceptSwap(s, swapId, acceptedShiftId));
+    if (current.state !== before) return { ok: true };
+    const sw = before.swaps.find((x) => x.id === swapId);
+    const err = sw ? A.swapOverlapError(before, sw, acceptedShiftId ?? sw.offeredShiftIds[0]) : undefined;
+    return { ok: false, error: err ?? 'Não foi possível aceitar a troca.' };
+  },
   rejectSwap: (swapId) => update((s) => A.rejectSwap(s, swapId)),
   cancelSwap: (swapId) => update((s) => A.cancelSwap(s, swapId)),
   markAbsence: (input) => {
@@ -129,7 +140,14 @@ const actions: Omit<MockStore, 'hydrated' | 'state' | 'now' | 'currentUserId' | 
     update((s) => A.createExtra(s, id, input));
     return id;
   },
-  respondExtra: (extraId, userId, status) => update((s) => A.respondExtra(s, extraId, userId, status)),
+  respondExtra: (extraId, userId, status) => {
+    const before = current.state;
+    update((s) => A.respondExtra(s, extraId, userId, status));
+    if (current.state !== before) return { ok: true };
+    const ex = before.extras.find((x) => x.id === extraId);
+    const overlap = ex && status === 'accepted' && A.extraOverlap(before, ex, userId);
+    return { ok: false, error: overlap ? 'Você já tem plantão nesse horário.' : 'Não foi possível responder ao convite.' };
+  },
   markNotificationRead: (id) => update((s) => A.markNotificationRead(s, id)),
   markAllNotificationsRead: () => update((s) => A.markAllNotificationsRead(s, CURRENT_USER_ID)),
   updatePrefs: (patch) => update((s) => A.updatePrefs(s, patch)),
