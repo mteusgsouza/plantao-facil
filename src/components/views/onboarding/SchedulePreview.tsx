@@ -5,6 +5,8 @@ import { addMonths, format, isSameDay, startOfDay, startOfMonth } from 'date-fns
 import { Ban, CheckCircle2, ChevronDown, Info } from 'lucide-react';
 import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { ShiftChip } from '@/components/shift/ShiftChip';
+import { useMockStore } from '@/lib/mock/store';
+import { groupColorVars } from '@/lib/ui/colors';
 import { periodLabel, weekdayAbbr } from '@/lib/format';
 import { isAvailable, type UnavailableReason } from '@/lib/schedule/availability';
 import { generateShifts } from '@/lib/schedule/generate';
@@ -98,17 +100,22 @@ export function conflictLine(c: PreviewConflict) {
 }
 
 export function SchedulePreview({ preview, now }: { preview: PreviewResult; now: Date }) {
+  const { state } = useMockStore();
   const [open, setOpen] = useState(false);
   const months = [startOfMonth(now), startOfMonth(addMonths(now, 1))];
   const renderDay = (date: Date) => {
     const todays = preview.shifts.filter((s) => isSameDay(new Date(s.startsAt), date));
     if (todays.length === 0) return null;
-    return todays.map((s) => <ShiftChip key={s.id} shift={s} label="cell" className="self-start" />);
+    return todays.map((s) => <ShiftChip key={s.id} shift={s} label="cell" colorBy="group" groupColor={state.groups.find((g) => g.id === s.groupId)?.color} className="self-start" />);
   };
-  const getDayTone = (date: Date): 'day' | 'night' | 'both' | undefined => {
-    const periods = new Set(preview.shifts.filter((s) => isSameDay(new Date(s.startsAt), date)).map((s) => s.period));
-    if (periods.size === 0) return undefined;
-    return periods.size > 1 ? 'both' : periods.has('day') ? 'day' : 'night';
+  const getDayMarks = (date: Date) => {
+    const seen = new Map<string, { key: string; color: string; label: string }>();
+    for (const sh of preview.shifts) {
+      if (!isSameDay(new Date(sh.startsAt), date)) continue;
+      const g = state.groups.find((x) => x.id === sh.groupId);
+      if (g && !seen.has(g.id)) seen.set(g.id, { key: g.id, color: groupColorVars(g.color).strong, label: g.name });
+    }
+    return [...seen.values()];
   };
   const blocking = preview.blocking;
   const soft = [...preview.conflicts.filter((c) => c.reason !== 'overlap'), ...preview.doubles].sort((x, y) => x.shift.startsAt.localeCompare(y.shift.startsAt));
@@ -120,7 +127,7 @@ export function SchedulePreview({ preview, now }: { preview: PreviewResult; now:
     <div className="space-y-4">
       <div className="grid gap-6 lg:grid-cols-2">
         {months.map((m) => (
-          <MonthGrid key={m.toISOString()} defaultMonth={m} today={startOfDay(now)} renderDay={renderDay} getDayTone={getDayTone} cellClassName="min-h-[3.5rem]" />
+          <MonthGrid key={m.toISOString()} defaultMonth={m} today={startOfDay(now)} renderDay={renderDay} getDayMarks={getDayMarks} cellClassName="min-h-[3.5rem]" />
         ))}
       </div>
       {blocking.length > 0 ? (

@@ -25,24 +25,17 @@ export interface MonthGridProps {
   /** Altura mínima da célula. Padrão: min-h-[3.75rem] */
   cellClassName?: string;
   /**
-   * Marca dias de plantão: devolve 'day' | 'night' | 'both' (ou undefined = sem marca).
-   * A célula ganha contorno arredondado interno na cor do tom (--tone-day-icon / --tone-night-icon)
-   * e fundo levemente tingido (--tone-*-soft). 'both' = contorno dividido âmbar (topo/esquerda) e
-   * índigo (base/direita) + fundo em gradiente. Convive com "hoje" (número preenchido) e com o
-   * dia selecionado (anel `primary` por fora do contorno).
+   * Marcas de atividade do dia: barra fina (3px) no rodapé da célula, dividida em segmentos iguais
+   * (um por atividade). `color` é qualquer cor CSS (ex.: 'var(--grp-teal)').
    */
-  getDayTone?: (date: Date) => 'day' | 'night' | 'both' | undefined;
+  getDayMarks?: (date: Date) => { key: string; color: string; label: string }[];
 }
-
-const DAY = 'var(--tone-day-icon)';
-const NIGHT = 'var(--tone-night-icon)';
-const tint = (v: string) => `color-mix(in oklab, var(${v}-soft) 55%, transparent)`;
 
 const WEEKDAYS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
 
 /** Grade mensal seg–dom, mobile-first. As setas trocam o mês. */
 export function MonthGrid({
-  month, defaultMonth, onMonthChange, selected, onSelectDay, renderDay, today = MOCK_NOW, className, cellClassName, getDayTone,
+  month, defaultMonth, onMonthChange, selected, onSelectDay, renderDay, today = MOCK_NOW, className, cellClassName, getDayMarks,
 }: MonthGridProps) {
   const [inner, setInner] = useState(() => startOfMonth(defaultMonth ?? today));
   const current = startOfMonth(month ?? inner);
@@ -77,16 +70,7 @@ export function MonthGrid({
           const outside = !isSameMonth(date, current);
           const isToday = isSameDay(date, today);
           const isSel = !!selected && isSameDay(date, selected);
-          const tone = getDayTone?.(date);
-          const border = tone === 'day' ? DAY : tone === 'night' ? NIGHT : `${DAY} ${DAY} ${NIGHT} ${NIGHT}`;
-          const tintStyle =
-            tone === 'day'
-              ? { backgroundColor: tint('--tone-day') }
-              : tone === 'night'
-                ? { backgroundColor: tint('--tone-night') }
-                : tone === 'both'
-                  ? { backgroundImage: `linear-gradient(135deg, ${tint('--tone-day')} 50%, ${tint('--tone-night')} 50%)` }
-                  : undefined;
+          const marks = getDayMarks?.(date) ?? [];
           return (
             <button
               key={date.toISOString()}
@@ -94,32 +78,33 @@ export function MonthGrid({
               onClick={() => onSelectDay?.(date)}
               aria-label={format(date, "d 'de' MMMM", { locale: ptBR })}
               aria-pressed={isSel}
-              data-tone={tone}
-              style={tintStyle}
               className={cn(
                 'relative flex min-h-[3.75rem] flex-col items-stretch gap-0.5 p-1 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring',
                 outside && 'opacity-40',
-                isToday && !isSel && 'z-[1] ring-1 ring-inset ring-foreground/30',
-                isSel && 'z-10 bg-accent ring-2 ring-primary',
+                isSel && 'bg-accent',
                 cellClassName,
               )}
             >
-              {tone ? (
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute inset-0.5 rounded-lg border-2"
-                  style={{ borderColor: border }}
-                />
-              ) : null}
               <span
                 className={cn(
                   'flex size-5 items-center justify-center self-start rounded-full text-xs num',
-                  isToday && 'bg-primary font-semibold text-primary-foreground',
+                  isToday && 'bg-brand font-semibold text-white',
                 )}
               >
                 {format(date, 'd')}
               </span>
-              {renderDay ? <div className="flex min-w-0 flex-1 flex-col gap-0.5">{renderDay(date)}</div> : null}
+              {renderDay ? <div className="flex min-w-0 flex-1 flex-col gap-0.5 pb-1">{renderDay(date)}</div> : null}
+              {marks.length ? (
+                <span
+                  role="img"
+                  aria-label={marks.map((m) => m.label).join(', ')}
+                  className="pointer-events-none absolute inset-x-1 bottom-1 flex h-[3px] gap-0.5"
+                >
+                  {marks.map((m) => (
+                    <span key={m.key} className="h-full min-w-0 flex-1 rounded-[1px]" style={{ backgroundColor: m.color }} />
+                  ))}
+                </span>
+              ) : null}
             </button>
           );
         })}

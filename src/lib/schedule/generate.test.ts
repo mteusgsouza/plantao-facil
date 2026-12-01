@@ -4,7 +4,7 @@ import type { Group, SchedulePattern } from '../types';
 
 const group: Group = {
   id: 'g', name: 'G', timezone: 'America/Sao_Paulo', dayStart: '07:00', nightStart: '19:00',
-  minStaffDay: 3, minStaffNight: 2, minRestHours: 11,
+  color: 'teal', minStaffDay: 3, minStaffNight: 2, minRestHours: 11,
 };
 const pattern = (anchor: Date, over: Partial<SchedulePattern> = {}): SchedulePattern => ({
   id: 'p1', userId: 'u1', groupId: 'g', kind: 'cycle', startTime: '07:00', anchorStart: anchor.toISOString(),

@@ -3,7 +3,8 @@ export type Period = 'day' | 'night';
 export type ShiftKind = 'regular' | 'extra';
 export type ShiftStatus = 'scheduled' | 'swapped' | 'absent' | 'medical_leave' | 'cancelled';
 export interface User { id: string; name: string; avatarUrl?: string; email: string; quietStart: string; quietEnd: string; /* 'HH:mm' */ }
-export interface Group { id: string; name: string; timezone: string; dayStart: string; nightStart: string; minStaffDay: number; minStaffNight: number; minRestHours: number; }
+export type GroupColor = 'teal' | 'rose' | 'violet' | 'sky' | 'lime' | 'orange';
+export interface Group { id: string; color: GroupColor; name: string; timezone: string; dayStart: string; nightStart: string; minStaffDay: number; minStaffNight: number; minRestHours: number; }
 export interface GroupMember { groupId: string; userId: string; role: Role; }
 export interface SchedulePattern {
   id: string; userId: string; groupId: string;

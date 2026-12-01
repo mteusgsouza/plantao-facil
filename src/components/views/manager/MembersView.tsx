@@ -12,7 +12,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { groupById, membersOfGroup } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
-import type { Group, Role } from '@/lib/types';
+import type { Group, GroupColor, Role } from '@/lib/types';
+import { GROUP_COLOR_LABEL, GROUP_COLORS, groupColorVars } from '@/lib/ui/colors';
+import { cn } from '@/lib/utils';
 import { ManagerGate } from './ManagerGate';
 
 function InviteDialog({ group }: { group: Group }) {
@@ -55,6 +57,7 @@ function GroupSettings({ group }: { group: Group }) {
   const [minDay, setMinDay] = useState(String(group.minStaffDay));
   const [minNight, setMinNight] = useState(String(group.minStaffNight));
   const [rest, setRest] = useState(String(group.minRestHours));
+  const [color, setColor] = useState<GroupColor>(group.color);
 
   const num = (s: string, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(Number(s) || 0)));
   const valid = name.trim().length > 0 && dayStart && nightStart && dayStart !== nightStart;
@@ -63,7 +66,7 @@ function GroupSettings({ group }: { group: Group }) {
     e.preventDefault();
     if (!valid) return;
     updateGroup(group.id, {
-      name: name.trim(), dayStart, nightStart,
+      name: name.trim(), color, dayStart, nightStart,
       minStaffDay: num(minDay, 0, 30), minStaffNight: num(minNight, 0, 30), minRestHours: num(rest, 0, 48),
     });
     toast.success('Configurações salvas');
@@ -74,6 +77,27 @@ function GroupSettings({ group }: { group: Group }) {
       <div className="space-y-1.5">
         <Label htmlFor="g-name">Nome do grupo</Label>
         <Input id="g-name" className="h-11" value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div className="space-y-1.5">
+        <Label id="g-color-l">Cor do grupo</Label>
+        <div role="radiogroup" aria-labelledby="g-color-l" className="flex gap-1">
+          {GROUP_COLORS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={color === c}
+              aria-label={GROUP_COLOR_LABEL[c]}
+              onClick={() => setColor(c)}
+              className="flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span
+                className={cn('size-7 rounded-full border-2 border-transparent', color === c && 'ring-2 ring-foreground ring-offset-2 ring-offset-card')}
+                style={{ backgroundColor: groupColorVars(c).strong }}
+              />
+            </button>
+          ))}
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
@@ -146,7 +170,7 @@ function Body({ groupId }: { groupId: string }) {
 
       <section className="mt-6">
         <h2 className="font-display mb-2 text-base font-semibold">Configurações do grupo</h2>
-        <GroupSettings key={`${group.id}-${group.name}-${group.dayStart}-${group.nightStart}-${group.minStaffDay}-${group.minStaffNight}-${group.minRestHours}`} group={group} />
+        <GroupSettings key={`${group.id}-${group.name}-${group.dayStart}-${group.nightStart}-${group.minStaffDay}-${group.minStaffNight}-${group.minRestHours}-${group.color}`} group={group} />
       </section>
     </div>
   );

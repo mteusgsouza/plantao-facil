@@ -1,4 +1,4 @@
-import type { Period, ShiftKind, ShiftStatus, StaffingLevel } from '../types';
+import type { GroupColor, Period, ShiftKind, ShiftStatus, StaffingLevel } from '../types';
 
 /** Nomes de tom semântico. Cada tom tem classes Tailwind: bg-X-soft, text-X-fg, border-X-border, bg-X (sólido),
  *  e utilitários prontos `.tone-X` (soft+fg+border) e `.tone-X-solid` definidos em globals.css. */
@@ -54,3 +54,13 @@ export const STATUS_LABEL: Record<ShiftStatus, string> = {
 };
 export const KIND_LABEL: Record<ShiftKind, string> = { regular: 'Regular', extra: 'Extra' };
 export const LEVEL_LABEL: Record<StaffingLevel, string> = { ok: 'Completo', warn: 'Atenção', critical: 'Crítico' };
+
+export const GROUP_COLORS: GroupColor[] = ['teal', 'rose', 'violet', 'sky', 'lime', 'orange'];
+export const GROUP_COLOR_LABEL: Record<GroupColor, string> = { teal: 'Verde-azulado', rose: 'Rosa', violet: 'Violeta', sky: 'Azul-céu', lime: 'Lima', orange: 'Laranja' };
+/** Cor da agenda pessoal (compromissos) na barra do calendário. */
+export const PERSONAL_COLOR = 'var(--tone-personal-icon)';
+
+/** Valores CSS (var) da cor do grupo: strong = barra/ícone, soft = fundo do chip, fg = texto. */
+export function groupColorVars(color: GroupColor) {
+  return { strong: `var(--grp-${color})`, soft: `var(--grp-${color}-soft)`, fg: `var(--grp-${color}-fg)` };
+}

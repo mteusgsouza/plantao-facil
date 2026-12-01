@@ -19,7 +19,7 @@ npm test        # vitest
 - `src/lib/ui/colors.ts` `TONES[tone]` (`soft`, `solid`, `text`, `bg`, `border`, `dot`), `PERIOD_TONE`, `LEVEL_TONE`, `STATUS_TONE`, rótulos. Tons: `day night swapped absent medical extra personal ok warn critical`. Em `globals.css` cada tom tem vars `--tone-X`, `-soft`, `-fg`, `-border` (claro/escuro via `prefers-color-scheme`), cores Tailwind (`bg-day-soft text-day-fg border-day-border bg-day`) e utilitários `.tone-day`, `.tone-day-solid`...
 - `src/lib/mock/seed.ts` `createSeedState()`, `MOCK_NOW`, `CURRENT_USER_ID`, `SEED_FROM/SEED_TO` (nov/2026–fev/2027). Seed: trocas `sw1`(aceita, passada) `sw2`(aceita, u1↔u6, 09–10/12) `sw3`(pendente recebida pelo u1, de u5) `sw4`(pendente enviada pelo u1 a u6) `sw5`(recusada); falta `ab1` (u5, 04/12 diurno) e atestado `ab2` (u6, 02/12, com `attachmentName`); extra `x1` (UTI, 04/12 diurno, 2 vagas, u3 já aceitou); 4 eventos pessoais do u1 (1 `google`); 10 notificações (algumas com `sendAt` futuro: filtre por `sendAt <= now`). Dezembro na UTI tem dias ok, warn e critical.
 - `src/lib/mock/actions.ts` transições puras `(state, ...) => state` (testáveis sem React).
-- `src/lib/mock/store.tsx` `MockStoreProvider` (já no `app/layout.tsx`) + `useMockStore()`; persiste em `localStorage` (`escala-mock-v1`), SSR renderiza o seed e troca para o salvo ao hidratar (`hydrated`).
+- `src/lib/mock/store.tsx` `MockStoreProvider` (já no `app/layout.tsx`) + `useMockStore()`; persiste em `localStorage` (`escala-mock-v4`), SSR renderiza o seed e troca para o salvo ao hidratar (`hydrated`).
 - `src/lib/mock/selectors.ts` seletores puros (recebem `state`).
 - `src/components/` `calendar/MonthGrid`, `calendar/AgendaList`, `shift/ShiftChip`, `shift/ShiftCard`, `common/{UserAvatar,StatusBadge,PageHeader,EmptyState,StatTile,Placeholder}`, `shell/{AppShell,nav}`, `ui/*` (shadcn).
 
@@ -42,9 +42,9 @@ Estado: `state` (`users groups members patterns shifts swaps absences personalEv
 
 ## Componentes
 
-- `MonthGrid {month?, defaultMonth?, onMonthChange?, selected?, onSelectDay?, renderDay?(date), today?, cellClassName?}`
+- `MonthGrid {month?, defaultMonth?, onMonthChange?, selected?, onSelectDay?, renderDay?(date), getDayMarks?(date) -> {key,color,label}[] (barra de 3px no rodapé, um segmento por atividade), today?, cellClassName?}`
 - `AgendaList<T> {items, getDate, getKey, renderItem, empty?}`
-- `ShiftChip {shift | period/status/kind, label?: 'letter'|'time'|'icon'}` · `ShiftCard {shift, showGroup?, showCoworkers?, href?, footer?}` (não coloque botões em `footer` junto com `href`)
+- `ShiftChip {shift | period/status/kind, label?: 'letter'|'time'|'icon'|'cell', colorBy?: 'period'|'group', groupColor?}` (cor = grupo, ícone sol/lua = turno, no calendário pessoal; `Group.color` + tokens `--grp-<c>[-soft|-fg]`, `groupColorVars` em colors.ts) · `ShiftCard {shift, showGroup?, showCoworkers?, href?, footer?}` (não coloque botões em `footer` junto com `href`)
 - `UserAvatar {user, size?}` · `StatusBadge {tone}` / `ShiftStatusBadge` / `SwapStatusBadge` / `LevelBadge` · `PageHeader {title, subtitle?, action?, back?: string|boolean}` · `EmptyState {icon?, title, description?, action?}` · `StatTile {label, value, hint?, tone?, icon?}`
 
 ## Rotas

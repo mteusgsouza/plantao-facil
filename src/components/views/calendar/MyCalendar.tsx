@@ -15,7 +15,7 @@ import { formatHour } from '@/lib/format';
 import { groupsForUser, personalEventsForUser, shiftsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import type { PersonalEvent, Shift } from '@/lib/types';
-import { TONES } from '@/lib/ui/colors';
+import { groupColorVars, PERSONAL_COLOR, TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 import { DayPanel } from './DayPanel';
 import { ExtraInvites } from './ExtraInvites';
@@ -41,6 +41,7 @@ export function MyCalendar() {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const groups = groupsForUser(state, currentUserId);
+  const groupOf = (id: string) => state.groups.find((g) => g.id === id);
   const groupFilter = filter === 'all' || groups.some((g) => g.id === filter) ? filter : 'all';
   const missingPattern = groups.filter((g) => !state.patterns.some((p) => p.userId === currentUserId && p.groupId === g.id && p.active));
 
@@ -102,7 +103,7 @@ export function MyCalendar() {
               label="Filtro de grupo"
               value={groupFilter}
               onChange={setFilter}
-              options={[{ value: 'all', label: 'Todos' }, ...groups.map((g) => ({ value: g.id, label: g.name }))]}
+              options={[{ value: 'all', label: 'Todos' }, ...groups.map((g) => ({ value: g.id, label: g.name, dotColor: groupColorVars(g.color).strong }))]}
             />
           ) : null}
         </div>
@@ -117,16 +118,20 @@ export function MyCalendar() {
                 setSelected(d);
                 if (!isDesktop) setSheetOpen(true);
               }}
-              getDayTone={(date) => {
-                const ss = (shiftsByDay.get(dayKey(date)) ?? []).filter((s) => s.status !== 'cancelled');
-                const d = ss.some((s) => s.period === 'day');
-                const n = ss.some((s) => s.period === 'night');
-                return d && n ? 'both' : d ? 'day' : n ? 'night' : undefined;
+              getDayMarks={(date) => {
+                const k = dayKey(date);
+                const marks: { key: string; color: string; label: string }[] = [];
+                for (const s of shiftsByDay.get(k) ?? []) {
+                  if (s.status === 'cancelled') continue;
+                  const g = groupOf(s.groupId);
+                  if (g && !marks.some((m) => m.key === g.id)) marks.push({ key: g.id, color: groupColorVars(g.color).strong, label: g.name });
+                }
+                if (eventsByDay.get(k)?.length) marks.push({ key: 'personal', color: PERSONAL_COLOR, label: 'Compromisso pessoal' });
+                return marks;
               }}
               renderDay={(date) => {
                 const k = dayKey(date);
                 const ss = shiftsByDay.get(k) ?? [];
-                const ev = eventsByDay.get(k) ?? [];
                 const dayS = ss.filter((s) => s.period === 'day');
                 const nightS = ss.filter((s) => s.period === 'night');
                 const startOf = (s: Shift) => {
@@ -138,12 +143,11 @@ export function MyCalendar() {
                 return (
                   <>
                     {double ? (
-                      <ShiftPairChip shifts={[dayS[0], nightS[0]]} className="w-fit" />
+                      <ShiftPairChip shifts={[dayS[0], nightS[0]]} colorBy="group" groupColors={[groupOf(dayS[0].groupId)?.color ?? 'teal', groupOf(nightS[0].groupId)?.color ?? 'teal']} className="w-fit" />
                     ) : ss[0] ? (
-                      <ShiftChip shift={ss[0]} label="cell" defaultStart={startOf(ss[0])} className="w-fit" />
+                      <ShiftChip shift={ss[0]} label="cell" colorBy="group" groupColor={groupOf(ss[0].groupId)?.color} defaultStart={startOf(ss[0])} className="w-fit" />
                     ) : null}
                     {rest > 0 ? <span className="text-[10px] text-muted-foreground num">+{rest}</span> : null}
-                    {ev.length ? <span className={cn('size-1.5 rounded-full', TONES.personal.dot)} title={`${ev.length} compromisso(s)`} aria-label={`${ev.length} compromisso(s) pessoal(is)`} /> : null}
                   </>
                 );
               }}
