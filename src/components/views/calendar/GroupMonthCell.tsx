@@ -3,6 +3,7 @@
 import { Moon, Sun } from 'lucide-react';
 import { AvatarStack } from '@/components/common/AvatarStack';
 import { StaffingDot } from '@/components/staffing/StaffingDot';
+import { useDoubleShiftIds } from '@/components/shift/DoubleInfo';
 import { useMockStore } from '@/lib/mock/store';
 import { LEVEL_TONE, TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
@@ -19,7 +20,8 @@ export function GroupMonthCell({
   ...props
 }: { groupId: string; date: Date; manager: boolean } & React.ComponentProps<'div'>) {
   const { state, currentUserId } = useMockStore();
-  const r = rosterForDay(state, groupId, date, currentUserId);
+  const doubleIds = useDoubleShiftIds(manager);
+  const r = rosterForDay(state, groupId, date, { currentUserId, doubleIds });
   if (r.day.staffing.count === 0 && r.night.staffing.count === 0 && r.day.staffing.min === 0) return null;
   const lvl = (l: Level) => (manager ? TONES[LEVEL_TONE[l]].text : 'text-muted-foreground');
   const dot = (l: Level) => (manager && l !== 'ok' ? <StaffingDot level={l} /> : null);
@@ -45,6 +47,7 @@ export function GroupMonthCell({
                 size="xs"
                 highlightIds={[currentUserId]}
                 mutedIds={r[p].people.filter((x) => x.absent).map((x) => x.user?.id ?? '')}
+                flaggedIds={r[p].people.filter((x) => x.inDouble).map((x) => x.user?.id ?? '')}
               />
               {dot(r[p].staffing.level)}
             </div>

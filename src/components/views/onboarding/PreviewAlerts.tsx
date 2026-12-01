@@ -4,6 +4,7 @@ import { useState, type ComponentProps } from 'react';
 import { Ban, CheckCircle2, ChevronDown, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { conflictLine, type PreviewConflict } from './computePreview';
+import { doubleDayLabel, doubleSummaryText, type DoubleSummaryItem } from './doubleSummary';
 
 export interface BlockingAlertProps extends ComponentProps<'div'> {
   blocking: PreviewConflict[];
@@ -92,6 +93,48 @@ export function SoftWarnings({ items, className, ...props }: SoftWarningsProps) 
           </ul>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function DoubleSummaryRow({ item }: { item: DoubleSummaryItem }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li data-slot="double-summary-item" data-state={open ? 'open' : 'closed'}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex min-h-11 w-full items-center gap-2 py-2 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <span className="flex-1">{doubleSummaryText(item)}</span>
+        <ChevronDown className={cn('size-4 shrink-0 transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>
+      {open ? (
+        <p className="pb-2 text-xs text-muted-foreground num">{item.doubles.map(doubleDayLabel).join(' · ')}</p>
+      ) : null}
+    </li>
+  );
+}
+
+export interface DoubleSummaryProps extends ComponentProps<'div'> {
+  items: DoubleSummaryItem[];
+}
+
+/** Dobras entre grupos (rotina de quem trabalha em mais de um hospital): resumo neutro, sem alarme. */
+export function DoubleSummary({ items, className, ...props }: DoubleSummaryProps) {
+  if (items.length === 0) return null;
+  return (
+    <div data-slot="double-summary" {...props} className={cn('rounded-xl border bg-muted/40 px-3 py-2', className)}>
+      <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+        <Info className="size-4 shrink-0" aria-hidden />
+        Dobras com seus outros grupos
+      </p>
+      <ul className="divide-y">
+        {items.map((i) => (
+          <DoubleSummaryRow key={i.key} item={i} />
+        ))}
+      </ul>
     </div>
   );
 }

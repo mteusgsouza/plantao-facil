@@ -1,8 +1,10 @@
 import { endOfDay, endOfMonth, isSameMonth, startOfDay, startOfMonth } from 'date-fns';
 import { isAvailable } from '../schedule/availability';
+import { adjacentShifts } from '../schedule/doubles';
 import type {
   Group,
   GroupMember,
+  Period,
   MockState,
   PersonalEvent,
   Role,
@@ -89,12 +91,28 @@ export function staffingForDay(state: MockState, groupId: string, date: Date): D
   return { day: slot('day', g?.minStaffDay ?? 0), night: slot('night', g?.minStaffNight ?? 0) };
 }
 
+/**
+ * Dobra que aceitar o horário formaria. Privacidade entre hospitais: `adjacentPeriod` (turno do plantão vizinho)
+ * só vem preenchido quando TODOS os vizinhos são do mesmo grupo; com vizinho de outro grupo o gerente só fica
+ * sabendo que a pessoa "está disponível para dobra" (sem grupo, turno nem horário).
+ */
+export interface FreeMemberDouble {
+  sameGroup: boolean;
+  adjacentPeriod?: Period;
+}
 export interface FreeMember {
   user: User;
   role: Role;
   available: boolean;
-  /** Disponível, mas o horário encosta (fim == início) em um plantão já escalado: aceitar vira dobra. Não expõe o motivo. */
-  double?: boolean;
+  /** Disponível, mas o horário encosta (fim == início) em um plantão já escalado: aceitar vira dobra. */
+  double?: FreeMemberDouble;
+}
+function doubleOf(state: MockState, groupId: string, slot: Parameters<typeof adjacentShifts>[1]) {
+  const near = adjacentShifts(state.shifts, slot);
+  const first = near[0];
+  if (!first) return undefined;
+  const sameGroup = near.every((x) => x.groupId === groupId);
+  return sameGroup ? { sameGroup, adjacentPeriod: first.period } : { sameGroup };
 }
 /** Membros do grupo e se estão livres em [startsAt, endsAt). Não expõe o motivo (privacidade da agenda pessoal). */
 export function freeMembersFor(
@@ -106,13 +124,10 @@ export function freeMembersFor(
   const g = groupById(state, groupId);
   const rest = g?.minRestHours ?? 11;
   return membersOfGroup(state, groupId).map((m) => {
-    const r = isAvailable({ userId: m.userId, startsAt, endsAt }, state, { minRestHours: rest });
-    return {
-      user: m.user,
-      role: m.role,
-      available: r.ok,
-      ...(r.ok && r.warnings?.includes('double') ? { double: true } : {}),
-    };
+    const slot = { userId: m.userId, startsAt, endsAt };
+    const r = isAvailable(slot, state, { minRestHours: rest });
+    const double = r.ok && r.warnings?.includes('double') ? doubleOf(state, groupId, slot) : undefined;
+    return { user: m.user, role: m.role, available: r.ok, ...(double ? { double } : {}) };
   });
 }
 

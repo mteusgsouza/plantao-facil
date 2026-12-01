@@ -29,7 +29,7 @@ export function ExtraMemberRow({ candidate, checked, onPick, className, ...props
         <UserAvatar user={user} size="sm" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">{user.name}</span>
-          {doubleText ? <span className="block text-xs text-warn-fg num">{doubleText}</span> : null}
+          {doubleText ? <span className="block text-xs text-muted-foreground num">{doubleText}</span> : null}
         </span>
         <span className="text-xs text-muted-foreground num">
           {count} {count === 1 ? 'plantão' : 'plantões'} no mês

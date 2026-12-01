@@ -24,7 +24,7 @@ export function DoubleCandidatesList({ members, picked, onPick, className, ...pr
         onClick={() => setOpen((o) => !o)}
         className="flex min-h-11 w-full items-center gap-2 rounded-xl border bg-card px-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
       >
-        <Zap className="size-4 shrink-0 text-warn-fg" aria-hidden />
+        <Zap className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="flex-1 font-display text-base font-semibold">
           Disponíveis para dobra{' '}
           <span className="text-sm font-normal text-muted-foreground num">({members.length})</span>

@@ -81,6 +81,8 @@ export const members: GroupMember[] = [
   { groupId: 'g1', userId: 'u2', role: 'manager' },
   ...['u1', 'u10', 'u11', 'u12'].map((userId): GroupMember => ({ groupId: 'g2', userId, role: 'member' })),
   { groupId: 'g2', userId: 'u9', role: 'manager' },
+  // Quem trabalha em dois hospitais: u10 e u11 também estão na UTI (dobras entre grupos).
+  ...['u10', 'u11'].map((userId): GroupMember => ({ groupId: 'g1', userId, role: 'member' })),
 ];
 
 // Âncoras (dias ímpares de nov/dez = "ímpar"; pares = "par"). 12x36 => duty 12, cycle 48.
@@ -148,6 +150,16 @@ export const patterns: SchedulePattern[] = [
   pat('p12', 'u12', 'g2', iso(2026, 11, 2, 19)),
   // u1 no PS: um plantão diurno a cada 14 dias (dias pares, não colide com a UTI)
   pat('p1b', 'u1', 'g2', iso(2026, 11, 4, 7), 'Quinzenal', 12, 336),
+  // Dobras ENTRE grupos de u1: diurno na UTI (dias ímpares) + noturno no PS no mesmo dia (24h seguidas).
+  // 336h = 7 ciclos de 48h, então o noturno cai sempre num dia de UTI: 13/11, 27/11, 11/12, 25/12...
+  pat('p1c', 'u1', 'g2', iso(2026, 11, 13, 19), 'Quinzenal noturno', 12, 336),
+  // ...e 19/12, 02/01...
+  pat('p1d', 'u1', 'g2', iso(2026, 12, 19, 19), 'Quinzenal noturno', 12, 336),
+  // u11 (noturno no PS, dias ímpares) também faz um diurno na UTI a cada 14 dias (15/11, 29/11, 13/12, 27/12): dobra
+  // entre grupos que o gerente do PS só vê como "em dobra". u10 faz um diurno na UTI (17/12), sem plantão no PS
+  // nesse dia: aparece como "disponível para dobra" num extra noturno do PS.
+  pat('p11b', 'u11', 'g1', iso(2026, 11, 15, 7), 'Quinzenal', 12, 336),
+  pat('p10b', 'u10', 'g1', iso(2026, 12, 17, 7), 'Quinzenal', 12, 336),
 ];
 
 function buildShifts(): Shift[] {

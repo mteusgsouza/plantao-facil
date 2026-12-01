@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { format } from 'date-fns';
 import { Moon, Plus, Repeat, Sun, UserPlus } from 'lucide-react';
 import { UserAvatar } from '@/components/common/UserAvatar';
+import { DoubleFlag } from '@/components/shift/DoubleFlag';
 import { buttonVariants } from '@/components/ui/button';
 import { firstName } from '@/lib/format';
 import type { Period } from '@/lib/types';
@@ -76,7 +77,10 @@ export function PersonChip({ person, className }: { person: RosterSlot['people']
         className,
       )}
     >
-      <UserAvatar user={person.user} size="md" muted={person.absent} highlight={person.mine} />
+      <span className="relative inline-flex">
+        <UserAvatar user={person.user} size="md" muted={person.absent} highlight={person.mine} />
+        {person.inDouble ? <DoubleFlag /> : null}
+      </span>
       <span
         className={cn(
           'w-full truncate text-center text-[11px] leading-tight',

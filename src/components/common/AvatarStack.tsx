@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { DoubleFlag } from '@/components/shift/DoubleFlag';
 import { UserAvatar, type AvatarSize } from './UserAvatar';
 import { cn } from '@/lib/utils';
 
@@ -13,6 +14,8 @@ export interface AvatarStackProps extends Omit<ComponentProps<'div'>, 'children'
   highlightIds?: string[];
   /** Ids ausentes (foto cinza). */
   mutedIds?: string[];
+  /** Ids em dobra: ganham o selo `DoubleFlag` no canto da foto. */
+  flaggedIds?: string[];
   classNames?: Partial<Record<'root' | 'avatar' | 'more', string>>;
 }
 
@@ -31,6 +34,7 @@ export function AvatarStack({
   size = 'sm',
   highlightIds,
   mutedIds,
+  flaggedIds,
   className,
   classNames,
   ...props
@@ -44,17 +48,26 @@ export function AvatarStack({
       {...props}
       className={cn('flex items-center -space-x-1.5', classNames?.root, className)}
     >
-      {shown.map((u, i) => (
-        <UserAvatar
-          key={u.id ?? i}
-          user={u}
-          size={size}
-          title={u.title}
-          muted={!!u.id && mutedIds?.includes(u.id)}
-          highlight={!!u.id && highlightIds?.includes(u.id)}
-          className={cn('border-2 border-background', classNames?.avatar)}
-        />
-      ))}
+      {shown.map((u, i) => {
+        const avatar = (
+          <UserAvatar
+            key={u.id ?? i}
+            user={u}
+            size={size}
+            title={u.title}
+            muted={!!u.id && mutedIds?.includes(u.id)}
+            highlight={!!u.id && highlightIds?.includes(u.id)}
+            className={cn('border-2 border-background', classNames?.avatar)}
+          />
+        );
+        if (!u.id || !flaggedIds?.includes(u.id)) return avatar;
+        return (
+          <span key={u.id} data-slot="avatar-stack-item" className="relative inline-flex">
+            {avatar}
+            <DoubleFlag />
+          </span>
+        );
+      })}
       {extra > 0 ? (
         <span
           data-slot="avatar-stack-more"

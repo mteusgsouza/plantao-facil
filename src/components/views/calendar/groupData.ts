@@ -8,6 +8,8 @@ export interface RosterPerson {
   /** falta / atestado */
   absent: boolean;
   mine: boolean;
+  /** Em dobra neste turno (só na visão do gerente; sem dizer onde é o outro plantão). */
+  inDouble: boolean;
   /** "no lugar de X" (troca) */
   replaced?: string;
   /** Tooltip pronto: nome + situação. */
@@ -19,12 +21,18 @@ export interface RosterSlot {
   staffing: StaffingSlot;
 }
 
+export interface RosterContext {
+  currentUserId: string;
+  /** Plantões em dobra a marcar (`useDoubleShiftIds`); vazio/ausente para membros comuns. */
+  doubleIds?: ReadonlySet<string>;
+}
+
 /** Escalados de um dia do grupo, separados por período (ausentes por último). Helper local da visão do grupo. */
 export function rosterForDay(
   state: MockState,
   groupId: string,
   date: Date,
-  currentUserId: string,
+  { currentUserId, doubleIds }: RosterContext,
 ): Record<Period, RosterSlot> {
   const shifts = shiftsForGroupDay(state, groupId, date).filter((s) => s.status !== 'cancelled');
   const staffing = staffingForDay(state, groupId, date);
@@ -46,6 +54,7 @@ export function rosterForDay(
           user,
           absent,
           mine: shift.assignedUserId === currentUserId,
+          inDouble: !!doubleIds?.has(shift.id),
           replaced,
           title: `${user?.name ?? '?'}${bits.length ? ` · ${bits.join(' · ')}` : ''}`,
         };

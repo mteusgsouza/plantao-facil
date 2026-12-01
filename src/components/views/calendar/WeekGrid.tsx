@@ -4,6 +4,7 @@ import { isSameDay } from 'date-fns';
 import { Repeat } from 'lucide-react';
 import { AvatarStack } from '@/components/common/AvatarStack';
 import { firstName, formatDayShort } from '@/lib/format';
+import { useDoubleShiftIds } from '@/components/shift/DoubleInfo';
 import { useMockStore } from '@/lib/mock/store';
 import { PERIOD_TONE, TONES } from '@/lib/ui/colors';
 import { StaffingCount } from '@/components/staffing/StaffingCount';
@@ -16,7 +17,8 @@ const PERIODS = ['day', 'night'] as const;
 /** Semana em md+: 7 colunas (dias) × 2 linhas (Diurno / Noturno), com fotos. */
 export function WeekGrid({ groupId, days, manager, onOpenDay, className, ...props }: WeekRosterProps) {
   const { state, now, currentUserId } = useMockStore();
-  const rosters = days.map((d) => rosterForDay(state, groupId, d, currentUserId));
+  const doubleIds = useDoubleShiftIds(manager);
+  const rosters = days.map((d) => rosterForDay(state, groupId, d, { currentUserId, doubleIds }));
   return (
     <div
       data-slot="week-grid"
@@ -78,6 +80,7 @@ export function WeekGrid({ groupId, days, manager, onOpenDay, className, ...prop
                       size="sm"
                       highlightIds={[currentUserId]}
                       mutedIds={absent.map((p) => p.user?.id ?? '')}
+                      flaggedIds={slot.people.filter((p) => p.inDouble).map((p) => p.user?.id ?? '')}
                     />
                     <p
                       className="truncate text-[11px] leading-tight text-foreground/80"

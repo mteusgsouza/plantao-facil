@@ -1,6 +1,6 @@
 import { isValid, parse, startOfMonth } from 'date-fns';
 import { hhmmToMinutes, periodLabel } from '@/lib/format';
-import { freeMembersFor, monthlyStats } from '@/lib/mock/selectors';
+import { freeMembersFor, monthlyStats, type FreeMember } from '@/lib/mock/selectors';
 import { doubleHoursLabel, previewDouble } from '@/lib/schedule/doubles';
 import type { ExtraInviteStatus, Group, MockState, Period } from '@/lib/types';
 import type { Tone } from '@/lib/ui/colors';
@@ -33,7 +33,7 @@ export function shiftRange(group: Group, dateStr: string, period: Period): Shift
 export type ExtraCandidate = ReturnType<typeof freeMembersFor>[number] & {
   /** Já escalado exatamente neste turno. */
   already: boolean;
-  /** "faria Nh: noturno + este diurno" (só para dobra). */
+  /** Linha sobre a dobra: "faria 24h: noturno + este diurno" (mesmo grupo) ou só "disponível para dobra". */
   doubleText?: string;
   /** Plantões previstos no mês. */
   count: number;
@@ -54,19 +54,28 @@ interface CandidateArgs {
   now: Date;
 }
 
-/** "faria Nh: noturno + este diurno": só o turno vizinho e as horas, sem grupo nem motivo. */
-function doubleText({ state, groupId, range, period }: CandidateArgs, userId: string): string | undefined {
-  const startsAt = range.start.toISOString();
-  const d = previewDouble(state.shifts, {
-    groupId,
-    assignedUserId: userId,
-    startsAt,
-    endsAt: range.end.toISOString(),
-    period,
-  });
-  if (!d) return undefined;
-  const other = d.first.startsAt === startsAt ? d.second : d.first;
-  return `faria ${doubleHoursLabel(d.hours)}: ${periodLabel(other.period).toLowerCase()} + este ${periodLabel(period).toLowerCase()}`;
+/**
+ * Texto da linha de quem está disponível para dobra. Vizinho do MESMO grupo: "faria Nh: noturno + este diurno".
+ * Vizinho de outro grupo: só "disponível para dobra" (sem grupo, turno nem horário do outro plantão).
+ */
+function doubleText({ state, groupId, range, period }: CandidateArgs, m: FreeMember): string | undefined {
+  const dbl = m.double;
+  if (!dbl) return undefined;
+  if (!dbl.sameGroup || !dbl.adjacentPeriod) return 'disponível para dobra';
+  // Só plantões do grupo: a duração da sequência nunca embute plantão de outro hospital.
+  const d = previewDouble(
+    state.shifts.filter((s) => s.groupId === groupId),
+    {
+      groupId,
+      assignedUserId: m.user.id,
+      startsAt: range.start.toISOString(),
+      endsAt: range.end.toISOString(),
+      period,
+    },
+  );
+  if (!d) return 'disponível para dobra';
+  const other = periodLabel(dbl.adjacentPeriod).toLowerCase();
+  return `faria ${doubleHoursLabel(d.hours)}: ${other} + este ${periodLabel(period).toLowerCase()}`;
 }
 
 /** Separa os membros em de folga, disponíveis para dobra e indisponíveis (menos plantões primeiro). */
@@ -85,7 +94,7 @@ export function buildExtraCandidates(args: CandidateArgs): ExtraCandidates {
           s.startsAt === startIso &&
           (s.status === 'scheduled' || s.status === 'swapped'),
       ),
-      doubleText: m.double ? doubleText(args, m.user.id) : undefined,
+      doubleText: doubleText(args, m),
       count: monthlyStats(state, { userId: m.user.id, groupId, month, now }).scheduled,
     }));
   const byLoad = (a: ExtraCandidate, b: ExtraCandidate) => a.count - b.count || a.user.name.localeCompare(b.user.name);

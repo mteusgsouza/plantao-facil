@@ -3,6 +3,7 @@
 import { isSameDay } from 'date-fns';
 import { ChevronRight } from 'lucide-react';
 import { formatDayShort } from '@/lib/format';
+import { useDoubleShiftIds } from '@/components/shift/DoubleInfo';
 import { useMockStore } from '@/lib/mock/store';
 import { StaffingCount } from '@/components/staffing/StaffingCount';
 import { cn } from '@/lib/utils';
@@ -14,10 +15,11 @@ const PERIODS = ['day', 'night'] as const;
 /** Semana em mobile: lista de dias, cada um com as duas linhas e fileira rolável de fotos. */
 export function WeekList({ groupId, days, manager, onOpenDay, className, ...props }: WeekRosterProps) {
   const { state, now, currentUserId } = useMockStore();
+  const doubleIds = useDoubleShiftIds(manager);
   return (
     <div data-slot="week-list" {...props} className={cn('flex flex-col gap-3 md:hidden', className)}>
       {days.map((d) => {
-        const r = rosterForDay(state, groupId, d, currentUserId);
+        const r = rosterForDay(state, groupId, d, { currentUserId, doubleIds });
         const today = isSameDay(d, now);
         return (
           <section

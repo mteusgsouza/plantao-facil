@@ -4,7 +4,7 @@ import { Zap } from 'lucide-react';
 import { useMemo, type ComponentProps } from 'react';
 import { formatHour, periodLabel } from '@/lib/format';
 import { useMockStore } from '@/lib/mock/store';
-import { doubleFor, doubleHoursLabel, findDoubles, type Double } from '@/lib/schedule/doubles';
+import { doubleFor, doubleHoursLabel, doubleShiftIds, findDoubles, type Double } from '@/lib/schedule/doubles';
 import type { Shift } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -15,6 +15,17 @@ export function useMyDoubles(): Double[] {
     () => findDoubles(state.shifts.filter((s) => s.assignedUserId === currentUserId)),
     [state.shifts, currentUserId],
   );
+}
+
+const NONE: ReadonlySet<string> = new Set();
+
+/**
+ * Ids dos plantões em dobra (sem detalhes), para o gerente marcar "em dobra" nas escalas do grupo.
+ * Fora da visão do gerente devolve vazio: membros comuns não veem nada sobre colegas.
+ */
+export function useDoubleShiftIds(enabled: boolean): ReadonlySet<string> {
+  const { state } = useMockStore();
+  return useMemo(() => (enabled ? doubleShiftIds(state.shifts) : NONE), [enabled, state.shifts]);
 }
 
 /** "07h → 07h" */

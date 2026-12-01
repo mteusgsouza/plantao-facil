@@ -8,7 +8,8 @@ import { useMockStore } from '@/lib/mock/store';
 import { groupColorVars } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 import type { PreviewResult } from './computePreview';
-import { AllClearNotice, BlockingAlert, SoftWarnings } from './PreviewAlerts';
+import { summarizeDoubles } from './doubleSummary';
+import { AllClearNotice, BlockingAlert, DoubleSummary, SoftWarnings } from './PreviewAlerts';
 
 export interface SchedulePreviewProps extends ComponentProps<'div'> {
   preview: PreviewResult;
@@ -50,6 +51,7 @@ export function SchedulePreview({ preview, now, className, ...props }: ScheduleP
       ];
     });
   };
+  const crossDoubles = summarizeDoubles(preview.crossDoubles);
   const soft = [...preview.conflicts.filter((c) => c.reason !== 'overlap'), ...preview.doubles].sort((x, y) =>
     x.shift.startsAt.localeCompare(y.shift.startsAt),
   );
@@ -69,8 +71,9 @@ export function SchedulePreview({ preview, now, className, ...props }: ScheduleP
         ))}
       </div>
       {preview.blocking.length > 0 ? <BlockingAlert blocking={preview.blocking} /> : null}
-      {preview.blocking.length === 0 && soft.length === 0 ? <AllClearNotice /> : null}
+      {preview.blocking.length === 0 && soft.length === 0 && crossDoubles.length === 0 ? <AllClearNotice /> : null}
       {soft.length > 0 ? <SoftWarnings items={soft} /> : null}
+      <DoubleSummary items={crossDoubles} />
     </div>
   );
 }

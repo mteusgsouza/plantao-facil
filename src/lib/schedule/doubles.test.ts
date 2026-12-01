@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Shift } from '../types';
-import { doubleFor, doubleHoursLabel, findDoubles, isDoubleDay, previewDouble } from './doubles';
+import {
+  adjacentShifts,
+  doubleFor,
+  doubleHoursLabel,
+  doubleShiftIds,
+  findDoubles,
+  isDoubleDay,
+  previewDouble,
+} from './doubles';
 
 const at = (d: number, h: number) => new Date(2026, 11, d, h);
 const sh = (id: string, user: string, start: Date, hours = 12, over: Partial<Shift> = {}): Shift => ({
@@ -85,5 +93,31 @@ describe('helpers', () => {
   it('rótulo', () => {
     expect(doubleHoursLabel(24)).toBe('24h');
     expect(doubleHoursLabel(18.5)).toBe('18,5h');
+  });
+});
+
+describe('doubleShiftIds / adjacentShifts', () => {
+  const all = [
+    sh('a', 'u1', at(3, 7)),
+    sh('b', 'u1', at(3, 19), 12, { groupId: 'g2' }),
+    sh('c', 'u2', at(3, 7)),
+    sh('d', 'u2', at(4, 7)),
+    sh('e', 'u3', at(3, 7), 12, { status: 'cancelled' }),
+    sh('f', 'u3', at(3, 19)),
+  ];
+  it('marca só os plantões que fazem parte de uma dobra, entre grupos, e só devolve ids', () => {
+    expect([...doubleShiftIds(all)].sort()).toEqual(['a', 'b']);
+    expect(doubleShiftIds([])).toEqual(new Set());
+  });
+  it('adjacentShifts devolve vizinhos ativos do usuário (fim == início)', () => {
+    const slot = { userId: 'u1', startsAt: at(3, 19), endsAt: at(4, 7) };
+    expect(adjacentShifts(all, slot).map((x) => x.id)).toEqual(['a']);
+    expect(
+      adjacentShifts(all, { ...slot, startsAt: at(3, 19).toISOString(), endsAt: at(4, 8).toISOString() }),
+    ).toHaveLength(1);
+    expect(adjacentShifts(all, { userId: 'u3', startsAt: at(3, 7), endsAt: at(3, 19) }).map((x) => x.id)).toEqual([
+      'f',
+    ]);
+    expect(adjacentShifts(all, { userId: 'u1', startsAt: at(9, 7), endsAt: at(9, 19) })).toEqual([]);
   });
 });

@@ -3,7 +3,7 @@ import { periodLabel, weekdayAbbr } from '@/lib/format';
 import { isAvailable, type UnavailableReason } from '@/lib/schedule/availability';
 import { doubleHoursLabel } from '@/lib/schedule/doubles';
 import { generateShifts } from '@/lib/schedule/generate';
-import type { Group, MockState, SchedulePattern, Shift } from '@/lib/types';
+import type { Group, MockState, Period, SchedulePattern, Shift } from '@/lib/types';
 
 export interface PreviewConflict {
   shift: Shift;
@@ -12,14 +12,24 @@ export interface PreviewConflict {
   /** Nome do grupo do plantão que bate (só em 'overlap'). */
   otherGroup?: string;
 }
+/** Plantão novo que emenda (fim == início) com um plantão de outro grupo do usuário. */
+export interface PreviewDouble {
+  shift: Shift;
+  /** Duração da sequência formada pelo par (h). */
+  hours: number;
+  otherGroup: string;
+  otherPeriod: Period;
+}
 export interface PreviewResult {
   shifts: Shift[];
   /** Tudo que impede ou merece atenção (sobreposição, compromisso, falta). */
   conflicts: PreviewConflict[];
   /** Sobreposição real de horário com plantão existente: bloqueia a confirmação. */
   blocking: PreviewConflict[];
-  /** Plantões emendados em outro (dobra): só informativo. */
+  /** Dobras com plantão do MESMO grupo (raras, ex. 24h seguidas no mesmo hospital): aviso informativo âmbar. */
   doubles: PreviewConflict[];
+  /** Dobras com plantão de OUTRO grupo (rotina): resumo neutro, ver `summarizeDoubles`. */
+  crossDoubles: PreviewDouble[];
   conflictIds: Set<string>;
 }
 
@@ -33,6 +43,9 @@ export interface PreviewInput {
 
 const WORKING = new Set(['scheduled', 'swapped']);
 const ms = (s: string) => new Date(s).getTime();
+/** Horas da sequência contínua formada por dois plantões emendados. */
+const spanHours = (a: Shift, b: Shift) =>
+  (Math.max(ms(a.endsAt), ms(b.endsAt)) - Math.min(ms(a.startsAt), ms(b.startsAt))) / 3_600_000;
 
 /**
  * Gera os plantões do padrão proposto (até o início do mês +2) e confere cada um contra o estado do usuário
@@ -58,6 +71,7 @@ export function computePreview({ state, userId, group, pattern, now }: PreviewIn
 
   const conflicts: PreviewConflict[] = [];
   const doubles: PreviewConflict[] = [];
+  const crossDoubles: PreviewDouble[] = [];
   const touching = (sh: Shift) => {
     const s0 = ms(sh.startsAt);
     const e0 = ms(sh.endsAt);
@@ -78,14 +92,16 @@ export function computePreview({ state, userId, group, pattern, now }: PreviewIn
     if (r.ok) {
       if (r.warnings?.includes('double')) {
         const o = touching(sh);
-        const h = o
-          ? (Math.max(ms(sh.endsAt), ms(o.endsAt)) - Math.min(ms(sh.startsAt), ms(o.startsAt))) / 3_600_000
-          : 24;
-        doubles.push({
-          shift: sh,
-          reason: 'rest',
-          text: `dobra de ${doubleHoursLabel(h)}: emenda com plantão${o ? ' no grupo ' + groupName(o.groupId) : ''}`,
-        });
+        const hours = o ? spanHours(sh, o) : 24;
+        if (o && o.groupId !== group.id) {
+          crossDoubles.push({ shift: sh, hours, otherGroup: groupName(o.groupId), otherPeriod: o.period });
+        } else {
+          doubles.push({
+            shift: sh,
+            reason: 'rest',
+            text: `dobra de ${doubleHoursLabel(hours)}: emenda com outro plantão do grupo`,
+          });
+        }
       }
       continue;
     }
@@ -112,8 +128,9 @@ export function computePreview({ state, userId, group, pattern, now }: PreviewIn
     shifts,
     conflicts,
     doubles,
+    crossDoubles,
     blocking: conflicts.filter((c) => c.reason === 'overlap'),
-    conflictIds: new Set([...conflicts, ...doubles].map((c) => c.shift.id)),
+    conflictIds: new Set([...conflicts, ...doubles, ...crossDoubles].map((c) => c.shift.id)),
   };
 }
 

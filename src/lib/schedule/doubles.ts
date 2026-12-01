@@ -71,6 +71,25 @@ export function previewDouble(
   return doubleFor(id, findDoubles([...userShifts.filter((s) => s.assignedUserId === candidate.assignedUserId), c]));
 }
 
+/**
+ * Ids dos plantões que fazem parte de alguma dobra (de qualquer usuário, qualquer grupo). Serve à visão do gerente:
+ * "esta pessoa está em dobra neste turno", sem expor onde é o outro plantão (grupo, turno ou horário).
+ */
+export const doubleShiftIds = (shifts: Shift[]): Set<string> =>
+  new Set(findDoubles(shifts).flatMap((d) => [d.first.id, d.second.id]));
+
+/** Plantões ativos do usuário que encostam (fim == início) em [startsAt, endsAt): os vizinhos que formariam dobra. */
+export function adjacentShifts(
+  shifts: Shift[],
+  slot: { userId: string; startsAt: Date | string; endsAt: Date | string },
+): Shift[] {
+  const s = new Date(slot.startsAt).getTime();
+  const e = new Date(slot.endsAt).getTime();
+  return shifts.filter(
+    (x) => x.assignedUserId === slot.userId && WORKING.has(x.status) && (t(x.endsAt) === s || t(x.startsAt) === e),
+  );
+}
+
 /** "24h" (horas inteiras; fracionadas com 1 casa). */
 export const doubleHoursLabel = (hours: number) =>
   `${Number.isInteger(hours) ? hours : hours.toFixed(1).replace('.', ',')}h`;

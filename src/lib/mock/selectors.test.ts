@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  freeMembersFor,
   groupById,
   groupsForUser,
   membersOfGroup,
@@ -15,6 +16,7 @@ import {
   unreadNotifications,
   userById,
 } from './selectors';
+import type { Shift } from '../types';
 import { createSeedState, MOCK_NOW } from './seed';
 
 const s = createSeedState();
@@ -107,5 +109,47 @@ describe('selectors: pessoais e notificações', () => {
     const un = unreadNotifications(s, 'u1');
     expect(un.every((n) => n.userId === 'u1' && !n.read && new Date(n.sendAt) <= MOCK_NOW)).toBe(true);
     expect(unreadNotifications(s, 'u1', new Date(2000, 0, 1))).toEqual([]);
+  });
+});
+
+describe('freeMembersFor: dobra e privacidade entre hospitais', () => {
+  const shift = (id: string, userId: string, groupId: string, startsAt: Date, endsAt: Date): Shift => ({
+    id,
+    groupId,
+    originalUserId: userId,
+    assignedUserId: userId,
+    startsAt: startsAt.toISOString(),
+    endsAt: endsAt.toISOString(),
+    period: startsAt.getHours() < 12 ? 'day' : 'night',
+    kind: 'regular',
+    status: 'scheduled',
+  });
+  const noon = (d: number, h: number) => new Date(2030, 0, d, h);
+  const base = { ...s, shifts: [] as Shift[], personalEvents: [], absences: [] };
+  const night = [noon(10, 19), noon(11, 7)] as const;
+
+  it('vizinho de OUTRO grupo: só sameGroup=false, sem turno do plantão vizinho', () => {
+    const state = { ...base, shifts: [shift('x', 'u10', 'g1', noon(10, 7), noon(10, 19))] };
+    const r = freeMembersFor(state, 'g2', ...night).find((m) => m.user.id === 'u10')!;
+    expect(r.available).toBe(true);
+    expect(r.double).toEqual({ sameGroup: false });
+    expect(JSON.stringify(r)).not.toMatch(/g1|UTI|day|diurno|adjacentPeriod/);
+  });
+  it('vizinho do MESMO grupo: informa o turno vizinho', () => {
+    const state = { ...base, shifts: [shift('x', 'u10', 'g2', noon(10, 7), noon(10, 19))] };
+    const r = freeMembersFor(state, 'g2', ...night).find((m) => m.user.id === 'u10')!;
+    expect(r.double).toEqual({ sameGroup: true, adjacentPeriod: 'day' });
+  });
+  it('vizinhos de grupos diferentes (antes e depois): não vaza nada', () => {
+    const state = {
+      ...base,
+      shifts: [shift('x', 'u10', 'g2', noon(10, 7), noon(10, 19)), shift('y', 'u10', 'g1', noon(11, 7), noon(11, 19))],
+    };
+    const r = freeMembersFor(state, 'g2', ...night).find((m) => m.user.id === 'u10')!;
+    expect(r.double).toEqual({ sameGroup: false });
+  });
+  it('sem vizinho não há dobra', () => {
+    const r = freeMembersFor(base, 'g2', ...night).find((m) => m.user.id === 'u10')!;
+    expect(r.double).toBeUndefined();
   });
 });

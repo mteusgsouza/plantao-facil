@@ -2,6 +2,7 @@
 
 import type { ComponentProps } from 'react';
 import { format } from 'date-fns';
+import { Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { OptionCard } from '@/components/common/OptionCard';
 import { formatHour, weekdayAbbr } from '@/lib/format';
@@ -55,6 +56,12 @@ function NextShiftCard({ card, selected, onSelect }: { card: CardProps; selected
       <span className="text-sm text-muted-foreground num">{cardSummary(card)}</span>
       {extra && extra.mates.length > 0 ? (
         <span className="text-xs text-muted-foreground">com {extra.mates.join(', ')}</span>
+      ) : null}
+      {extra?.doubleNote ? (
+        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+          <Info className="size-3 shrink-0" aria-hidden />
+          {extra.doubleNote}
+        </span>
       ) : null}
       {extra?.clash ? <span className="text-xs text-critical-fg">{collisionText(extra.clash)}</span> : null}
     </OptionCard>

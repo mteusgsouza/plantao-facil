@@ -4,6 +4,7 @@ import { generateShifts } from '@/lib/schedule/generate';
 import { nextShiftOptions } from '@/lib/schedule/nextShift';
 import type { Group, MockState, SchedulePattern, Shift } from '@/lib/types';
 import { computePreview, type PreviewConflict } from './computePreview';
+import { doubleCardNote, summarizeDoubles } from './doubleSummary';
 import type { ResolvedCycle, StartKind } from './scale';
 import { buildPattern, type PatternCtx } from './wizardModel';
 
@@ -75,6 +76,8 @@ export interface OptionExtra {
   /** Colegas de turno e colisão da opção de mesmo índice em `nextShiftOptions`. */
   mates: string[];
   clash: Collision | null;
+  /** Dobra entre grupos (rotina, neutra): "dobra com UTI Adulto em 8 dias". */
+  doubleNote: string | null;
 }
 
 export interface OptionExtraInput {
@@ -142,7 +145,8 @@ export function buildOptionExtras({
     };
     const next = generateShifts(pattern, group, now, horizon).slice(0, 4);
     const mates = topMates(state, countMates(state, group, userId, next), next.length);
-    const clash = collisionOfBlocking(computePreview({ state, userId, group, pattern, now }).blocking);
-    return { mates, clash };
+    const preview = computePreview({ state, userId, group, pattern, now });
+    const doubleNote = doubleCardNote(summarizeDoubles(preview.crossDoubles));
+    return { mates, clash: collisionOfBlocking(preview.blocking), doubleNote };
   });
 }

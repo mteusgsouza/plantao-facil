@@ -7,6 +7,8 @@ import { ShiftStatusBadge } from '@/components/common/StatusBadge';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { formatDayShort } from '@/lib/format';
 import { groupById, roleIn } from '@/lib/mock/selectors';
+import { DoubleFlag } from '@/components/shift/DoubleFlag';
+import { useDoubleShiftIds } from '@/components/shift/DoubleInfo';
 import { useMockStore } from '@/lib/mock/store';
 import type { Period } from '@/lib/types';
 import { TONES } from '@/lib/ui/colors';
@@ -28,7 +30,8 @@ export function DayRoster({
   ...props
 }: { groupId: string; date: Date; manager: boolean } & React.ComponentProps<'section'>) {
   const { state, now, currentUserId } = useMockStore();
-  const r = rosterForDay(state, groupId, date, currentUserId);
+  const doubleIds = useDoubleShiftIds(manager);
+  const r = rosterForDay(state, groupId, date, { currentUserId, doubleIds });
   const group = groupById(state, groupId);
   const isToday = isSameDay(date, now);
   return (
@@ -61,7 +64,10 @@ export function DayRoster({
                         href={`/plantao/${p.shift.id}`}
                         className="flex min-h-14 items-center gap-3 rounded-xl border p-2 transition-colors outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <UserAvatar user={p.user} size="lg" muted={p.absent} highlight={p.mine} />
+                        <span className="relative inline-flex shrink-0">
+                          <UserAvatar user={p.user} size="lg" muted={p.absent} highlight={p.mine} />
+                          {p.inDouble ? <DoubleFlag className="size-5" /> : null}
+                        </span>
                         <div className="min-w-0 flex-1 leading-tight">
                           <p
                             className={cn(
