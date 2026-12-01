@@ -82,13 +82,15 @@ export function MonthGrid({
                 'relative flex min-h-[3.75rem] flex-col items-stretch gap-0.5 p-1 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring',
                 outside && 'opacity-40',
                 isSel && 'bg-accent',
+                // Hoje: a célula inteira ganha um contorno quadrado (acompanha a grade), sem destacar o número.
+                isToday && 'z-[1] ring-2 ring-inset ring-foreground/85',
                 cellClassName,
               )}
             >
               <span
                 className={cn(
                   'flex size-5 items-center justify-center self-start rounded-full text-xs num',
-                  isToday && 'bg-brand font-semibold text-white',
+                  isToday && 'font-bold text-foreground',
                 )}
               >
                 {format(date, 'd')}
