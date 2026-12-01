@@ -1,4 +1,4 @@
-# Escala (mock navegável)
+# Meu Plantão (mock navegável)
 
 PWA de escalas de plantão, só front-end com dados falsos (pt-BR). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
 

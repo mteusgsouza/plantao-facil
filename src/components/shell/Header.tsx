@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { Bell, CalendarRange } from 'lucide-react';
+import { Bell } from 'lucide-react';
 import type { ComponentProps } from 'react';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { cn } from '@/lib/utils';
 import { CountBadge } from './NavLink';
@@ -23,8 +24,8 @@ export function Header({ className, ...props }: HeaderProps) {
       )}
     >
       <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2">
-        <Link href="/calendario" className="flex items-center gap-1.5 font-semibold md:hidden">
-          <CalendarRange className="size-5 text-brand" aria-hidden /> Escala
+        <Link href="/calendario" className="md:hidden">
+          <BrandLogo size="sm" />
         </Link>
         <label className="sr-only" htmlFor="group-select">
           Grupo ativo

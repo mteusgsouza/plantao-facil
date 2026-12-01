@@ -21,10 +21,10 @@ const fontDisplay = Atkinson_Hyperlegible_Next({
 const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: { default: 'Escala', template: '%s · Escala' },
+  title: { default: 'Meu Plantão', template: '%s · Meu Plantão' },
   description: 'Escalas de plantão, trocas e lotação para equipes de saúde.',
   icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },
-  appleWebApp: { capable: true, title: 'Escala', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'Meu Plantão', statusBarStyle: 'default' },
 };
 
 export const viewport: Viewport = {

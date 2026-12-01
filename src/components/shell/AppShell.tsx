@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CalendarRange } from 'lucide-react';
 import { Suspense, type ComponentProps } from 'react';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import { cn } from '@/lib/utils';
 import { Header } from './Header';
 import { NavLink } from './NavLink';
@@ -50,8 +50,8 @@ function Sidebar({ className, ...props }: Omit<ComponentProps<'aside'>, 'childre
         className,
       )}
     >
-      <Link href="/calendario" className="flex items-center gap-2 px-2 text-lg font-semibold">
-        <CalendarRange className="size-6 text-brand" aria-hidden /> Escala
+      <Link href="/calendario" className="px-2">
+        <BrandLogo size="md" />
       </Link>
       <nav aria-label="Navegação principal">
         <ul className="flex flex-col gap-0.5">

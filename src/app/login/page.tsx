@@ -1,4 +1,5 @@
 import { Moon, Sun } from 'lucide-react';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import { GoogleButton } from '@/components/views/onboarding/GoogleButton';
 import { HeroIllustration } from '@/components/views/onboarding/HeroIllustration';
 
@@ -6,7 +7,7 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-dvh md:grid-cols-2">
       <section className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-day-soft via-background to-night-soft p-6 md:p-12">
-        <Brand />
+        <BrandLogo size="lg" />
         <div className="mx-auto my-6 w-full max-w-xs md:max-w-md">
           <HeroIllustration className="h-auto w-full drop-shadow-sm" />
         </div>
@@ -47,17 +48,5 @@ export default function LoginPage() {
         </div>
       </section>
     </main>
-  );
-}
-
-function Brand() {
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-        <Sun className="-mr-0.5 size-4" aria-hidden />
-        <Moon className="-ml-0.5 size-4" aria-hidden />
-      </span>
-      <span className="font-display text-2xl font-bold tracking-tight">Escala</span>
-    </div>
   );
 }
