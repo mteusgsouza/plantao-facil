@@ -19,9 +19,9 @@ import { isAvailable } from '@/lib/schedule/availability';
 import { doubleHoursLabel, doubleWarning, previewDouble } from '@/lib/schedule/doubles';
 import type { ExtraRequest } from '@/lib/types';
 import { TONES } from '@/lib/ui/colors';
-import { cn } from '@/lib/utils';
+import { COMPACT_ACTION, PendingActionRow } from './PendingActionRow';
 
-export interface ExtraInviteCardProps extends React.ComponentProps<'div'> {
+export interface ExtraInviteRowProps extends Omit<React.ComponentProps<'li'>, 'title'> {
   ex: ExtraRequest;
   left: number;
 }
@@ -90,7 +90,7 @@ function DoubleConfirmDialog({
   );
 }
 
-export function ExtraInviteCard({ ex, left, className, ...props }: ExtraInviteCardProps) {
+export function ExtraInviteRow({ ex, left, ...props }: ExtraInviteRowProps) {
   const { currentUserId, respondExtra } = useMockStore();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { group: g, ok, dbl } = useExtraCheck(ex);
@@ -100,45 +100,41 @@ export function ExtraInviteCard({ ex, left, className, ...props }: ExtraInviteCa
     if (res.ok) toast.success('Extra aceito. Ele já está no seu calendário.');
     else toast.error(res.error ?? 'Não foi possível aceitar este extra.');
   };
+  const decline = () => {
+    respondExtra(ex.id, currentUserId, 'declined');
+    toast('Convite recusado.');
+  };
 
   return (
-    <div
-      data-slot="extra-invite"
+    <PendingActionRow
+      data-kind="extra"
+      tone={TONES.extra.soft}
+      icon={<Plus className="size-5" />}
+      eyebrow={`Plantão extra · ${left} ${left === 1 ? 'vaga' : 'vagas'}`}
+      eyebrowClassName={TONES.extra.text}
+      title={<span className="num">{formatShiftWhen(ex.startsAt, ex.endsAt)}</span>}
+      subtitle={[g?.name, ex.note ? `“${ex.note}”` : null].filter(Boolean).join(' · ')}
+      actions={
+        <>
+          <Button variant="outline" className={COMPACT_ACTION} onClick={decline}>
+            Recusar
+          </Button>
+          <Button className={COMPACT_ACTION} disabled={!ok} onClick={() => (dbl ? setConfirmOpen(true) : accept())}>
+            Aceitar
+          </Button>
+        </>
+      }
       {...props}
-      className={cn('rounded-xl border p-3 text-sm', TONES.extra.soft, className)}
     >
-      <p className="flex items-center gap-1.5 font-semibold">
-        <Plus className="size-4" aria-hidden /> Convite de plantão extra
-      </p>
-      <p className="mt-1">
-        {g?.name} · <span className="num">{formatShiftWhen(ex.startsAt, ex.endsAt)}</span> · {left} de {ex.slots}{' '}
-        {ex.slots === 1 ? 'vaga restante' : 'vagas restantes'}
-      </p>
-      {ex.note ? <p className="mt-1 opacity-90">“{ex.note}”</p> : null}
-      {!ok ? <p className="mt-1 font-medium">Você tem conflito nesse horário.</p> : null}
+      {!ok ? <p className="mt-1 font-medium text-destructive">Você tem conflito nesse horário.</p> : null}
       {dbl ? (
-        <p className="tone-warn mt-2 flex items-start gap-1.5 rounded-lg border px-2.5 py-2 font-medium">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <p className="tone-warn mt-2 flex items-start gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium">
+          <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
           <span>
             Você vai emendar com {doubleWarning(dbl).outro}: <span className="num">{doubleWarning(dbl).seguidas}</span>.
           </span>
         </p>
       ) : null}
-      <div className="mt-2 flex gap-2">
-        <Button className="h-11 flex-1" disabled={!ok} onClick={() => (dbl ? setConfirmOpen(true) : accept())}>
-          Aceitar
-        </Button>
-        <Button
-          variant="outline"
-          className="h-11 flex-1"
-          onClick={() => {
-            respondExtra(ex.id, currentUserId, 'declined');
-            toast('Convite recusado.');
-          }}
-        >
-          Recusar
-        </Button>
-      </div>
       {dbl ? (
         <DoubleConfirmDialog
           ex={ex}
@@ -152,6 +148,6 @@ export function ExtraInviteCard({ ex, left, className, ...props }: ExtraInviteCa
           }}
         />
       ) : null}
-    </div>
+    </PendingActionRow>
   );
 }

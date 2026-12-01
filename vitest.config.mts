@@ -20,6 +20,8 @@ export default defineConfig({
         // Provider React + useSyncExternalStore sobre localStorage: so cola. A logica pura mora em
         // mock/persist.ts e mock/actions/** (testadas); cobrir o provider exigiria jsdom + testing-library.
         'src/lib/mock/store.tsx',
+        // Provider do next-themes + efeito que sincroniza o <meta theme-color>: só cola, sem regra de negócio.
+        'src/lib/ui/theme-provider.tsx',
         '**/*.test.{ts,tsx}',
         '**/*.d.ts',
       ],

@@ -120,6 +120,17 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **C-03** Rodapé do dia: barra de 3px com um segmento por atividade.
 - **C-04** Mobile-first (375px), sem rolagem horizontal, alvos ≥ 44px, claro e escuro.
 - **C-05** Checkbox/radio nativos proibidos (lint); usar `common/SelectableRow` ou `OptionCard`.
+- **C-06** Tema: o usuário escolhe **Sistema** (padrão, segue o aparelho), **Claro** ou **Escuro** em "Mais"
+  (`common/ThemePicker`). Escuro é a classe `.dark` no `<html>` (next-themes), salva no aparelho; a barra do
+  navegador/PWA acompanha o tema escolhido. Controles nativos seguem o tema via `color-scheme`.
+- **C-07** Prévia que não é escolha (ex.: grupo achado pelo convite) não parece opção solta: mostra o estado
+  ("Grupo encontrado", destaque `--brand`) e diz qual botão confirma.
+
+- **C-08** Calendário: trocas recebidas e convites de extra ficam num bloco só, "Para você responder" (com
+  contagem), em linhas compactas de mesmo peso: ícone do tipo, o que é, quando e botões pequenos (36px visíveis,
+  44px de toque). Troca abre `/pedidos` ("Responder"), porque exige escolher data; extra aceita/recusa ali mesmo.
+- **C-09** Plantão já começado: "Você está de plantão · até 19h · faltam 4h20". Nunca "em andamento" nem
+  "Próximo plantão" para um plantão em curso (`lib/schedule/shiftHeadline`).
 
 ## Arquitetura e processo
 

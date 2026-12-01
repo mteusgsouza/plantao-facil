@@ -31,7 +31,6 @@ Gerado ao montar os gates (nenhuma violação corrigida ainda). `typecheck` e `t
 - src/components/views/agenda/AgendaView.tsx: no-restricted-imports=2, no-restricted-syntax=1
 - src/components/views/calendar/AbsenceDialog.tsx: local/component-accepts-classname=1
 - src/components/views/calendar/DayPanel.tsx: local/component-accepts-classname=1
-- src/components/views/calendar/ExtraInvites.tsx: local/component-accepts-classname=1, complexity=1
 - src/components/views/calendar/GroupCalendar.tsx: max-lines-per-function=1, local/component-accepts-classname=1
 - src/components/views/calendar/MyCalendar.tsx: max-lines-per-function=1, local/component-accepts-classname=1, complexity=1
 - src/components/views/calendar/NextShiftCard.tsx: local/component-accepts-classname=1

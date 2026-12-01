@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common/PageHeader';
+import { ThemePicker } from '@/components/common/ThemePicker';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { MANAGER_NAV } from '@/components/shell/nav';
@@ -59,6 +60,10 @@ export default function MaisPage() {
           <p className="truncate text-sm text-muted-foreground">{me?.email}</p>
         </div>
       </div>
+      <section className="mb-4 space-y-2 rounded-xl border bg-card p-3">
+        <h2 className="text-sm font-medium">Tema</h2>
+        <ThemePicker className="flex w-full" classNames={{ option: 'flex-1' }} />
+      </section>
       <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {LINKS.map((l) => (
           <Row key={l.href} {...l} />

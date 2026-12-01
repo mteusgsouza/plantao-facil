@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentProps } from 'react';
-import { UserPlus, Users, UsersRound } from 'lucide-react';
+import { CircleCheck, UserPlus, Users, UsersRound } from 'lucide-react';
 import { FormField } from '@/components/common/FormField';
 import { cn } from '@/lib/utils';
 import { CountStepper } from '@/components/common/CountStepper';
@@ -19,6 +19,34 @@ interface FormPartProps {
   onChange: (patch: Partial<GroupForm>) => void;
 }
 
+/** Grupo do convite já encontrado: não é uma escolha, é a confirmação de onde a pessoa vai entrar. */
+function InviteFound({ invite }: { invite: InviteInfo }) {
+  return (
+    <div
+      data-slot="invite-found"
+      data-state="found"
+      aria-live="polite"
+      className="space-y-2 rounded-xl border border-brand bg-brand/10 p-3 ring-1 ring-brand/30"
+    >
+      <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-brand uppercase">
+        <CircleCheck className="size-4" aria-hidden /> Grupo encontrado
+      </p>
+      <div className="flex items-center gap-3">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand">
+          <Users className="size-5" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <p className="font-semibold">{invite.groupName}</p>
+          <p className="text-sm text-muted-foreground">
+            <span className="num">{invite.members}</span> membros · gerente {invite.manager}
+          </p>
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground">Toque em “Entrar no grupo” para confirmar.</p>
+    </div>
+  );
+}
+
 function JoinFields({ form, onChange, invite }: FormPartProps & { invite: InviteInfo }) {
   return (
     <div className="space-y-3">
@@ -31,19 +59,7 @@ function JoinFields({ form, onChange, invite }: FormPartProps & { invite: Invite
           autoComplete: 'off',
         }}
       />
-      {form.code.trim() ? (
-        <div className="flex items-center gap-3 rounded-xl border bg-card p-3" aria-live="polite">
-          <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Users className="size-5" aria-hidden />
-          </span>
-          <div className="min-w-0">
-            <p className="font-semibold">{invite.groupName}</p>
-            <p className="text-sm text-muted-foreground">
-              <span className="num">{invite.members}</span> membros · gerente {invite.manager}
-            </p>
-          </div>
-        </div>
-      ) : null}
+      {form.code.trim() ? <InviteFound invite={invite} /> : null}
     </div>
   );
 }

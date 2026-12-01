@@ -12,7 +12,7 @@ import { useMockStore } from '@/lib/mock/store';
 import { groupColorVars } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 import { DayPanel } from './DayPanel';
-import { ExtraInvites } from './ExtraInvites';
+import { PendingActions } from './PendingActions';
 import { Legend } from './Legend';
 import { MissingPatternNotice } from './MissingPatternNotice';
 import { MyCalendarList } from './MyCalendarList';
@@ -55,7 +55,7 @@ export function MyCalendar({ className, ...props }: React.ComponentProps<'div'>)
       <PageHeader title="Meu calendário" subtitle="Seus plantões em todos os grupos" />
       <div className="flex flex-col gap-4">
         <NextShiftCard />
-        <ExtraInvites />
+        <PendingActions />
 
         {missingPattern.map((g) => (
           <MissingPatternNotice key={g.id} groupName={g.name} />
