@@ -8,6 +8,7 @@ import { LoginFeatures } from './LoginFeatures';
 
 const LINK = 'font-medium text-foreground underline underline-offset-4';
 
+/** Fundo da tela inteira (inclusive atrás do painel de entrar, que sobe por cima dele no celular). */
 function Glows() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
@@ -22,9 +23,8 @@ function BrandSide() {
   return (
     <section
       data-slot="login-brand"
-      className="relative isolate flex flex-1 flex-col items-center justify-center gap-6 px-6 pt-10 pb-8 md:gap-8 md:p-12"
+      className="flex flex-1 flex-col items-center justify-center gap-6 px-6 pt-10 pb-14 md:gap-8 md:p-12"
     >
-      <Glows />
       <BrandOrbit className="md:size-56" />
       <div className="space-y-2 text-center">
         <p className="font-display text-3xl font-bold tracking-tight md:text-4xl">Meu Plantão</p>
@@ -42,10 +42,16 @@ function SignInSide() {
     <section
       data-slot="login-signin"
       className={cn(
-        'relative z-10 rounded-t-3xl border-t bg-card px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl',
-        'md:flex md:flex-col md:justify-center md:rounded-none md:border-t-0 md:border-l md:bg-background md:px-16 md:shadow-none',
+        // Celular: folha que sobe por cima do fundo (cantos arredondados mostram o degradê, não um corte preto).
+        'relative z-10 -mt-8 rounded-t-3xl border-t border-border/60 bg-card/85 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-xl',
+        'md:mt-0 md:flex md:flex-col md:justify-center md:rounded-none md:border-t-0 md:border-l md:bg-background md:px-16 md:py-12 md:shadow-none md:backdrop-blur-none',
       )}
     >
+      <span
+        aria-hidden
+        data-slot="login-sheet-handle"
+        className="mx-auto mb-4 block h-1 w-10 rounded-full bg-muted-foreground/30 md:hidden"
+      />
       <div className="mx-auto w-full max-w-sm space-y-5 md:space-y-8">
         <div className="hidden space-y-2 md:block">
           <h2 className="font-display text-3xl font-bold tracking-tight">Boas-vindas</h2>
@@ -78,8 +84,9 @@ export function LoginView({ className, ...props }: ComponentProps<'main'>) {
     <main
       data-slot="login-view"
       {...props}
-      className={cn('flex min-h-dvh flex-col overflow-x-hidden md:grid md:grid-cols-2', className)}
+      className={cn('relative isolate flex min-h-dvh flex-col overflow-x-hidden md:grid md:grid-cols-2', className)}
     >
+      <Glows />
       <BrandSide />
       <SignInSide />
     </main>
