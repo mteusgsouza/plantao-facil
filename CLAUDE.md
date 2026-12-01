@@ -2,7 +2,15 @@
 
 # Escala — regras do projeto
 
-App PWA de escalas de plantão (Next.js 16 + React 19 + Tailwind v4 + shadcn base-nova). Hoje é um mock só front-end (`src/lib/mock/`); depois vira Supabase. Plano completo: `docs/` e README.
+App PWA **Meu Plantão** — escalas de plantão (Next.js 16 + React 19 + Tailwind v4 + shadcn base-nova). Hoje é um mock só front-end (`src/lib/mock/`); depois vira Supabase. Plano completo: `docs/` e README.
+
+## Regras de produto e decisões
+
+**Leia `docs/regras.md` antes de mudar comportamento, textos ou visual.** Lá estão as regras de produto e as decisões já tomadas, cada uma com id (`L-02`, `T-05`…): marca, linguagem, plantões, dobra, trocas, privacidade, notificações e calendário.
+
+- Mudou algo que interfere com uma regra → **revise a regra no mesmo commit**: atualize o texto, ou registre a nova decisão e mova a antiga para "Decisões substituídas". Código e regra nunca divergem.
+- Mudança que contraria uma regra sem pedido explícito do usuário → pergunte antes.
+- Decisão nova tomada com o usuário → registre em `docs/regras.md` no mesmo commit da implementação.
 
 ## Quality gates (obrigatórios antes de commit)
 

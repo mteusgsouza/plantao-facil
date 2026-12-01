@@ -1,0 +1,142 @@
+# Regras e decisões — Meu Plantão
+
+Fonte única das regras de produto e das decisões já tomadas. Regras de código (quality gates, limites, estilização de
+componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store) no `README.md`.
+
+## Como manter este arquivo
+
+- **Toda mudança que interfira com uma regra daqui exige revisar a regra no mesmo commit**: atualizar o texto, ou
+  registrar a nova decisão e marcar a antiga como substituída. Nunca deixar código e regra divergindo.
+- Mudança que contraria uma regra sem pedido explícito do usuário: pare e pergunte antes de implementar.
+- Cada regra tem um id (`P-03`, `U-07`…) para ser citada em commits, briefs e revisões.
+- Decisões revertidas não são apagadas: vão para [Decisões substituídas](#decisões-substituídas) com o motivo.
+
+---
+
+## Produto e marca
+
+- **M-01** Nome: **Meu Plantão** (antes "Escala"). Usado no manifest, título das páginas e `BrandLogo`.
+- **M-02** Logo: calendário metade dia (âmbar `#ffb347`) e metade noite (marinho `#24306e`), com cruz médica branca
+  no centro, sobre fundo `#eef2ff`. Fontes em `assets/brand/`; PNGs e favicon gerados por
+  `node scripts/build-icons.mjs` (nunca editar os PNGs à mão).
+- **M-03** Versão pequena (≤ 48px, favicon) é simplificada: sem estrelas, cruz e argolas mais grossas.
+- **M-04** A marca aparece sempre via `common/BrandLogo` (login `lg`, sidebar `md`, header mobile `sm`).
+- **M-05** As cores do app (botões, `--brand`, `theme_color`) continuam azul/índigo. Levar âmbar/marinho para a UI é
+  decisão em aberto, não fazer sem pedido.
+- **M-06** "Escala" continua sendo usado quando significa escala de plantão (aba do menu, "Escala do grupo",
+  onboarding). Só a marca mudou.
+
+## Linguagem e textos
+
+- **L-01** UI em pt-BR, frases curtas e naturais.
+- **L-02** **Sem jargão interno em texto para o usuário.** "Dobra" é termo de código; na tela diga o que acontece:
+  "Você vai emendar com seu plantão diurno: 24h seguidas, de seg 07h até ter 07h." (`doubleWarning` em
+  `lib/schedule/doubles.ts`).
+- **L-03** Intervalos que cruzam dias sempre com **dia da semana + hora** no início e no fim. Nunca só "07h → 07h".
+- **L-04** Avisos dizem a consequência concreta (com qual plantão, quantas horas, de quando até quando) antes de
+  pedir confirmação; o botão de confirmar repete o essencial ("Aceitar as 24h").
+- **L-05** O selo compacto "24h" no calendário é permitido (é visual, não frase).
+
+## Domínio: plantões e escalas
+
+- **P-01** Plantão de 12h: diurno 07–19 (sol, tom `day`), noturno 19–07 (lua, tom `night`). Turno é derivado da hora
+  de início vs `dayStart/nightStart` do grupo.
+- **P-02** Escala = regra recorrente (`anchorStart`, `dutyHours`, `cycleHours`, ou dias fixos); plantões são
+  instâncias materializadas. Nada é gerado antes da âncora. Trocar a regra desativa a anterior e remove só os
+  plantões futuros dela.
+- **P-03** Cadastro de escala: no 12x36 pergunta "Você trabalha hoje ou amanhã?"; ciclos > 48h perguntam "Quando é
+  seu próximo plantão?". O conceito de "turma" foi removido.
+- **P-04** Usuário pode estar em vários grupos; calendário pessoal unifica todos, e conflito/disponibilidade cruza
+  todos os grupos.
+- **P-05** Conflito = sobreposição real de horário (não "mesmo dia"). Descanso mínimo (`minRestHours`) só gera aviso,
+  não bloqueia.
+- **P-06** `originalUserId` nunca muda; `assignedUserId` é quem está com o plantão. Toda transferência fica em
+  `Shift.history` (`swap`, `cover`, `undo`, `return`, `extra`, `leave`).
+- **P-07** Status contam para lotação/agenda só se `scheduled` ou `swapped`. Falta → `absent`, atestado →
+  `medical_leave`, folga aprovada → `day_off` (tom `off`, "Folga").
+
+## Dobra (plantões emendados)
+
+- **D-01** Dobra = plantões ativos do mesmo usuário em sequência sem intervalo (fim == início), em qualquer grupo.
+  Duração = sequência contínua inteira (24h, 36h…).
+- **D-02** Aceitar extra ou troca que forma dobra sempre mostra aviso no cartão e pede confirmação (L-02 a L-04).
+- **D-03** No calendário a dobra aparece como chip compacto "24h" na célula (sem selo sobreposto).
+- **D-04** **Privacidade entre hospitais:** o gerente vê só o selo "em dobra" (`DoubleFlag`) e "disponível para
+  dobra". O grupo, o turno e o horário do outro plantão só aparecem quando o vizinho é do mesmo grupo dele.
+- **D-05** No cadastro, a dobra entre grupos aparece como resumo neutro ("Em 8 dias você emenda com seu diurno no
+  grupo X").
+
+## Trocas, desfazer e pedir de volta
+
+- **T-01** Fluxo de troca: A escolhe o plantão e o colega B; o app lista os plantões de B em que A está disponível; A
+  marca as datas que aceita cobrir; B aceita escolhendo uma data, ou recusa. Aceita → os dois viram `swapped`.
+- **T-02** Desfazer (`undo`): só troca direta aceita cujo último evento, nos dois plantões, é ela. Aceitar reverte os
+  dois.
+- **T-03** Pedir de volta (`return`): pede a quem está hoje com o plantão, oferecendo contrapartida; aceitar devolve
+  só esse plantão.
+- **T-04** Todo pedido (troca, desfazer, devolver) precisa de aceite do outro lado e de mensagem. `NegotiationNotice`
+  aparece antes de enviar.
+- **T-05** Antecedência mínima `Group.minChangeNoticeHours` (padrão 48h, editável pelo gerente): só dá para pedir
+  se faltar **mais** que isso. Plantão passado ou já iniciado nunca. Botão desabilitado sempre com explicação.
+- **T-06** A cadeia de transferências é visível só para quem está nela e para o gerente do grupo.
+
+## Pedidos de folga e extra
+
+- **E-01** Membro pede folga ou se oferece para extra; gestor aprova vendo o impacto na lotação.
+- **E-02** Extra do gerente convida só quem está de folga e disponível; sem `inviteUserIds` convida todos os livres.
+  Vagas preenchidas pelos primeiros a aceitar.
+- **E-03** Pedidos ficam em `/pedidos` (abas Trocas · Folgas · Extras); o gestor usa `/gerente/pedidos`.
+
+## Gerente e lotação
+
+- **G-01** Lotação por turno: escalados × mínimo. `ok` ≥ mín; `warn` = mín − 1; `critical` ≤ mín − 2.
+- **G-02** O "Ver como: Membro/Gerente" muda só a visão/navegação (`viewAs`), não o usuário.
+- **G-03** Relatório com contadores por pessoa e exportação CSV.
+
+## Privacidade
+
+- **V-01** Agenda pessoal é privada: ninguém vê os detalhes, nem o gerente. Para os outros aparece só
+  disponível/indisponível, sem motivo.
+- **V-02** Membro comum não vê nada sobre dobras de colegas (D-04).
+
+## Notificações
+
+- **N-01** Lembrete de plantão diurno: véspera às 20h (opções 21h, mesmo dia 05h, desligado).
+- **N-02** Lembrete de plantão noturno: mesmo dia às 15h (opções 12h, 17h, desligado).
+- **N-03** Janelas de silêncio: horário de sono do usuário (padrão 22:00–07:00) + silêncio pós-noturno. Lembrete que
+  cair numa janela vai para o último horário permitido antes dela.
+- **N-04** Pedidos e convites: envio imediato, salvo em janela de silêncio (adiado para o fim dela). Exceção: urgente
+  e o usuário permite urgentes.
+- **N-05** Toda notificação de pedido/troca/extra respeita o silêncio (`computeEventSendAt` / `quietNotif`).
+
+## Calendário e visual
+
+- **C-01** Cor do chip = grupo; ícone sol/lua = turno (calendário pessoal).
+- **C-02** Hoje = célula inteira contornada, sem círculo no número.
+- **C-03** Rodapé do dia: barra de 3px com um segmento por atividade.
+- **C-04** Mobile-first (375px), sem rolagem horizontal, alvos ≥ 44px, claro e escuro.
+- **C-05** Checkbox/radio nativos proibidos (lint); usar `common/SelectableRow` ou `OptionCard`.
+
+## Arquitetura e processo
+
+- **A-01** Fase atual: mock só front-end (`src/lib/mock/`). Depois Supabase (Auth Google, RLS, `pg_cron`, Web Push
+  VAPID, sync com Google Agenda). Os componentes do mock são a base: nada é jogado fora.
+- **A-02** Telas validadas no mock antes do backend.
+- **A-03** Fluxo de trabalho: Opus planeja/revisa, subagentes Sonnet escrevem o código com briefs autocontidos;
+  paralelismo só em pastas disjuntas.
+- **A-04** Persistência do mock em `localStorage` com versão (`escala-mock-vN`): mudou o formato do estado → suba a
+  versão.
+- **A-05** PWA: manifest + ícones; service worker/offline (serwist) fica para depois.
+
+---
+
+## Decisões substituídas
+
+| Antes                                       | Agora                                                 | Ref.      |
+| ------------------------------------------- | ----------------------------------------------------- | --------- |
+| Nome "Escala", ícone de calendário genérico | "Meu Plantão" com logo dia/noite (M-01, M-02)         | `da0ce6d` |
+| "Aceitar gera uma dobra de 24h (07h → 07h)" | Frase explicando a emenda com dia e hora (L-02, L-03) | `6e3026d` |
+| Conceito de "turma" no cadastro de escala   | "Hoje ou amanhã" no 12x36 / "próximo plantão" (P-03)  | `da949b7` |
+| Selo de dobra sobreposto na célula          | Chip compacto "24h" (D-03)                            | `714f290` |
+| Hoje como círculo no número                 | Célula inteira contornada (C-02)                      | `1f44df1` |
+| Checkbox/radio nativos                      | `SelectableRow` (C-05)                                | `19ca471` |
