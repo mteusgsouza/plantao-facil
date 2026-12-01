@@ -105,6 +105,18 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* Deriva lenta das manchas do AnimatedBackdrop (desligada com motion-reduce no componente). */
+  --animate-backdrop-drift: backdrop-drift 20s ease-in-out infinite alternate;
+  --animate-backdrop-drift-slow: backdrop-drift 25s ease-in-out -6s infinite alternate;
+  --animate-backdrop-drift-alt: backdrop-drift 18s ease-in-out -11s infinite alternate;
+  @keyframes backdrop-drift {
+    from {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+      transform: translate3d(var(--drift-x, 3rem), var(--drift-y, 2rem), 0) scale(1.15);
+    }
+  }
 }
 
 :root {
@@ -465,6 +477,8 @@
 
 /* Ícones dentro de superfícies com tom usam a cor viva do tom (claro e escuro). */
 @layer components {
+  /* Exceção: ícone dentro de um selo sólido (ex.: marca de troca/extra no ShiftChip) usa a cor do texto do selo,
+     senão herdaria a cor do tom de fora e sumiria no fundo do selo. Vem por último no layer (ver fim do bloco). */
   .tone-day svg {
     color: var(--tone-day-icon);
   }
@@ -541,5 +555,18 @@
   svg.text-critical-fg,
   .text-critical-fg svg {
     color: var(--tone-critical-icon);
+  }
+  .tone-day-solid svg,
+  .tone-night-solid svg,
+  .tone-swapped-solid svg,
+  .tone-absent-solid svg,
+  .tone-medical-solid svg,
+  .tone-extra-solid svg,
+  .tone-personal-solid svg,
+  .tone-off-solid svg,
+  .tone-ok-solid svg,
+  .tone-warn-solid svg,
+  .tone-critical-solid svg {
+    color: var(--on-solid);
   }
 }

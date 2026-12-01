@@ -21,10 +21,20 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   no centro, sobre fundo `#eef2ff`. Fontes em `assets/brand/`; PNGs e favicon gerados por
   `node scripts/build-icons.mjs` (nunca editar os PNGs à mão).
 - **M-03** Versão pequena (≤ 48px, favicon) é simplificada: sem estrelas, cruz e argolas mais grossas.
-- **M-04** A marca aparece sempre via `common/BrandLogo` (login `xl`, sidebar `md`, header mobile `sm`).
+- **M-04** A marca aparece sempre via `common/BrandLogo` (login `xl`, sidebar `md`, header mobile `sm`, navbar da
+  landing `md`).
 - **M-07** Tela de entrada (`/login`): a logo é o destaque, grande no centro de uma órbita com sol (âmbar) e lua
   (marinho), seguida do nome, da frase "Seus plantões, trocas e folgas num lugar só" e de três linhas do que o app faz.
   No celular o botão "Entrar com Google" fica num painel fixo embaixo; no desktop, coluna à direita.
+- **M-08** Landing page em `/` (pública; logado vai direto ao calendário, A-08): navbar fixo com âncoras
+  (Funcionalidades · Para o gestor · Como funciona · Sua agenda; no celular num menu lateral), hero com a frase da
+  marca (M-07) sobre o fundo animado `common/AnimatedBackdrop` (o mesmo do login; parado com movimento reduzido),
+  funcionalidades, seção de destaque com os benefícios para o gestor, 3 passos de facilidade, "Sua agenda" e CTA final.
+  Todo botão de ação diz "Usar grátis" (ou "Criar meu grupo grátis") e leva a `/login`. Textos simples, sem termo
+  técnico ("planilha", não "CSV"; "quem está de plantão", não "lotação"). A seção "Sua agenda" fala em tom positivo:
+  conciliar plantão e vida pessoal, cadastrar compromissos, conectar com o Google Agenda (pedido do usuário em
+  2026-12-01, antes de a integração ser lançada) e que os dados pessoais só o próprio usuário vê. Textos em
+  `views/landing/landingContent.ts` e nas seções.
 - **M-05** As cores do app (botões, `--brand`, `theme_color`) continuam azul/índigo. Levar âmbar/marinho para a UI é
   decisão em aberto, não fazer sem pedido.
 - **M-06** "Escala" continua sendo usado quando significa escala de plantão (aba do menu, "Escala do grupo",
@@ -115,15 +125,26 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 
 ## Privacidade
 
-- **V-01** Agenda pessoal é privada: ninguém vê os detalhes, nem o gerente. Para os outros aparece só
-  disponível/indisponível, sem motivo.
+- **V-01** Agenda pessoal é privada e **invisível para os outros**: ninguém vê nada dela, nem o gerente, e ela não
+  deixa ninguém "indisponível" para colegas ou gerente (convite de extra, datas livres na troca, candidatos). Serve
+  só ao próprio usuário (ver V-04).
+- **V-04** Compromisso pessoal **nunca bloqueia** (decidido em 2026-12-01): criar ou aceitar troca, extra,
+  transferência, devolução, folga ou escala. Antes de aceitar/confirmar, o próprio usuário vê um aviso de que tem
+  outro compromisso no mesmo horário (com nome e horário, L-03/L-04) e decide. Vale para eventos criados no app e
+  trazidos do Google Agenda.
+- **V-05** Google Agenda (integração opcional, ligada pelo usuário): mão dupla. Os plantões vão para uma agenda
+  separada "Plantões" criada pelo app (`calendar.app.created`) e os eventos do usuário são trazidos para a agenda
+  pessoal dele no app (`calendar.events.readonly`), visíveis só para ele (V-01) e usados só para mostrar e avisar
+  (V-04). Desligar a integração apaga os eventos trazidos. Escopos e uso descritos na Política (V-03).
 - **V-02** Membro comum não vê nada sobre dobras de colegas (D-04).
 - **V-03** Páginas legais públicas: `/privacy-policy` (Política de Privacidade, LGPD) e `/terms-of-service` (Termos de Uso),
-  em `https://meu-plantao.mateusgsouza.com.br/…`, sem login (fora de `PROTECTED_PREFIXES`), estáticas, linkadas no
-  login e em Mais. São exigidas pela verificação da marca no Google OAuth. Contato e data ficam em
+  em `https://meu-plantao.mateusgsouza.com.br/…`, sem login (fora de `PROTECTED_PREFIXES`), estáticas, linkadas na
+  landing, no login e em Mais. São exigidas pela verificação da marca no Google OAuth. Contato e data ficam em
   `views/legal/legalInfo.ts`. **Devem ser revisadas no mesmo commit** sempre que mudar o que o app coleta ou os
   escopos do Google (ex.: ao lançar a integração com o Google Agenda, hoje descrita como planejada). Texto sem
-  revisão jurídica.
+  revisão jurídica. O usuário autorizou (2026-12-01) ajustar regras, Termos e Política sempre que uma mudança exigir,
+  sem pedir antes. Landing e páginas legais nunca se contradizem: a landing só promete o que a Política descreve
+  (ex.: Google Agenda conforme V-05).
 
 ## Notificações
 
@@ -176,8 +197,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   `prompt=consent`), volta em `/auth/callback` (troca o código pela sessão em cookies) e segue para `/onboarding` no
   primeiro acesso (`profiles.onboarded_at` vazio) ou para a página pedida (`?next=`, só caminhos internos) /
   `/calendario`. `src/proxy.ts` (o antigo middleware no Next 16) renova a sessão a cada requisição e faz a checagem
-  otimista: rotas do app, `/onboarding` e `/escala/**` sem sessão → `/login?next=…`; `/login` com sessão →
-  calendário. Quem protege os dados é o **RLS** (`profiles`: cada um lê e edita só o próprio). O app usa só a chave
+  otimista: rotas do app, `/onboarding` e `/escala/**` sem sessão → `/login?next=…`; `/` (landing, M-08) e `/login`
+  com sessão → calendário. Quem protege os dados é o **RLS** (`profiles`: cada um lê e edita só o próprio). O app usa só a chave
   publicável; a chave secreta/service role nunca vai para o código. "Sair" em Mais encerra a sessão e volta ao login.
 - **A-09** Migração gradual do mock: nesta etapa só nome, e-mail e foto do usuário logado vêm do perfil real
   (`withProfile` em Mais e no onboarding); grupos, escalas, plantões e pedidos continuam em `src/lib/mock/` até as
@@ -205,12 +226,14 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 
 ## Decisões substituídas
 
-| Antes                                            | Agora                                                          | Ref.      |
-| ------------------------------------------------ | -------------------------------------------------------------- | --------- |
-| Nome "Escala", ícone de calendário genérico      | "Meu Plantão" com logo dia/noite (M-01, M-02)                  | `da0ce6d` |
-| "Aceitar gera uma dobra de 24h (07h → 07h)"      | Frase explicando a emenda com dia e hora (L-02, L-03)          | `6e3026d` |
-| Gerente via "em dobra" / "disponível para dobra" | "24h seguidas" / "pode emendar com outro plantão" (D-04, L-02) | —         |
-| Conceito de "turma" no cadastro de escala        | "Hoje ou amanhã" no 12x36 / "próximo plantão" (P-03)           | `da949b7` |
-| Selo de dobra sobreposto na célula               | Chip compacto "24h" (D-03)                                     | `714f290` |
-| Hoje como círculo no número                      | Célula inteira contornada (C-02)                               | `1f44df1` |
-| Checkbox/radio nativos                           | `SelectableRow` (C-05)                                         | `19ca471` |
+| Antes                                                            | Agora                                                          | Ref.      |
+| ---------------------------------------------------------------- | -------------------------------------------------------------- | --------- |
+| Nome "Escala", ícone de calendário genérico                      | "Meu Plantão" com logo dia/noite (M-01, M-02)                  | `da0ce6d` |
+| "Aceitar gera uma dobra de 24h (07h → 07h)"                      | Frase explicando a emenda com dia e hora (L-02, L-03)          | `6e3026d` |
+| Gerente via "em dobra" / "disponível para dobra"                 | "24h seguidas" / "pode emendar com outro plantão" (D-04, L-02) | —         |
+| Conceito de "turma" no cadastro de escala                        | "Hoje ou amanhã" no 12x36 / "próximo plantão" (P-03)           | `da949b7` |
+| Selo de dobra sobreposto na célula                               | Chip compacto "24h" (D-03)                                     | `714f290` |
+| Hoje como círculo no número                                      | Célula inteira contornada (C-02)                               | `1f44df1` |
+| Checkbox/radio nativos                                           | `SelectableRow` (C-05)                                         | `19ca471` |
+| Evento pessoal bloqueava troca/extra; outros viam "indisponível" | Só aviso ao próprio usuário; invisível aos outros (V-01, V-04) | —         |
+| Google Agenda só exportava plantões (+ freebusy opcional)        | Mão dupla: exporta plantões e traz eventos do usuário (V-05)   | —         |

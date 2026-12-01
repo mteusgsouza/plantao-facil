@@ -31,6 +31,10 @@ export function useExtraOfferComposer(dateParam: string | null) {
   const fromDay = dateParam ? all.filter((o) => o.date === dateParam).map(slotKey) : [];
   const keys = (picked ?? fromDay).filter((k) => all.some((o) => slotKey(o) === k));
   const managers = managersOfGroup(state, groupId);
+  // Compromissos pessoais que batem com os turnos marcados (aviso antes de enviar; não bloqueia).
+  const personalConflicts = [
+    ...new Map(all.filter((o) => keys.includes(slotKey(o))).flatMap((o) => o.personal.map((e) => [e.id, e]))).values(),
+  ];
 
   const chooseGroup = (id: string) => {
     setPickedGroup(id);
@@ -57,6 +61,7 @@ export function useExtraOfferComposer(dateParam: string | null) {
     filter,
     note,
     managers,
+    personalConflicts,
     chooseGroup,
     toggle,
     setFilter,

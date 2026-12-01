@@ -1,23 +1,13 @@
 import Link from 'next/link';
 import type { ComponentProps } from 'react';
+import { AnimatedBackdrop } from '@/components/common/AnimatedBackdrop';
+import { BrandOrbit } from '@/components/common/BrandOrbit';
 import { cn } from '@/lib/utils';
-import { BrandOrbit } from './BrandOrbit';
 import { GoogleButton } from './GoogleButton';
 import { LoginError } from './LoginError';
 import { LoginFeatures } from './LoginFeatures';
 
 const LINK = 'font-medium text-foreground underline underline-offset-4';
-
-/** Fundo da tela inteira (inclusive atrás do painel de entrar, que sobe por cima dele no celular). */
-function Glows() {
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      <div className="absolute -top-32 -left-32 size-80 rounded-full bg-day-icon/20 blur-3xl" />
-      <div className="absolute -top-24 -right-32 size-80 rounded-full bg-night-icon/25 blur-3xl" />
-      <div className="absolute inset-0 bg-gradient-to-b from-day-soft/60 via-background to-night-soft/60" />
-    </div>
-  );
-}
 
 function BrandSide() {
   return (
@@ -86,7 +76,7 @@ export function LoginView({ className, ...props }: ComponentProps<'main'>) {
       {...props}
       className={cn('relative isolate flex min-h-dvh flex-col overflow-x-hidden md:grid md:grid-cols-2', className)}
     >
-      <Glows />
+      <AnimatedBackdrop />
       <BrandSide />
       <SignInSide />
     </main>

@@ -72,10 +72,17 @@ export const TERMS_SECTIONS: LegalSection[] = [
     id: 'conteudo',
     title: 'Seu conteúdo e sua privacidade',
     body: (
-      <p>
-        Os dados que você insere continuam sendo seus. Você nos autoriza a tratá-los apenas para fazer o app funcionar,
-        como descrito na <Link href={PRIVACY_PATH}>Política de Privacidade</Link>.
-      </p>
+      <>
+        <p>
+          Os dados que você insere continuam sendo seus. Você nos autoriza a tratá-los apenas para fazer o app
+          funcionar, como descrito na <Link href={PRIVACY_PATH}>Política de Privacidade</Link>.
+        </p>
+        <p>
+          Sua agenda pessoal, incluindo os eventos trazidos do Google Agenda se você ligar a integração, é visível só
+          para você. O aviso de compromisso no mesmo horário de um plantão é uma ajuda: ele não impede nada, e aceitar
+          ou não uma troca ou extra é sempre decisão sua.
+        </p>
+      </>
     ),
   },
   {

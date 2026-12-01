@@ -8,6 +8,7 @@ import { ExtraSlotRow } from '@/components/common/ExtraSlotRow';
 import { FormField } from '@/components/common/FormField';
 import { PageHeader } from '@/components/common/PageHeader';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { PersonalConflictNotice } from '@/components/common/PersonalConflictNotice';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -96,6 +97,7 @@ export function ExtraOfferComposer({ className, ...props }: ComponentProps<'div'
             ? `${c.keys.length} ${c.keys.length === 1 ? 'turno' : 'turnos'} serão enviados para aprovação de ${names || 'gerente'}.`
             : 'Marque pelo menos um turno.'}
         </p>
+        <PersonalConflictNotice events={c.personalConflicts} action="enviar" />
         <Button className="h-11 w-full" disabled={!c.keys.length} onClick={c.send}>
           <Send aria-hidden /> Enviar oferta
         </Button>

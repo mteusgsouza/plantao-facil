@@ -84,28 +84,40 @@ describe('isAvailable', () => {
       true,
     );
   });
-  it('evento pessoal bloqueia', () => {
-    const st = state(
-      [],
-      [
-        {
-          id: 'e',
-          userId: 'u1',
-          title: 'x',
-          startsAt: at(4, 10).toISOString(),
-          endsAt: at(4, 12).toISOString(),
-          allDay: false,
-          source: 'manual',
-        },
-      ],
-    );
-    expect(isAvailable({ userId: 'u1', startsAt: at(4, 7), endsAt: at(4, 19) }, st, { minRestHours: 11 })).toEqual({
-      ok: false,
-      reason: 'personal',
+  describe('evento pessoal', () => {
+    const ev = {
+      id: 'e',
+      userId: 'u1',
+      title: 'Consulta',
+      startsAt: at(4, 10).toISOString(),
+      endsAt: at(4, 12).toISOString(),
+      allDay: false,
+      source: 'manual' as const,
+    };
+    const st = state([], [ev]);
+    const slot = { userId: 'u1', startsAt: at(4, 7), endsAt: at(4, 19) };
+    it('nunca bloqueia e é ignorado por padrão', () => {
+      expect(isAvailable(slot, st, { minRestHours: 11 })).toEqual({ ok: true });
     });
-    expect(isAvailable({ userId: 'u2', startsAt: at(4, 7), endsAt: at(4, 19) }, st, { minRestHours: 11 }).ok).toBe(
-      true,
-    );
+    it('com includePersonal vira aviso e traz os eventos', () => {
+      expect(isAvailable(slot, st, { includePersonal: true })).toEqual({
+        ok: true,
+        warnings: ['personal'],
+        personalConflicts: [ev],
+      });
+    });
+    it('avaliar outra pessoa não considera nem expõe o evento do usuário', () => {
+      expect(isAvailable({ ...slot, userId: 'u2' }, st, { includePersonal: true })).toEqual({ ok: true });
+    });
+    it('sem sobreposição de horário, sem aviso', () => {
+      const r = isAvailable({ userId: 'u1', startsAt: at(4, 12), endsAt: at(4, 19) }, st, { includePersonal: true });
+      expect(r).toEqual({ ok: true });
+    });
+    it('convive com os outros avisos', () => {
+      const s2 = state([sh('x', 'u1', at(3, 19), 12)], [ev]);
+      const r = isAvailable(slot, s2, { includePersonal: true });
+      expect(r.warnings).toEqual(['double', 'personal']);
+    });
   });
   it('falta/atestado declarado bloqueia', () => {
     const st: AvailabilityState = {

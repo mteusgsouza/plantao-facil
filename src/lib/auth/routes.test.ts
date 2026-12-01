@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { isProtectedPath, loginRedirect, postLoginPath, safeNext } from './routes';
+import { isProtectedPath, loginRedirect, postLoginPath, redirectForLoggedIn, safeNext } from './routes';
 
 describe('isProtectedPath', () => {
   it('rotas do app, onboarding e escala exigem sessão', () => {
-    for (const p of ['/', '/calendario', '/gerente/pedidos', '/escala', '/escala/nova', '/onboarding', '/mais']) {
+    for (const p of ['/calendario', '/gerente/pedidos', '/escala', '/escala/nova', '/onboarding', '/mais']) {
       expect(isProtectedPath(p)).toBe(true);
     }
   });
-  it('login, callback e prefixos parecidos ficam livres', () => {
+  it('landing, login, callback e prefixos parecidos ficam livres', () => {
     for (const p of [
+      '/',
       '/login',
       '/auth/callback',
       '/privacy-policy',
@@ -17,6 +18,18 @@ describe('isProtectedPath', () => {
       '/manifest.webmanifest',
     ]) {
       expect(isProtectedPath(p)).toBe(false);
+    }
+  });
+});
+
+describe('redirectForLoggedIn', () => {
+  it('raiz e login mandam quem já tem sessão para o calendário', () => {
+    expect(redirectForLoggedIn('/')).toBe('/calendario');
+    expect(redirectForLoggedIn('/login')).toBe('/calendario');
+  });
+  it('outras rotas seguem normal', () => {
+    for (const p of ['/calendario', '/privacy-policy', '/pedidos', '/loginx']) {
+      expect(redirectForLoggedIn(p)).toBeNull();
     }
   });
 });

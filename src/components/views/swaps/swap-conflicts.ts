@@ -1,13 +1,13 @@
 import { isAvailable } from '@/lib/schedule/availability';
 import { dayLabel, firstName } from '@/lib/format';
 import { groupById, shiftById, userById } from '@/lib/mock/selectors';
-import type { MockState, Shift, SwapRequest } from '@/lib/types';
+import { historyOf, swapKind } from '@/lib/schedule/transfers';
+import type { MockState, PersonalEvent, Shift, SwapRequest } from '@/lib/types';
 
 const REASON: Record<string, string> = {
   overlap: 'você já tem plantão nesse horário',
   absence: 'você tem falta/atestado nesse horário',
   rest: 'não respeita o descanso mínimo',
-  personal: 'conflita com um compromisso seu',
 };
 
 /** Conflitos de disponibilidade ao aceitar: eu cubro o plantão dela; ela cobre o escolhido. */
@@ -32,4 +32,44 @@ export function swapConflicts(state: MockState, swap: SwapRequest, chosen: Shift
       );
   }
   return out;
+}
+
+/**
+ * Compromissos pessoais MEUS (quem aceita) que batem com o plantão que passo a cobrir: só aviso, não bloqueia.
+ * O compromisso dela é invisível para mim e não entra aqui.
+ */
+export function swapPersonalConflicts(state: MockState, swap: SwapRequest, chosen: Shift | undefined): PersonalEvent[] {
+  const rs = shiftById(state, swap.requesterShiftId);
+  if (!rs) return [];
+  const av = isAvailable({ userId: swap.targetId, startsAt: rs.startsAt, endsAt: rs.endsAt }, state, {
+    ignoreShiftIds: chosen ? [chosen.id] : [],
+    includePersonal: true,
+  });
+  return av.personalConflicts ?? [];
+}
+
+/**
+ * Pedido de desfazer/devolver que EU recebo: compromissos pessoais meus que batem com os plantões que
+ * voltam para mim (desfazer) ou com a data que escolho em troca (devolução). Só aviso.
+ */
+export function transferPersonalConflicts(state: MockState, swap: SwapRequest, choiceId?: string): PersonalEvent[] {
+  const rs = shiftById(state, swap.requesterShiftId);
+  if (!rs) return [];
+  const incoming =
+    swapKind(swap) === 'return'
+      ? [choiceId ? shiftById(state, choiceId) : undefined]
+      : [rs, ...swap.offeredShiftIds.map((id) => shiftById(state, id))].filter(
+          (s) => s && (historyOf(s).at(-1)?.fromUserId ?? s.originalUserId) === swap.targetId,
+        );
+  const ids = incoming.flatMap((s) => s ?? []);
+  const keep = new Set(ids.map((s) => s.id));
+  const seen = new Map<string, PersonalEvent>();
+  for (const s of ids) {
+    const av = isAvailable({ userId: swap.targetId, startsAt: s.startsAt, endsAt: s.endsAt }, state, {
+      ignoreShiftIds: [...keep],
+      includePersonal: true,
+    });
+    for (const ev of av.personalConflicts ?? []) seen.set(ev.id, ev);
+  }
+  return [...seen.values()];
 }

@@ -42,8 +42,11 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           a ausência no grupo e só aparece para você e para os gerentes do grupo.
         </li>
         <li>
-          <strong>Agenda pessoal:</strong> é privada. Ninguém vê os detalhes, nem o gerente. Os outros enxergam apenas
-          se você está disponível ou indisponível, sem o motivo.
+          <strong>Agenda pessoal:</strong> os compromissos que você cadastra no app e, se você ligar a integração, os
+          eventos trazidos do seu Google Agenda (título, data, horário e local). Só você vê. Ninguém mais tem acesso,
+          nem o gerente, e eles não deixam você “indisponível” para o grupo. Servem para mostrar tudo junto no seu
+          calendário e para avisar você, antes de aceitar uma troca ou extra, que já tem outro compromisso no mesmo
+          horário.
         </li>
         <li>
           <strong>Notificações:</strong> o histórico das notificações e, se você ativar o aviso no aparelho, a inscrição
@@ -66,19 +69,24 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           <code>profile</code>, só para identificar você e preencher seu nome, e-mail e foto.
         </p>
         <p>
-          <strong>Permissões planejadas, só se você ativar a integração com o Google Agenda:</strong>
+          <strong>Permissões pedidas só se você ativar a integração com o Google Agenda:</strong>
         </p>
         <ul>
           <li>
-            <code>calendar.app.created</code>: criar e gerenciar apenas uma agenda secundária chamada “Plantões”, criada
-            pelo app. Não acessamos suas outras agendas nem seus outros eventos.
+            <code>calendar.app.created</code>: criar e manter uma agenda separada chamada “Plantões”, onde colocamos os
+            seus plantões. Não alteramos nem apagamos eventos das suas outras agendas.
           </li>
           <li>
-            <code>calendar.freebusy</code> (opcional): ler apenas os horários em que você está livre ou ocupado, sem
-            títulos nem detalhes de eventos.
+            <code>calendar.events.readonly</code>: ler os eventos das suas agendas (título, data, horário e local) para
+            mostrá-los na sua agenda pessoal dentro do app e avisar sobre horários que coincidem com plantões. É só
+            leitura: não criamos, editamos nem apagamos esses eventos.
           </li>
         </ul>
-        <p>Essas permissões só são pedidas quando você liga a integração, e você pode desligá-la quando quiser.</p>
+        <p>
+          Esses eventos ficam visíveis apenas para você. Eles não são mostrados ao gerente nem aos colegas, e não são
+          usados para nenhuma outra finalidade. Essas permissões só são pedidas quando você liga a integração. Ao
+          desligá-la, apagamos os eventos trazidos do Google Agenda.
+        </p>
         <p>
           Não vendemos dados do Google, não os usamos para publicidade e não os usamos para treinar modelos de
           inteligência artificial. Pessoas não leem esses dados, exceto com o seu consentimento, por necessidade de
