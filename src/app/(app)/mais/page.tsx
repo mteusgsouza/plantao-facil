@@ -7,7 +7,6 @@ import {
   CalendarDays,
   ChevronRight,
   FileText,
-  LogOut,
   RotateCcw,
   Settings,
   UserCog,
@@ -20,6 +19,9 @@ import { ThemePicker } from '@/components/common/ThemePicker';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { MANAGER_NAV } from '@/components/shell/nav';
+import { SignOutButton } from '@/components/shell/SignOutButton';
+import { withProfile } from '@/lib/auth/profile';
+import { useAuthProfile } from '@/lib/auth/useAuthProfile';
 import { userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 
@@ -51,7 +53,9 @@ function Row({ href, label, icon: Icon }: { href: string; label: string; icon: L
 
 export default function MaisPage() {
   const { state, currentUserId, viewAs, resetMock } = useMockStore();
-  const me = userById(state, currentUserId);
+  const { profile } = useAuthProfile();
+  // Nome, e-mail e foto vêm do perfil real (Supabase); grupos e plantões ainda são do mock.
+  const me = withProfile(userById(state, currentUserId), profile);
   return (
     <div>
       <PageHeader title="Mais" />
@@ -91,12 +95,7 @@ export default function MaisPage() {
         >
           <RotateCcw /> Resetar dados do mock
         </Button>
-        <Link
-          href="/login"
-          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium text-destructive hover:bg-destructive/10"
-        >
-          <LogOut className="size-4" /> Sair
-        </Link>
+        <SignOutButton />
       </div>
     </div>
   );

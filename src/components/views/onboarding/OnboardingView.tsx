@@ -54,10 +54,14 @@ export function OnboardingView() {
         onNext={o.next}
         onBack={o.back}
         onConfirmGroup={o.confirmGroup}
-        onCreateSchedule={() =>
-          router.push(o.form.mode === 'join' ? '/escala/nova?from=onboarding&join=1' : '/escala/nova?from=onboarding')
-        }
-        onSkip={() => router.push('/calendario')}
+        onCreateSchedule={() => {
+          o.finish();
+          router.push(o.form.mode === 'join' ? '/escala/nova?from=onboarding&join=1' : '/escala/nova?from=onboarding');
+        }}
+        onSkip={() => {
+          o.finish();
+          router.push('/calendario');
+        }}
       />
     </main>
   );

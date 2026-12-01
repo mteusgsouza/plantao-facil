@@ -13,6 +13,10 @@ usuário validar as telas; depois Fase 1+ com Supabase (Auth Google, RLS, pg_cro
 - **Fase 1 começando:** o usuário já conectou o Supabase com Auth do Google (projeto `gvdkfwhzobtyyppxrbhl`,
   provavelmente via integração Vercel; OAuth configurado no Google Cloud com a callback do Supabase). Backend = Supabase
   (regra A-07). Implementação delegada a um agente Sonnet (fork desta sessão).
+- **Fase 1 · etapa 1 (branch `fase-1-auth`):** login real com Google, `/auth/callback`, `src/proxy.ts` protegendo as
+  rotas, "Sair", migration de `profiles` (trigger + RLS) e nome/e-mail/foto reais em Mais e no onboarding (A-08,
+  A-09). Falta o usuário aplicar a migration e fazer o login completo para confirmar. Próximas etapas: grupos,
+  membros e escalas no banco (tabelas do plano, seção 2), trocando o mock tela a tela.
 - Últimas levas do mock: tela de entrada com a logo, tema Sistema/Claro/Escuro, bloco "Para você responder", entrada
   no grupo com aprovação do gerente, "Minha escala" com pedido de mudança, horário flexível por pessoa (P-08) e
   textos sem "dobra"/"turma" (L-02).

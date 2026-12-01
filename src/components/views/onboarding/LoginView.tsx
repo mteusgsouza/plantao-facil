@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 import { BrandOrbit } from './BrandOrbit';
 import { GoogleButton } from './GoogleButton';
+import { LoginError } from './LoginError';
 import { LoginFeatures } from './LoginFeatures';
 
 const LINK = 'font-medium text-foreground underline underline-offset-4';
@@ -50,7 +51,8 @@ function SignInSide() {
           <p className="text-muted-foreground">Entre para ver sua escala, pedir trocas e acompanhar o seu grupo.</p>
         </div>
         <div className="space-y-3">
-          <GoogleButton href="/onboarding">Entrar com Google</GoogleButton>
+          <LoginError />
+          <GoogleButton>Entrar com Google</GoogleButton>
           <p className="text-center text-xs text-muted-foreground">Sem senha. Usamos só seu nome, e-mail e foto.</p>
         </div>
         <p className="text-center text-xs text-balance text-muted-foreground">

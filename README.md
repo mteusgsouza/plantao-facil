@@ -1,9 +1,9 @@
-# Meu Plantão (mock navegável)
+# Meu Plantão
 
-PWA de escalas de plantão, só front-end com dados falsos (pt-BR). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
+PWA de escalas de plantão (pt-BR). Fase 1 em andamento: login real com Google (Supabase Auth); o resto ainda usa dados falsos (`src/lib/mock/`). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
 
 ```
-npm run dev     # http://localhost:3000  (abre em /calendario)
+npm run dev     # http://localhost:3000  (sem sessão vai para /login)
 npm run build
 npm test        # vitest
 ```
@@ -96,9 +96,29 @@ export function EmptyState({ title, className, classNames, ...props }: EmptyStat
 
 Partes: `MonthGrid` (root, header, title, weekdays, weekday, grid, cell, dayNumber, content, marks, mark; `cellClassName` segue valendo), `ShiftCard` (root, link, icon, header, meta, swap, coworkers, footer), `ShiftChip`/`ShiftPairChip`, `PageHeader` (root, back, title, subtitle, actions), `EmptyState` (root, icon, title, description, action), `StatTile`, `UserAvatar`, `AvatarStack`, `AgendaList`, `PageSkeleton` (`variant: 'list'|'dashboard'`), `AppShell`. `PageSkeleton` é único (`ManagerGate` só o reexporta).
 
+## Supabase (Fase 1)
+
+**Variáveis** (`.env.local`, nunca commitado; a integração Vercel ↔ Supabase cria todas): o app lê só
+`NEXT_PUBLIC_SUPABASE_URL` (ou `SUPABASE_URL`, exposta pelo `next.config.ts`) e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+(ou `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Para trazer da Vercel: `npx vercel env pull .env.local`. Senão, copie de
+Supabase › Project Settings › API (Project URL e Publishable key). A chave secreta/service role não é usada.
+
+**Código:** `src/lib/supabase/` (`client.ts` navegador, `server.ts` Route Handlers, `proxy.ts` renovação de sessão),
+`src/proxy.ts` (proxy do Next 16, protege as rotas), `src/app/auth/callback/route.ts`, `src/lib/auth/` (`routes.ts` e
+`profile.ts` puros e testados; `useAuthProfile.ts` com `useAuthProfile`, `signInWithGoogle`, `signOut`,
+`updateMyProfile`). Regras A-07 a A-09 em `docs/regras.md`.
+
+**Banco:** `supabase/migrations/20261201000000_profiles.sql` cria `public.profiles` (nome, e-mail, foto, fuso
+`America/Sao_Paulo`, silêncio 22:00–06:00, `onboarded_at`), o trigger que cria o perfil no primeiro login a partir dos
+dados do Google e o RLS. Aplicar: colar no SQL Editor do painel e rodar, ou pela CLI:
+`npx supabase link --project-ref <ref>` e `npx supabase db push`.
+
+**Painel do Supabase › Authentication › URL Configuration:** Site URL do domínio de produção e Redirect URLs com
+`http://localhost:3000/**`, `http://localhost:3111/**` (porta do preview) e os domínios publicados (`https://…/**`).
+
 ## Rotas
 
-Fora do shell: `/login`, `/onboarding`, `/escala/nova` (aceita `?group=<id>`, `?from=onboarding&join=1`). Dentro de `(app)` (shell com bottom nav no mobile / sidebar em md+): `/calendario`, `/escala` (Minha escala), `/grupo`, `/plantao/[id]`, `/pedidos` (abas Trocas/Folgas/Extras; `/trocas` redireciona), `/pedidos/folga/nova`, `/pedidos/extra/nova`, `/trocas/nova`, `/gerente/pedidos`, `/agenda`, `/meu-mes`, `/notificacoes`, `/notificacoes/preferencias`, `/gerente`, `/gerente/extra`, `/gerente/relatorio`, `/gerente/membros`, `/mais` (pronta). `/` redireciona para `/calendario`. Todas as demais são `Placeholder` ("Em construção"): troque o conteúdo mantendo o caminho.
+Fora do shell: `/login` (pública; mostra aviso com `?erro=login`), `/auth/callback` (pública), `/onboarding`, `/escala/nova` (aceita `?group=<id>`, `?from=onboarding&join=1`). Dentro de `(app)` (shell com bottom nav no mobile / sidebar em md+): `/calendario`, `/escala` (Minha escala), `/grupo`, `/plantao/[id]`, `/pedidos` (abas Trocas/Folgas/Extras; `/trocas` redireciona), `/pedidos/folga/nova`, `/pedidos/extra/nova`, `/trocas/nova`, `/gerente/pedidos`, `/agenda`, `/meu-mes`, `/notificacoes`, `/notificacoes/preferencias`, `/gerente`, `/gerente/extra`, `/gerente/relatorio`, `/gerente/membros`, `/mais` (pronta). `/` redireciona para `/calendario`. Tudo exceto `/login` e `/auth/callback` exige sessão (`src/proxy.ts`). Todas as demais são `Placeholder` ("Em construção"): troque o conteúdo mantendo o caminho.
 
 Dicas Next 16 (`cacheComponents`): hooks de URL (`usePathname`, `useSearchParams`) em componentes cliente precisam estar dentro de `<Suspense>`; em `plantao/[id]` use `useParams()` num componente cliente (ou `await params` dentro de Suspense).
 

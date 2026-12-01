@@ -86,6 +86,8 @@ export function UserAvatar({
           alt={user?.name ?? ''}
           className={cn('size-full object-cover', classNames?.image)}
           draggable={false}
+          // Fotos do Google (lh3.googleusercontent.com) podem ser recusadas com Referer de outro site.
+          referrerPolicy="no-referrer"
         />
       ) : (
         initials(user?.name ?? '?')

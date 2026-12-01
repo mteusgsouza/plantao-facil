@@ -166,6 +166,16 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   Agenda). Motivo: o app depende de peças que o Supabase já traz juntas: RLS para a privacidade, `pg_cron` a cada
   minuto para as notificações, Edge Functions/webhooks para o sync com o Google Agenda e Storage para atestados. Neon
   exigiria montar auth, cron, storage e jobs à parte. Plano gratuito pausa após 1 semana sem uso (só afeta dev).
+- **A-08** Auth e sessão (Fase 1): login só com Google pelo Supabase Auth (`signInWithOAuth`, `access_type=offline`,
+  `prompt=consent`), volta em `/auth/callback` (troca o código pela sessão em cookies) e segue para `/onboarding` no
+  primeiro acesso (`profiles.onboarded_at` vazio) ou para a página pedida (`?next=`, só caminhos internos) /
+  `/calendario`. `src/proxy.ts` (o antigo middleware no Next 16) renova a sessão a cada requisição e faz a checagem
+  otimista: rotas do app, `/onboarding` e `/escala/**` sem sessão → `/login?next=…`; `/login` com sessão →
+  calendário. Quem protege os dados é o **RLS** (`profiles`: cada um lê e edita só o próprio). O app usa só a chave
+  publicável; a chave secreta/service role nunca vai para o código. "Sair" em Mais encerra a sessão e volta ao login.
+- **A-09** Migração gradual do mock: nesta etapa só nome, e-mail e foto do usuário logado vêm do perfil real
+  (`withProfile` em Mais e no onboarding); grupos, escalas, plantões e pedidos continuam em `src/lib/mock/` até as
+  próximas etapas.
 
 ---
 

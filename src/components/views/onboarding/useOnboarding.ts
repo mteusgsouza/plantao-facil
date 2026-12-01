@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { withProfile } from '@/lib/auth/profile';
+import { updateMyProfile, useAuthProfile } from '@/lib/auth/useAuthProfile';
 import { membersOfGroup, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 
@@ -38,12 +40,21 @@ export function useOnboarding() {
   const [notif, setNotif] = useState(true);
   const [gcal, setGcal] = useState(false);
 
-  const me = userById(state, currentUserId);
+  const { profile } = useAuthProfile();
+  // Nome, e-mail e foto do Google (perfil real); o grupo de exemplo ainda vem do mock.
+  const me = withProfile(userById(state, currentUserId), profile);
   const uti = state.groups[0];
   const utiMembers = uti ? membersOfGroup(state, uti.id) : [];
   const manager = utiMembers.find((m) => m.role === 'manager')?.user;
 
-  const next = () => setStep((s) => Math.min(ONBOARDING_STEPS.length - 1, s + 1));
+  const advance = () => setStep((s) => Math.min(ONBOARDING_STEPS.length - 1, s + 1));
+  /** No passo 1, grava no perfil o nome que a pessoa confirmou (se mudou). */
+  const next = () => {
+    const typed = name?.trim();
+    if (step === 0 && profile && typed && typed !== profile.full_name)
+      void updateMyProfile(profile.id, { full_name: typed });
+    advance();
+  };
 
   return {
     hydrated,
@@ -65,9 +76,14 @@ export function useOnboarding() {
     setGcal,
     next,
     back: () => setStep((s) => Math.max(0, s - 1)),
+    /** Saindo do onboarding: marca o perfil para os próximos logins irem direto ao calendário. */
+    finish: () => {
+      if (profile && !profile.onboarded_at)
+        void updateMyProfile(profile.id, { onboarded_at: new Date().toISOString() });
+    },
     confirmGroup: () => {
       if (form.mode === 'create') toast.success(`Grupo "${form.name.trim()}" criado`);
-      next();
+      advance();
     },
   };
 }

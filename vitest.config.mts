@@ -22,6 +22,12 @@ export default defineConfig({
         'src/lib/mock/store.tsx',
         // Provider do next-themes + efeito que sincroniza o <meta theme-color>: só cola, sem regra de negócio.
         'src/lib/ui/theme-provider.tsx',
+        // Cola com o Supabase (clientes, cookies do proxy, hook de perfil e OAuth): depende de rede/navegador/Next.
+        // As regras puras de rota e perfil ficam em auth/routes.ts e auth/profile.ts (testadas).
+        'src/lib/supabase/client.ts',
+        'src/lib/supabase/server.ts',
+        'src/lib/supabase/proxy.ts',
+        'src/lib/auth/useAuthProfile.ts',
         '**/*.test.{ts,tsx}',
         '**/*.d.ts',
       ],
