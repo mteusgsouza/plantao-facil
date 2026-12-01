@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
+import { SelectableRow } from '@/components/common/SelectableRow';
 import { UserAvatar } from '@/components/common/UserAvatar';
-import { cn } from '@/lib/utils';
 import type { ExtraCandidate } from './extra-utils';
 
 export interface ExtraMemberRowProps extends Omit<ComponentProps<'li'>, 'children' | 'onChange'> {
@@ -14,27 +14,18 @@ export function ExtraMemberRow({ candidate, checked, onPick, className, ...props
   const { user, count, doubleText } = candidate;
   return (
     <li data-slot="extra-member-row" data-selected={checked || undefined} {...props} className={className}>
-      <label
-        className={cn(
-          'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border bg-card p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
-          checked && 'border-primary bg-accent',
-        )}
-      >
-        <input
-          type="checkbox"
-          className="size-5 accent-[var(--primary)]"
-          checked={checked}
-          onChange={() => onPick(user.id)}
-        />
-        <UserAvatar user={user} size="sm" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{user.name}</span>
-          {doubleText ? <span className="block text-xs text-muted-foreground num">{doubleText}</span> : null}
-        </span>
-        <span className="text-xs text-muted-foreground num">
-          {count} {count === 1 ? 'plantão' : 'plantões'} no mês
-        </span>
-      </label>
+      <SelectableRow
+        checked={checked}
+        onCheckedChange={() => onPick(user.id)}
+        media={<UserAvatar user={user} size="sm" />}
+        title={user.name}
+        subtitle={doubleText ? <span className="num">{doubleText}</span> : undefined}
+        meta={
+          <span className="num">
+            {count} {count === 1 ? 'plantão' : 'plantões'} no mês
+          </span>
+        }
+      />
     </li>
   );
 }

@@ -16,8 +16,15 @@ const COLOR_RE = `(?:\\b${PALETTE}|${ARBITRARY}|${HEX})`.replace(/\//g, '\\/');
 const COLOR_MSG =
   'Cor hardcoded não é permitida (CLAUDE.md › Todo componente é estilizável, item 5). Use tokens: tone-*, --grp-*, --brand, bg-card, text-muted-foreground… (globals.css / src/lib/ui/colors.ts).';
 
+const INPUT_MSG =
+  'Não use <input type="checkbox|radio"> nativo (fica sem estilo no tema escuro). Use SelectableRow (common/) ou Checkbox (ui/).';
+
 const colorRule = [
   'error',
+  {
+    selector: 'JSXAttribute[name.name="type"][value.value=/^(checkbox|radio)$/]',
+    message: INPUT_MSG,
+  },
   { selector: `Literal[value=/${COLOR_RE}/]`, message: COLOR_MSG },
   { selector: `TemplateElement[value.raw=/${COLOR_RE}/]`, message: COLOR_MSG },
 ];

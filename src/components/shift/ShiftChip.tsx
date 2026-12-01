@@ -66,7 +66,8 @@ function resolveChip(props: ShiftChipProps): ChipModel {
     struck: isStruck(status),
     mark: markFor(status, kind),
     text: chipText({ label, shift, defaultStart, period }),
-    gv: colorBy === 'group' && groupColor ? groupColorVars(groupColor) : null,
+    // Folga aprovada: tom próprio (`off`), sem a cor do grupo.
+    gv: colorBy === 'group' && groupColor && status !== 'day_off' ? groupColorVars(groupColor) : null,
   };
 }
 
@@ -106,8 +107,8 @@ export function ShiftChip(allProps: ShiftChipProps) {
       {...props}
       className={cn(
         'inline-flex h-[18px] min-w-0 items-center gap-0.5 rounded-full border px-1.5 text-[10px] leading-none font-semibold num',
-        !gv && TONES[PERIOD_TONE[p]].soft,
-        struck && 'opacity-70',
+        !gv && TONES[status === 'day_off' ? 'off' : PERIOD_TONE[p]].soft,
+        (struck || status === 'day_off') && 'opacity-70',
         classNames.root,
         className,
       )}

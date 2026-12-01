@@ -1,9 +1,9 @@
 import { format } from 'date-fns';
 import { Ban, Send } from 'lucide-react';
 import type { ComponentProps } from 'react';
+import { SelectableRow } from '@/components/common/SelectableRow';
 import { ShiftChip } from '@/components/shift/ShiftChip';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { dayLabel, firstName } from '@/lib/format';
 import type { Shift, User } from '@/lib/types';
@@ -43,11 +43,13 @@ function WeekList({
           <ul className="space-y-1.5">
             {list.map((c) => (
               <li key={c.id}>
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border bg-card px-3 py-2 hover:bg-muted/50">
-                  <Checkbox checked={offered.includes(c.id)} onCheckedChange={(v) => onToggle(c.id, !!v)} />
-                  <span className="flex-1 font-medium num">{dayLabel(c.startsAt)}</span>
-                  <ShiftChip shift={c} label="time" />
-                </label>
+                <SelectableRow
+                  checked={offered.includes(c.id)}
+                  onCheckedChange={(v) => onToggle(c.id, v)}
+                  title={dayLabel(c.startsAt)}
+                  classNames={{ title: 'num' }}
+                  meta={<ShiftChip shift={c} label="time" />}
+                />
               </li>
             ))}
           </ul>
@@ -87,11 +89,13 @@ export function SwapOfferStep({
       ) : (
         <WeekList weeks={weeks} offered={offered} onToggle={onToggleOffer} />
       )}
-      <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-dashed bg-card px-3 py-2">
-        <Checkbox checked={noCounter} onCheckedChange={(v) => onToggleNoCounter(!!v)} />
-        <Ban className="size-4 text-muted-foreground" aria-hidden />
-        <span className="text-sm font-medium">Sem contrapartida (só cobertura)</span>
-      </label>
+      <SelectableRow
+        className="mt-3 border-dashed"
+        checked={noCounter}
+        onCheckedChange={onToggleNoCounter}
+        media={<Ban className="size-4 text-muted-foreground" aria-hidden />}
+        title="Sem contrapartida (só cobertura)"
+      />
       <Textarea
         className="mt-3"
         rows={3}

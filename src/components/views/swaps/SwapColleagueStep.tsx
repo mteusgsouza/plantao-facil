@@ -1,6 +1,7 @@
-import { Check, Search, Users } from 'lucide-react';
+import { Search, Users } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { EmptyState } from '@/components/common/EmptyState';
+import { SelectableRow } from '@/components/common/SelectableRow';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { Input } from '@/components/ui/input';
 import type { User } from '@/lib/types';
@@ -47,32 +48,24 @@ export function SwapColleagueStep({
           description={`Nenhum colega em ${groupName ?? 'grupo'} com esse nome.`}
         />
       ) : (
-        <ul className="grid gap-2 md:grid-cols-2">
+        <ul role="radiogroup" aria-label="Colega" className="grid gap-2 md:grid-cols-2">
           {members.map(({ user, available }) => {
             const selected = targetId === user.id;
             return (
               <li key={user.id}>
-                <button
-                  type="button"
+                <SelectableRow
+                  mode="radio"
+                  checked={selected}
                   disabled={!available}
-                  aria-pressed={selected}
-                  data-selected={selected || undefined}
-                  onClick={() => onChoose(user.id)}
-                  className={cn(
-                    'flex min-h-14 w-full items-center gap-3 rounded-xl border bg-card p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    available ? 'hover:bg-muted/50' : 'cursor-not-allowed opacity-60',
-                    selected && 'border-primary ring-2 ring-primary/40',
-                  )}
-                >
-                  <UserAvatar user={user} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{user.name}</span>
-                    <span className={cn('text-xs', available ? 'text-ok-fg' : 'text-muted-foreground')}>
+                  onCheckedChange={() => onChoose(user.id)}
+                  media={<UserAvatar user={user} />}
+                  title={user.name}
+                  subtitle={
+                    <span className={available ? 'text-ok-fg' : undefined}>
                       {available ? 'Disponível nesse dia' : 'Indisponível'}
                     </span>
-                  </span>
-                  {selected ? <Check className="size-5 text-primary" aria-hidden /> : null}
-                </button>
+                  }
+                />
               </li>
             );
           })}

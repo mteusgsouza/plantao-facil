@@ -53,7 +53,11 @@ function PairPart({
     <span
       data-slot="shift-pair-part"
       data-period={p}
-      className={cn('flex items-center gap-px', isStruck(shift.status) && 'opacity-60', classNames?.part)}
+      className={cn(
+        'flex items-center gap-px',
+        (isStruck(shift.status) || shift.status === 'day_off') && 'opacity-60',
+        classNames?.part,
+      )}
     >
       <Icon
         className={cn('size-[11px]', !gv && (p === 'day' ? 'text-day-fg' : 'text-night-fg'))}
