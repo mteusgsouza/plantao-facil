@@ -1,6 +1,11 @@
 import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 
+// Fuso do projeto (CLAUDE.md: America/Sao_Paulo). Testes e seed montam datas com `new Date(y, m, d, h)` (hora
+// local); sem fixar, o CI (UTC) interpreta "23h" como 20h em SP e quebra testes de silêncio/lembrete.
+// Definido aqui, antes de os workers nascerem, para valer igual no Windows, no Linux e no CI.
+process.env.TZ = 'America/Sao_Paulo';
+
 export default defineConfig({
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
   test: {

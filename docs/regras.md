@@ -10,6 +10,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - Mudança que contraria uma regra sem pedido explícito do usuário: pare e pergunte antes de implementar.
 - Cada regra tem um id (`P-03`, `U-07`…) para ser citada em commits, briefs e revisões.
 - Decisões revertidas não são apagadas: vão para [Decisões substituídas](#decisões-substituídas) com o motivo.
+- Ideias para depois ficam em [Horizonte de melhorias](#horizonte-de-melhorias).
 
 ---
 
@@ -127,6 +128,26 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **A-04** Persistência do mock em `localStorage` com versão (`escala-mock-vN`): mudou o formato do estado → suba a
   versão.
 - **A-05** PWA: manifest + ícones; service worker/offline (serwist) fica para depois.
+- **A-06** Testes rodam sempre no fuso `America/Sao_Paulo` (fixado em `vitest.config.mts`), igual em qualquer
+  máquina e no CI.
+
+---
+
+## Horizonte de melhorias
+
+Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a em regra acima e tire daqui.
+
+- **H-01 Quality gate de testes** — hoje o gate só mede cobertura de `src/lib` e passa com testes que dependem da
+  máquina (caso real: testes de silêncio quebraram no CI em UTC). A melhorar:
+  - CI roda a suíte em mais de um fuso (ex.: `TZ=UTC` e `TZ=Asia/Tokyo`, além do padrão) para pegar dependência
+    escondida de fuso;
+  - regra de lint/helper que impeça montar horários de teste com `new Date(y, m, d, h)` sem passar pelo fuso do
+    projeto (`zonedTime`);
+  - testes de componentes (jsdom + Testing Library) para fluxos críticos: aceitar extra/troca com emenda, pedidos;
+  - e2e (Playwright) dos fluxos principais em 375px, previstos no plano original;
+  - testes rodando em ordem aleatória (`sequence.shuffle`) para pegar dependência entre testes.
+- **H-02 Cores da marca na UI** — levar âmbar/marinho da logo para botões, `--brand` e `theme_color` (ver M-05).
+- **H-03 PWA offline** — service worker com serwist (ver A-05).
 
 ---
 
