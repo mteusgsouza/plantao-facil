@@ -3,12 +3,28 @@ import { cyclePhases, generateShifts } from './generate';
 import type { Group, SchedulePattern } from '../types';
 
 const group: Group = {
-  id: 'g', name: 'G', timezone: 'America/Sao_Paulo', dayStart: '07:00', nightStart: '19:00',
-  color: 'teal', minStaffDay: 3, minStaffNight: 2, minRestHours: 11,
+  id: 'g',
+  name: 'G',
+  timezone: 'America/Sao_Paulo',
+  dayStart: '07:00',
+  nightStart: '19:00',
+  color: 'teal',
+  minStaffDay: 3,
+  minStaffNight: 2,
+  minRestHours: 11,
 };
 const pattern = (anchor: Date, over: Partial<SchedulePattern> = {}): SchedulePattern => ({
-  id: 'p1', userId: 'u1', groupId: 'g', kind: 'cycle', startTime: '07:00', anchorStart: anchor.toISOString(),
-  dutyHours: 12, cycleHours: 48, label: '12x36', active: true, ...over,
+  id: 'p1',
+  userId: 'u1',
+  groupId: 'g',
+  kind: 'cycle',
+  startTime: '07:00',
+  anchorStart: anchor.toISOString(),
+  dutyHours: 12,
+  cycleHours: 48,
+  label: '12x36',
+  active: true,
+  ...over,
 });
 
 describe('generateShifts', () => {
@@ -40,7 +56,9 @@ describe('generateShifts', () => {
     const p = pattern(new Date(2026, 10, 29, 7));
     const s = generateShifts(p, group, new Date(2026, 10, 28), new Date(2026, 11, 5));
     expect(s.map((x) => [new Date(x.startsAt).getMonth(), new Date(x.startsAt).getDate()])).toEqual([
-      [10, 29], [11, 1], [11, 3],
+      [10, 29],
+      [11, 1],
+      [11, 3],
     ]);
   });
 
@@ -66,8 +84,18 @@ describe('generateShifts', () => {
   });
 
   const parity = (parity: 'even' | 'odd', over: Partial<SchedulePattern> = {}): SchedulePattern => ({
-    id: 'pp', userId: 'u1', groupId: 'g', kind: 'parity', parity, startTime: '19:00',
-    anchorStart: new Date(2026, 10, 1).toISOString(), dutyHours: 12, cycleHours: 48, label: 'Dias pares', active: true, ...over,
+    id: 'pp',
+    userId: 'u1',
+    groupId: 'g',
+    kind: 'parity',
+    parity,
+    startTime: '19:00',
+    anchorStart: new Date(2026, 10, 1).toISOString(),
+    dutyHours: 12,
+    cycleHours: 48,
+    label: 'Dias pares',
+    active: true,
+    ...over,
   });
   const dm = (x: { startsAt: string }) => [new Date(x.startsAt).getMonth(), new Date(x.startsAt).getDate()];
 
@@ -79,11 +107,21 @@ describe('generateShifts', () => {
 
   it('dias impares de dez para jan: 31/12 e 01/01 ambos entram', () => {
     const s = generateShifts(parity('odd'), group, new Date(2026, 11, 29, 8), new Date(2027, 0, 4));
-    expect(s.map(dm)).toEqual([[11, 29], [11, 31], [0, 1], [0, 3]]);
+    expect(s.map(dm)).toEqual([
+      [11, 29],
+      [11, 31],
+      [0, 1],
+      [0, 3],
+    ]);
   });
 
   it('paridade nao gera antes da ancora', () => {
-    const s = generateShifts(parity('even', { anchorStart: new Date(2026, 11, 10).toISOString() }), group, new Date(2026, 11, 1), new Date(2026, 11, 14));
+    const s = generateShifts(
+      parity('even', { anchorStart: new Date(2026, 11, 10).toISOString() }),
+      group,
+      new Date(2026, 11, 1),
+      new Date(2026, 11, 14),
+    );
     expect(s.map((x) => new Date(x.startsAt).getDate())).toEqual([10, 12]);
   });
 
@@ -98,9 +136,14 @@ describe('generateShifts', () => {
     const phases = cyclePhases(48, '07:00', new Date(2026, 11, 1, 9));
     expect(phases).toHaveLength(2);
     const days = phases.map((a) =>
-      generateShifts(pattern(a), group, new Date(2026, 11, 1), new Date(2026, 11, 8)).map((x) => new Date(x.startsAt).getDate()),
+      generateShifts(pattern(a), group, new Date(2026, 11, 1), new Date(2026, 11, 8)).map((x) =>
+        new Date(x.startsAt).getDate(),
+      ),
     );
-    expect(days).toEqual([[1, 3, 5, 7], [2, 4, 6]]);
+    expect(days).toEqual([
+      [1, 3, 5, 7],
+      [2, 4, 6],
+    ]);
   });
 
   it('numero de fases: 24x72 => 4, 12x60 => 3', () => {

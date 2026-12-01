@@ -20,7 +20,12 @@ export interface RosterSlot {
 }
 
 /** Escalados de um dia do grupo, separados por período (ausentes por último). Helper local da visão do grupo. */
-export function rosterForDay(state: MockState, groupId: string, date: Date, currentUserId: string): Record<Period, RosterSlot> {
+export function rosterForDay(
+  state: MockState,
+  groupId: string,
+  date: Date,
+  currentUserId: string,
+): Record<Period, RosterSlot> {
   const shifts = shiftsForGroupDay(state, groupId, date).filter((s) => s.status !== 'cancelled');
   const staffing = staffingForDay(state, groupId, date);
   const build = (period: Period): RosterSlot => {

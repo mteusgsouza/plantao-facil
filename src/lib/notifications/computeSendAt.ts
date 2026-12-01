@@ -15,14 +15,28 @@ export const DEFAULT_TZ = 'America/Sao_Paulo';
 const POST_NIGHT_START = 7 * 60;
 const POST_NIGHT_END = 14 * 60;
 
-interface Parts { y: number; m: number; d: number; h: number; min: number }
+export interface DayParts {
+  y: number;
+  m: number;
+  d: number;
+}
+interface Parts extends DayParts {
+  h: number;
+  min: number;
+}
 
 const fmtCache = new Map<string, Intl.DateTimeFormat>();
 function fmt(tz: string) {
   let f = fmtCache.get(tz);
   if (!f) {
     f = new Intl.DateTimeFormat('en-US', {
-      timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric',
+      timeZone: tz,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
     });
     fmtCache.set(tz, f);
   }
@@ -37,7 +51,8 @@ export function partsInTz(date: Date, tz: string = DEFAULT_TZ): Parts {
 }
 
 /** Instante correspondente à data/hora local `tz` (dia pode transbordar: d=0, d=32...). */
-export function zonedTime(y: number, m: number, d: number, minutesOfDay: number, tz: string = DEFAULT_TZ): Date {
+export function zonedTime(day: DayParts, minutesOfDay: number, tz: string = DEFAULT_TZ): Date {
+  const { y, m, d } = day;
   const wall = Date.UTC(y, m - 1, d, 0, minutesOfDay);
   let guess = wall;
   for (let i = 0; i < 3; i++) {
@@ -55,7 +70,11 @@ export const hhmm = (s: string): number => {
   return (h ?? 0) * 60 + (m ?? 0);
 };
 
-interface Window { start: Date; end: Date; kind: 'sleep' | 'postNight' }
+interface Window {
+  start: Date;
+  end: Date;
+  kind: 'sleep' | 'postNight';
+}
 
 /** Janelas de silêncio que podem tocar o dia local de `around` (dia anterior, o dia e o seguinte). */
 function windowsAround(around: Date, prefs: NotificationPrefs, userShifts: Shift[], tz: string): Window[] {
@@ -65,8 +84,8 @@ function windowsAround(around: Date, prefs: NotificationPrefs, userShifts: Shift
   const qe = hhmm(prefs.quietEnd);
   if (qs !== qe) {
     for (let off = -1; off <= 1; off++) {
-      const start = zonedTime(p.y, p.m, p.d + off, qs, tz);
-      const end = zonedTime(p.y, p.m, p.d + off + (qs > qe ? 1 : 0), qe, tz);
+      const start = zonedTime({ y: p.y, m: p.m, d: p.d + off }, qs, tz);
+      const end = zonedTime({ y: p.y, m: p.m, d: p.d + off + (qs > qe ? 1 : 0) }, qe, tz);
       out.push({ start, end, kind: 'sleep' });
     }
   }
@@ -75,8 +94,8 @@ function windowsAround(around: Date, prefs: NotificationPrefs, userShifts: Shift
       if (s.period !== 'night' || (s.status !== 'scheduled' && s.status !== 'swapped')) continue;
       const e = partsInTz(new Date(s.endsAt), tz);
       out.push({
-        start: zonedTime(e.y, e.m, e.d, POST_NIGHT_START, tz),
-        end: zonedTime(e.y, e.m, e.d, POST_NIGHT_END, tz),
+        start: zonedTime({ y: e.y, m: e.m, d: e.d }, POST_NIGHT_START, tz),
+        end: zonedTime({ y: e.y, m: e.m, d: e.d }, POST_NIGHT_END, tz),
         kind: 'postNight',
       });
     }
@@ -91,32 +110,40 @@ function baseReminder(shift: Shift, prefs: NotificationPrefs, tz: string): Date 
   const s = partsInTz(new Date(shift.startsAt), tz);
   if (shift.period === 'day') {
     switch (prefs.dayShiftReminder) {
-      case 'off': return null;
-      case 'eve_20h': return zonedTime(s.y, s.m, s.d - 1, 20 * 60, tz);
-      case 'eve_21h': return zonedTime(s.y, s.m, s.d - 1, 21 * 60, tz);
-      case 'same_day_05h': return zonedTime(s.y, s.m, s.d, 5 * 60, tz);
+      case 'off':
+        return null;
+      case 'eve_20h':
+        return zonedTime({ y: s.y, m: s.m, d: s.d - 1 }, 20 * 60, tz);
+      case 'eve_21h':
+        return zonedTime({ y: s.y, m: s.m, d: s.d - 1 }, 21 * 60, tz);
+      case 'same_day_05h':
+        return zonedTime({ y: s.y, m: s.m, d: s.d }, 5 * 60, tz);
     }
   }
   switch (prefs.nightShiftReminder) {
-    case 'off': return null;
-    case 'same_day_12h': return zonedTime(s.y, s.m, s.d, 12 * 60, tz);
-    case 'same_day_15h': return zonedTime(s.y, s.m, s.d, 15 * 60, tz);
-    case 'same_day_17h': return zonedTime(s.y, s.m, s.d, 17 * 60, tz);
+    case 'off':
+      return null;
+    case 'same_day_12h':
+      return zonedTime({ y: s.y, m: s.m, d: s.d }, 12 * 60, tz);
+    case 'same_day_15h':
+      return zonedTime({ y: s.y, m: s.m, d: s.d }, 15 * 60, tz);
+    case 'same_day_17h':
+      return zonedTime({ y: s.y, m: s.m, d: s.d }, 17 * 60, tz);
   }
   return null;
 }
 
 /**
  * Quando avisar sobre um plantão. `null` = lembrete desligado (ou sem horário válido antes do plantão).
- * `userShifts` = plantões do usuário (para detectar a saída de um noturno). `now` opcional evita datas passadas.
+ * `userShifts` = plantões do usuário (para detectar a saída de um noturno). `opts.now` opcional evita datas passadas; `opts.tz` (padrão America/Sao_Paulo).
  */
 export function computeShiftReminder(
   shift: Shift,
   prefs: NotificationPrefs,
   userShifts: Shift[],
-  tz: string = DEFAULT_TZ,
-  now?: Date,
+  opts: { tz?: string; now?: Date } = {},
 ): Date | null {
+  const { tz = DEFAULT_TZ, now } = opts;
   const base = baseReminder(shift, prefs, tz);
   if (!base) return null;
   const startMs = new Date(shift.startsAt).getTime();
@@ -147,9 +174,9 @@ export function computeEventSendAt(
   createdAt: Date | string,
   prefs: NotificationPrefs,
   userShifts: Shift[],
-  opts: { urgent?: boolean } = {},
-  tz: string = DEFAULT_TZ,
+  opts: { urgent?: boolean; tz?: string } = {},
 ): Date {
+  const tz = opts.tz ?? DEFAULT_TZ;
   const created = typeof createdAt === 'string' ? new Date(createdAt) : createdAt;
   if (opts.urgent && prefs.allowUrgent) return created;
   const wins = windowsAround(created, prefs, userShifts, tz);
@@ -161,4 +188,3 @@ export function computeEventSendAt(
   }
   return t;
 }
-

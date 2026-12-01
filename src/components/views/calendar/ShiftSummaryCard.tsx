@@ -1,0 +1,79 @@
+'use client';
+
+import { parseISO } from 'date-fns';
+import { Clock, Moon, Sun, Users } from 'lucide-react';
+import { DoubleBadge } from '@/components/shift/DoubleInfo';
+import { ShiftStatusBadge } from '@/components/common/StatusBadge';
+import { UserAvatar } from '@/components/common/UserAvatar';
+import { formatDayLong, formatRange, periodLabel } from '@/lib/format';
+import type { Group, Shift, User } from '@/lib/types';
+import { PERIOD_TONE, TONES } from '@/lib/ui/colors';
+import { cn } from '@/lib/utils';
+
+export interface ShiftSummaryCardProps extends React.ComponentProps<'div'> {
+  shift: Shift;
+  group?: Group;
+  assignee?: User;
+  mine: boolean;
+  doubleHours?: number;
+}
+
+/** Cartão colorido do topo do detalhe: dia, período, duração, grupo e escalado. */
+export function ShiftSummaryCard({
+  shift,
+  group,
+  assignee,
+  mine,
+  doubleHours,
+  className,
+  ...props
+}: ShiftSummaryCardProps) {
+  const Icon = shift.period === 'day' ? Sun : Moon;
+  const hours = (parseISO(shift.endsAt).getTime() - parseISO(shift.startsAt).getTime()) / 3_600_000;
+  return (
+    <div
+      data-slot="shift-summary-card"
+      {...props}
+      className={cn('rounded-2xl border p-4', TONES[PERIOD_TONE[shift.period]].soft, className)}
+    >
+      <div className="flex items-start gap-3">
+        <Icon className="size-10 shrink-0" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-xl leading-tight font-bold capitalize">{formatDayLong(shift.startsAt)}</p>
+          <p className="mt-0.5 text-sm">
+            {periodLabel(shift.period)} · <span className="num">{formatRange(shift.startsAt, shift.endsAt)}</span>
+          </p>
+        </div>
+        <ShiftStatusBadge status={shift.status} kind={shift.kind} />
+      </div>
+      <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <div className="flex items-center gap-1.5">
+          <Clock className="size-4" aria-hidden />
+          <dt className="sr-only">Duração</dt>
+          <dd className="num">{hours} horas</dd>
+        </div>
+        {doubleHours !== undefined ? (
+          <div>
+            <dt className="sr-only">Dobra</dt>
+            <dd>
+              <DoubleBadge hours={doubleHours} />
+            </dd>
+          </div>
+        ) : null}
+        {group ? (
+          <div className="flex items-center gap-1.5">
+            <Users className="size-4" aria-hidden />
+            <dt className="sr-only">Grupo</dt>
+            <dd>{group.name}</dd>
+          </div>
+        ) : null}
+      </dl>
+      <div className="mt-3 flex items-center gap-2 border-t border-current/20 pt-3 text-sm">
+        <UserAvatar user={assignee} size="sm" />
+        <span>
+          Escalado: <strong>{mine ? 'Você' : (assignee?.name ?? '—')}</strong>
+        </span>
+      </div>
+    </div>
+  );
+}

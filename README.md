@@ -15,11 +15,14 @@ npm test        # vitest
 - `src/lib/types.ts` contrato de tipos (+ `MockState`, `StaffingLevel`).
 - `src/lib/schedule/generate.ts` `generateShifts(pattern, group, from, to)`, `periodFor`, `shiftId`, `eachDay`. Ciclo a partir de `anchorStart` (nada antes da âncora); período pela hora de início vs `dayStart/nightStart`.
 - `src/lib/schedule/doubles.ts` `findDoubles(shifts)` -> `{first, second, hours}[]` (dobra = plantões ativos do mesmo usuário emendados; 24h seguidas), `doubleFor`, `isDoubleDay`, `previewDouble(userShifts, candidato)`. Selo "24h" em `components/shift/DoubleInfo`. Seed: dobra aceita em 05/12 (extra `x2`) e convite pendente `x3` (07/12) que gera dobra.
-- `src/lib/schedule/availability.ts` `isAvailable(userId, startsAt, endsAt, state, minRestHours, opts?)` -> `{ok, reason?: 'overlap'|'absence'|'rest'|'personal'}`. Considera plantões `scheduled/swapped` do usuário em qualquer grupo. `opts.ignoreShiftIds` ignora plantões (ex.: o que seria cedido na troca).
+- `src/lib/schedule/availability.ts` `isAvailable({ userId, startsAt, endsAt }, state, { minRestHours?, ignoreShiftIds? }?)` -> `{ok, reason?: 'overlap'|'absence'|'personal', warnings?: ('rest'|'double')[]}`. Considera plantões `scheduled/swapped` do usuário em qualquer grupo. `minRestHours` (padrão 0) só gera o aviso `rest`; `ignoreShiftIds` ignora plantões (ex.: o que seria cedido na troca).
+- `src/lib/notifications/computeSendAt.ts` `computeShiftReminder(shift, prefs, userShifts, { tz?, now? }?)`, `computeEventSendAt(createdAt, prefs, userShifts, { urgent?, tz? }?)`, `zonedTime({ y, m, d }, minutesOfDay, tz?)`.
 - `src/lib/format.ts` formatadores pt-BR: `formatDayShort` ("seg, 02/12"), `formatHour` ("07h"), `formatRange` ("07h–19h"), `formatMonth` ("dezembro 2026"), `formatDayLong`, `formatShiftWhen`, `formatRelative`, `firstName`, `initials`...
 - `src/lib/ui/colors.ts` `TONES[tone]` (`soft`, `solid`, `text`, `bg`, `border`, `dot`), `PERIOD_TONE`, `LEVEL_TONE`, `STATUS_TONE`, rótulos. Tons: `day night swapped absent medical extra personal ok warn critical`. Em `globals.css` cada tom tem vars `--tone-X`, `-soft`, `-fg`, `-border` (claro/escuro via `prefers-color-scheme`), cores Tailwind (`bg-day-soft text-day-fg border-day-border bg-day`) e utilitários `.tone-day`, `.tone-day-solid`...
 - `src/lib/mock/seed.ts` `createSeedState()`, `MOCK_NOW`, `CURRENT_USER_ID`, `SEED_FROM/SEED_TO` (nov/2026–fev/2027). Seed: trocas `sw1`(aceita, passada) `sw2`(aceita, u1↔u6, 09–10/12) `sw3`(pendente recebida pelo u1, de u5) `sw4`(pendente enviada pelo u1 a u6) `sw5`(recusada); falta `ab1` (u5, 04/12 diurno) e atestado `ab2` (u6, 02/12, com `attachmentName`); extra `x1` (UTI, 04/12 diurno, 2 vagas, u3 já aceitou); 4 eventos pessoais do u1 (1 `google`); 10 notificações (algumas com `sendAt` futuro: filtre por `sendAt <= now`). Dezembro na UTI tem dias ok, warn e critical.
-- `src/lib/mock/actions.ts` transições puras `(state, ...) => state` (testáveis sem React).
+- `src/lib/mock/actions/` transições puras `(state, ...) => state` (testáveis sem React), por assunto e reexportadas em `actions/index.ts`: `patterns` (createPattern), `swaps`, `absences`, `events` (eventos pessoais), `extras`, `settings` (notificações lidas, prefs, grupo, papel), `base` (`nowDate`, `newId`, `notif({ userId, type, title, body, link? })`).
+- `src/lib/mock/persist.ts` lógica pura do store: `parsePersisted`, `initialPersisted`, `acceptSwapResult`, `respondExtraResult` (o provider em `store.tsx` fica só com a cola React e fora da cobertura).
+- `src/lib/ui/theme.ts` `THEME_COLORS` e `MANIFEST_BACKGROUND`: únicas cores literais (themeColor/manifest). O resto usa tokens (`--on-solid` = texto sobre fundo sólido de tom, classe `text-on-solid`).
 - `src/lib/mock/store.tsx` `MockStoreProvider` (já no `app/layout.tsx`) + `useMockStore()`; persiste em `localStorage` (`escala-mock-v5`), SSR renderiza o seed e troca para o salvo ao hidratar (`hydrated`).
 - `src/lib/mock/selectors.ts` seletores puros (recebem `state`).
 - `src/components/` `calendar/MonthGrid`, `calendar/AgendaList`, `shift/ShiftChip`, `shift/ShiftCard`, `common/{UserAvatar,StatusBadge,PageHeader,EmptyState,StatTile,Placeholder}`, `shell/{AppShell,nav}`, `ui/*` (shadcn).
@@ -39,7 +42,7 @@ Estado: `state` (`users groups members patterns shifts swaps absences personalEv
 
 ## Seletores (`@/lib/mock/selectors`)
 
-`shiftsForUser(state, userId, from, to, groupId?)` · `shiftsForGroupDay(state, groupId, date)` (turnos que _começam_ no dia) · `staffingForDay(state, groupId, date) -> {day:{count,min,level}, night:{...}}` (ok: >= min; warn: min-1; critical: <= min-2; só `scheduled/swapped`) · `freeMembersFor(state, groupId, startsAt, endsAt) -> {user, role, available}[]` (sem motivo) · `monthlyStats(state, userId, groupId|undefined, month, now?) -> {scheduled, done, hours, doneHours, swapsGiven, swapsReceived, extras, absences, medicalCertificates}` · `swapCandidates(state, requesterShiftId, targetUserId, now?)` · `userById` `groupById` `shiftById` `swapById` `groupsForUser` `membersOfGroup` `roleIn` `personalEventsForUser` `pendingSwapsForUser` `unreadNotifications` `staffingLevel`.
+`shiftsForUser(state, userId, { from, to, groupId? })` · `shiftsForGroupDay(state, groupId, date)` (turnos que _começam_ no dia) · `staffingForDay(state, groupId, date) -> {day:{count,min,level}, night:{...}}` (ok: >= min; warn: min-1; critical: <= min-2; só `scheduled/swapped`) · `freeMembersFor(state, groupId, startsAt, endsAt) -> {user, role, available}[]` (sem motivo) · `monthlyStats(state, { userId, groupId?, month, now? }) -> {scheduled, done, hours, doneHours, swapsGiven, swapsReceived, extras, absences, medicalCertificates}` · `swapCandidates(state, requesterShiftId, targetUserId, now?)` · `userById` `groupById` `shiftById` `swapById` `groupsForUser` `membersOfGroup` `roleIn` `personalEventsForUser` `pendingSwapsForUser` `unreadNotifications` `staffingLevel`.
 
 ## Componentes
 
@@ -47,6 +50,32 @@ Estado: `state` (`users groups members patterns shifts swaps absences personalEv
 - `AgendaList<T> {items, getDate, getKey, renderItem, empty?}`
 - `ShiftChip {shift | period/status/kind, label?: 'letter'|'time'|'icon'|'cell', colorBy?: 'period'|'group', groupColor?}` (cor = grupo, ícone sol/lua = turno, no calendário pessoal; `Group.color` + tokens `--grp-<c>[-soft|-fg]`, `groupColorVars` em colors.ts) · `ShiftCard {shift, showGroup?, showCoworkers?, href?, footer?}` (não coloque botões em `footer` junto com `href`)
 - `UserAvatar {user, size?}` · `StatusBadge {tone}` / `ShiftStatusBadge` / `SwapStatusBadge` / `LevelBadge` · `PageHeader {title, subtitle?, action?, back?: string|boolean}` · `EmptyState {icon?, title, description?, action?}` · `StatTile {label, value, hint?, tone?, icon?}`
+
+### Padrão de estilização (CLAUDE.md › Todo componente é estilizável)
+
+Todo componente de `components/**` (fora de `ui/`) aceita `className` (aplicado por último via `cn`), repassa `...props` (com `ref`) ao elemento raiz, marca as partes com `data-slot`, expõe `classNames` para partes internas e publica estados em `data-*`:
+
+```tsx
+export interface EmptyStateProps extends Omit<ComponentProps<'div'>, 'title'> {
+  title: string;
+  classNames?: Partial<Record<'root' | 'icon' | 'title', string>>;
+}
+
+export function EmptyState({ title, className, classNames, ...props }: EmptyStateProps) {
+  return (
+    <div data-slot="empty-state" {...props} className={cn('rounded-xl border p-6', classNames?.root, className)}>
+      <p data-slot="empty-state-title" className={cn('font-medium', classNames?.title)}>{title}</p>
+    </div>
+  );
+}
+
+// uso: sobrescreve a raiz e uma parte sem tocar no componente
+<EmptyState title="Vazio" className="py-4" classNames={{ title: 'text-lg' }} />
+// estados por data-*: MonthGrid -> data-today / data-selected / data-outside na célula (`data-slot="month-cell"`)
+<MonthGrid classNames={{ cell: 'data-[today]:bg-accent', dayNumber: 'text-sm', mark: 'h-1' }} />
+```
+
+Partes: `MonthGrid` (root, header, title, weekdays, weekday, grid, cell, dayNumber, content, marks, mark; `cellClassName` segue valendo), `ShiftCard` (root, link, icon, header, meta, swap, coworkers, footer), `ShiftChip`/`ShiftPairChip`, `PageHeader` (root, back, title, subtitle, actions), `EmptyState` (root, icon, title, description, action), `StatTile`, `UserAvatar`, `AvatarStack`, `AgendaList`, `PageSkeleton` (`variant: 'list'|'dashboard'`), `AppShell`. `PageSkeleton` é único (`ManagerGate` só o reexporta).
 
 ## Rotas
 

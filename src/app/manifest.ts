@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { MANIFEST_BACKGROUND, THEME_COLORS } from '@/lib/ui/theme';
 
 // TODO(pwa): service worker / offline (serwist) fica para uma etapa futura. Hoje só há manifest + ícones.
 export default function manifest(): MetadataRoute.Manifest {
@@ -11,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#ffffff',
-    theme_color: '#4338ca',
+    background_color: MANIFEST_BACKGROUND,
+    theme_color: THEME_COLORS.light,
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { PageSkeleton } from '@/components/views/swaps/PageSkeleton';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { SwapInbox } from '@/components/views/swaps/SwapInbox';
 
 export default function TrocasPage() {

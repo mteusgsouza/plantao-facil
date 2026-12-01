@@ -35,7 +35,8 @@ export function findDoubles(shifts: Shift[]): Double[] {
         const startsAt = chain[0]!.startsAt;
         const endsAt = chain[chain.length - 1]!.endsAt;
         const hours = (t(endsAt) - t(startsAt)) / HOUR;
-        for (let i = 0; i < chain.length - 1; i++) out.push({ first: chain[i]!, second: chain[i + 1]!, hours, startsAt, endsAt });
+        for (let i = 0; i < chain.length - 1; i++)
+          out.push({ first: chain[i]!, second: chain[i + 1]!, hours, startsAt, endsAt });
       }
       chain = [];
     };
@@ -55,15 +56,21 @@ export const doubleFor = (shiftId: string, doubles: Double[]): Double | undefine
 /** O dia (calendário local) tem algum plantão que começa nele e faz parte de uma dobra? */
 export function isDoubleDay(date: Date, doubles: Double[]): boolean {
   const k = date.toDateString();
-  return doubles.some((d) => new Date(d.first.startsAt).toDateString() === k || new Date(d.second.startsAt).toDateString() === k);
+  return doubles.some(
+    (d) => new Date(d.first.startsAt).toDateString() === k || new Date(d.second.startsAt).toDateString() === k,
+  );
 }
 
 /** A dobra que `candidate` formaria se fosse adicionado aos plantões do usuário (ex.: ao aceitar um extra/troca). */
-export function previewDouble(userShifts: Shift[], candidate: Pick<Shift, 'groupId' | 'assignedUserId' | 'startsAt' | 'endsAt' | 'period'>): Double | undefined {
+export function previewDouble(
+  userShifts: Shift[],
+  candidate: Pick<Shift, 'groupId' | 'assignedUserId' | 'startsAt' | 'endsAt' | 'period'>,
+): Double | undefined {
   const id = '__candidate__';
   const c: Shift = { ...candidate, id, originalUserId: candidate.assignedUserId, kind: 'extra', status: 'scheduled' };
   return doubleFor(id, findDoubles([...userShifts.filter((s) => s.assignedUserId === candidate.assignedUserId), c]));
 }
 
 /** "24h" (horas inteiras; fracionadas com 1 casa). */
-export const doubleHoursLabel = (hours: number) => `${Number.isInteger(hours) ? hours : hours.toFixed(1).replace('.', ',')}h`;
+export const doubleHoursLabel = (hours: number) =>
+  `${Number.isInteger(hours) ? hours : hours.toFixed(1).replace('.', ',')}h`;

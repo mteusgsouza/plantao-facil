@@ -1,4 +1,14 @@
-import { BarChart3, CalendarDays, FileText, LayoutDashboard, Menu, PlusCircle, Repeat, Users, type LucideIcon } from 'lucide-react';
+import {
+  BarChart3,
+  CalendarDays,
+  FileText,
+  LayoutDashboard,
+  Menu,
+  PlusCircle,
+  Repeat,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 
 export interface NavItem {
   href: string;

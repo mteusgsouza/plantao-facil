@@ -1,0 +1,97 @@
+'use client';
+
+import { useState, type ComponentProps } from 'react';
+import { Ban, CheckCircle2, ChevronDown, Info } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { conflictLine, type PreviewConflict } from './computePreview';
+
+export interface BlockingAlertProps extends ComponentProps<'div'> {
+  blocking: PreviewConflict[];
+}
+
+/** Sobreposição real com plantões existentes: bloqueia a confirmação. */
+export function BlockingAlert({ blocking, className, ...props }: BlockingAlertProps) {
+  const otherGroups = [...new Set(blocking.map((c) => c.otherGroup).filter(Boolean))] as string[];
+  const where = otherGroups.length
+    ? `${otherGroups.length === 1 ? 'no grupo ' : 'nos grupos '}${otherGroups.join(' e ')}`
+    : 'em outro grupo';
+  return (
+    <div
+      data-slot="blocking-alert"
+      role="alert"
+      {...props}
+      className={cn('tone-critical rounded-xl border p-3 text-sm', className)}
+    >
+      <p className="flex items-start gap-2 font-semibold">
+        <Ban className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>
+          {blocking.length === 1 ? 'Em 1 dia' : `Em ${blocking.length} dias`} essa escala bate no mesmo horário de
+          plantões que você já tem {where}
+        </span>
+      </p>
+      <ul className="mt-2 max-h-44 space-y-1 overflow-auto pl-6 num">
+        {blocking.map((c) => (
+          <li key={c.shift.id}>{conflictLine(c)}</li>
+        ))}
+      </ul>
+      <p className="mt-2 pl-6 font-medium">Escolha outra turma ou outro turno.</p>
+    </div>
+  );
+}
+
+/** Nenhuma coincidência nos próximos dois meses. */
+export function AllClearNotice({ className, ...props }: ComponentProps<'p'>) {
+  return (
+    <p
+      data-slot="all-clear-notice"
+      role="status"
+      {...props}
+      className={cn('tone-ok flex items-center gap-2 rounded-xl border p-3 text-sm', className)}
+    >
+      <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+      Nenhuma coincidência com outros compromissos nos próximos dois meses.
+    </p>
+  );
+}
+
+export interface SoftWarningsProps extends ComponentProps<'div'> {
+  items: PreviewConflict[];
+}
+
+/** Compromissos e dobras: informativo, não impede a confirmação. */
+export function SoftWarnings({ items, className, ...props }: SoftWarningsProps) {
+  const [open, setOpen] = useState(false);
+  const n = items.length;
+  return (
+    <div
+      data-slot="soft-warnings"
+      data-state={open ? 'open' : 'closed'}
+      role="status"
+      {...props}
+      className={cn('tone-warn rounded-xl border', className)}
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex min-h-11 w-full items-center gap-2 p-3 text-left text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <Info className="size-4 shrink-0" aria-hidden />
+        <span className="flex-1">
+          {n === 1 ? '1 dia merece atenção' : `${n} dias merecem atenção`} (compromissos e dobras)
+        </span>
+        <ChevronDown className={cn('size-4 shrink-0 transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>
+      <p className="px-3 pb-3 text-sm">Isso não impede a confirmação; você pode resolver com uma troca depois.</p>
+      {open ? (
+        <div className="px-3 pb-3 text-sm">
+          <ul className="space-y-1 num">
+            {items.map((c) => (
+              <li key={c.shift.id}>{conflictLine(c)}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}

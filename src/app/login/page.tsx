@@ -22,7 +22,7 @@ export default function LoginPage() {
               <Sun className="size-5" aria-hidden />
               <Moon className="size-5 text-night-fg" aria-hidden />
             </div>
-            <h1 className="font-display text-3xl font-bold leading-tight tracking-tight md:text-4xl">
+            <h1 className="font-display text-3xl leading-tight font-bold tracking-tight md:text-4xl">
               Seus plantões, trocas e folgas num lugar só
             </h1>
             <p className="text-muted-foreground">Entre para ver sua escala, pedir trocas e acompanhar o seu grupo.</p>
@@ -35,8 +35,14 @@ export default function LoginPage() {
 
           <p className="text-center text-xs text-muted-foreground">
             Ao entrar, você concorda com os{' '}
-            <a href="#termos" className="font-medium text-foreground underline underline-offset-4">Termos de uso</a> e a{' '}
-            <a href="#privacidade" className="font-medium text-foreground underline underline-offset-4">Política de privacidade</a>.
+            <a href="#termos" className="font-medium text-foreground underline underline-offset-4">
+              Termos de uso
+            </a>{' '}
+            e a{' '}
+            <a href="#privacidade" className="font-medium text-foreground underline underline-offset-4">
+              Política de privacidade
+            </a>
+            .
           </p>
         </div>
       </section>
@@ -48,8 +54,8 @@ function Brand() {
   return (
     <div className="flex items-center gap-2.5">
       <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-        <Sun className="size-4 -mr-0.5" aria-hidden />
-        <Moon className="size-4 -ml-0.5" aria-hidden />
+        <Sun className="-mr-0.5 size-4" aria-hidden />
+        <Moon className="-ml-0.5 size-4" aria-hidden />
       </span>
       <span className="font-display text-2xl font-bold tracking-tight">Escala</span>
     </div>

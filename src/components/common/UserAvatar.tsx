@@ -1,11 +1,12 @@
 import { createAvatar } from '@dicebear/core';
 import { lorelei } from '@dicebear/collection';
 import { initials } from '@/lib/format';
+import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'default' | 'lg';
 
-interface UserAvatarProps {
+export interface UserAvatarProps extends Omit<ComponentProps<'span'>, 'children'> {
   user: { id?: string; name: string; avatarUrl?: string } | undefined;
   /** xs 20px · sm 24px · md/default 32px · lg 48px. */
   size?: AvatarSize;
@@ -15,7 +16,7 @@ interface UserAvatarProps {
   highlight?: boolean;
   /** Tooltip (padrão: nome). */
   title?: string;
-  className?: string;
+  classNames?: Partial<Record<'root' | 'image', string>>;
 }
 
 const SIZE: Record<AvatarSize, string> = {
@@ -40,23 +41,52 @@ export function avatarDataUri(seed: string): string {
   return uri;
 }
 
-export function UserAvatar({ user, size = 'default', muted, highlight, title, className }: UserAvatarProps) {
-  const src = user?.avatarUrl ?? (user ? avatarDataUri(user.id ?? user.name) : undefined);
+const RING_SMALL = 'ring-[1.5px] ring-brand';
+const RING_LARGE = 'ring-2 ring-brand ring-offset-1 ring-offset-background';
+const highlightClass = (size: AvatarSize) => (size === 'xs' || size === 'sm' ? RING_SMALL : RING_LARGE);
+
+function avatarSrc(user: UserAvatarProps['user']) {
+  if (!user) return undefined;
+  return user.avatarUrl ?? avatarDataUri(user.id ?? user.name);
+}
+
+export function UserAvatar({
+  user,
+  size = 'default',
+  muted,
+  highlight,
+  title,
+  className,
+  classNames,
+  ...props
+}: UserAvatarProps) {
+  const src = avatarSrc(user);
   return (
     <span
       data-slot="avatar"
+      data-size={size}
+      data-muted={muted ? '' : undefined}
+      data-highlight={highlight ? '' : undefined}
       title={title ?? user?.name}
+      {...props}
       className={cn(
-        'relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full bg-muted font-medium text-muted-foreground',
+        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted font-medium text-muted-foreground select-none',
         SIZE[size],
         muted && 'opacity-60 grayscale',
-        highlight && (size === 'xs' || size === 'sm' ? 'ring-[1.5px] ring-brand' : 'ring-2 ring-brand ring-offset-1 ring-offset-background'),
+        highlight && highlightClass(size),
+        classNames?.root,
         className,
       )}
     >
       {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={user?.name ?? ''} className="size-full object-cover" draggable={false} />
+        // eslint-disable-next-line @next/next/no-img-element -- data URI local (dicebear) ou foto externa sem otimização: next/image não agrega aqui
+        <img
+          data-slot="avatar-image"
+          src={src}
+          alt={user?.name ?? ''}
+          className={cn('size-full object-cover', classNames?.image)}
+          draggable={false}
+        />
       ) : (
         initials(user?.name ?? '?')
       )}

@@ -15,7 +15,7 @@ describe('seed + selectors', () => {
     expect(levels).toEqual(new Set(['ok', 'warn', 'critical']));
   });
   it('u1 tem trocas recebidas/cedidas em dezembro', () => {
-    const st = monthlyStats(s, 'u1', undefined, new Date(2026, 11, 1), MOCK_NOW);
+    const st = monthlyStats(s, { userId: 'u1', month: new Date(2026, 11, 1), now: MOCK_NOW });
     expect(st.swapsGiven).toBe(1);
     expect(st.swapsReceived).toBe(1);
     expect(st.scheduled).toBeGreaterThan(10);
@@ -79,7 +79,10 @@ describe('actions', () => {
     const sw = s.swaps.find((x) => x.id === 'sw3')!;
     const rs = s.shifts.find((x) => x.id === sw.requesterShiftId)!;
     // u1 passa a ter um plantão no PS no mesmo horário do plantão que cobriria
-    const bad = { ...s, shifts: [...s.shifts, { ...rs, id: 'clash', groupId: 'g2', assignedUserId: 'u1', originalUserId: 'u1' }] };
+    const bad = {
+      ...s,
+      shifts: [...s.shifts, { ...rs, id: 'clash', groupId: 'g2', assignedUserId: 'u1', originalUserId: 'u1' }],
+    };
     expect(acceptSwap(bad, 'sw3', sw.offeredShiftIds[0])).toBe(bad);
   });
   it('respondExtra recusa se o usuário já tem plantão no horário', () => {
@@ -87,15 +90,37 @@ describe('actions', () => {
     const ex = s.extras.find((x) => x.id === 'x1')!;
     const bad = {
       ...s,
-      shifts: [...s.shifts, { id: 'clash', groupId: 'g2', originalUserId: 'u1', assignedUserId: 'u1', startsAt: ex.startsAt, endsAt: ex.endsAt, period: 'day' as const, kind: 'regular' as const, status: 'scheduled' as const }],
+      shifts: [
+        ...s.shifts,
+        {
+          id: 'clash',
+          groupId: 'g2',
+          originalUserId: 'u1',
+          assignedUserId: 'u1',
+          startsAt: ex.startsAt,
+          endsAt: ex.endsAt,
+          period: 'day' as const,
+          kind: 'regular' as const,
+          status: 'scheduled' as const,
+        },
+      ],
     };
     expect(respondExtra(bad, 'x1', 'u1', 'accepted')).toBe(bad);
   });
   it('createPattern não gera plantão sobreposto a plantões existentes', () => {
     const s = createSeedState();
     // PS diurno todo dia: os dias em que u1 já está na UTI (07–19) ficam de fora
-    const n = createPattern(s, 'pz', { groupId: 'g2', kind: 'parity', parity: 'odd', startTime: '07:00', dutyHours: 12, label: 'Dias ímpares' });
-    const mine = n.shifts.filter((x) => x.assignedUserId === 'u1' && (x.status === 'scheduled' || x.status === 'swapped')).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    const n = createPattern(s, 'pz', {
+      groupId: 'g2',
+      kind: 'parity',
+      parity: 'odd',
+      startTime: '07:00',
+      dutyHours: 12,
+      label: 'Dias ímpares',
+    });
+    const mine = n.shifts
+      .filter((x) => x.assignedUserId === 'u1' && (x.status === 'scheduled' || x.status === 'swapped'))
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     for (let i = 1; i < mine.length; i++) expect(mine[i]!.startsAt >= mine[i - 1]!.endsAt).toBe(true);
   });
 });

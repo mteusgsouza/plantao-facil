@@ -1,36 +1,78 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import type { ShiftKind, ShiftStatus, StaffingLevel, SwapStatus } from '@/lib/types';
 import { KIND_LABEL, LEVEL_LABEL, LEVEL_TONE, STATUS_LABEL, STATUS_TONE, TONES, type Tone } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 
+type BadgeProps = Omit<ComponentProps<typeof Badge>, 'variant'>;
+
 /** Badge genérico colorido por tom semântico. */
-export function StatusBadge({ tone, children, className }: { tone: Tone; children: ReactNode; className?: string }) {
+export function StatusBadge({ tone, children, className, ...props }: BadgeProps & { tone: Tone }) {
   return (
-    <Badge variant="outline" className={cn('border', TONES[tone].soft, className)}>
+    <Badge
+      data-slot="status-badge"
+      data-tone={tone}
+      variant="outline"
+      {...props}
+      className={cn('border', TONES[tone].soft, className)}
+    >
       {children}
     </Badge>
   );
 }
 
 /** Badge do status do plantão (ou "Extra" se kind = extra). Retorna null para plantão regular agendado. */
-export function ShiftStatusBadge({ status, kind, className }: { status: ShiftStatus; kind?: ShiftKind; className?: string }) {
+export function ShiftStatusBadge({
+  status,
+  kind,
+  ...props
+}: Omit<BadgeProps, 'children'> & { status: ShiftStatus; kind?: ShiftKind }) {
   const tone = STATUS_TONE[status];
-  if (tone) return <StatusBadge tone={tone} className={className}>{STATUS_LABEL[status]}</StatusBadge>;
-  if (kind === 'extra') return <StatusBadge tone="extra" className={className}>{KIND_LABEL.extra}</StatusBadge>;
+  if (tone)
+    return (
+      <StatusBadge tone={tone} data-status={status} {...props}>
+        {STATUS_LABEL[status]}
+      </StatusBadge>
+    );
+  if (kind === 'extra')
+    return (
+      <StatusBadge tone="extra" {...props}>
+        {KIND_LABEL.extra}
+      </StatusBadge>
+    );
   return null;
 }
 
 export const SWAP_LABEL: Record<SwapStatus, string> = {
-  pending: 'Pendente', accepted: 'Aceita', rejected: 'Recusada', cancelled: 'Cancelada', expired: 'Expirada',
+  pending: 'Pendente',
+  accepted: 'Aceita',
+  rejected: 'Recusada',
+  cancelled: 'Cancelada',
+  expired: 'Expirada',
 };
 const SWAP_TONE: Record<SwapStatus, Tone> = {
-  pending: 'warn', accepted: 'swapped', rejected: 'absent', cancelled: 'personal', expired: 'personal',
+  pending: 'warn',
+  accepted: 'swapped',
+  rejected: 'absent',
+  cancelled: 'personal',
+  expired: 'personal',
 };
-export function SwapStatusBadge({ status, className }: { status: SwapStatus; className?: string }) {
-  return <StatusBadge tone={SWAP_TONE[status]} className={className}>{SWAP_LABEL[status]}</StatusBadge>;
+export function SwapStatusBadge({ status, ...props }: Omit<BadgeProps, 'children'> & { status: SwapStatus }) {
+  return (
+    <StatusBadge tone={SWAP_TONE[status]} data-status={status} {...props}>
+      {SWAP_LABEL[status]}
+    </StatusBadge>
+  );
 }
 
-export function LevelBadge({ level, children, className }: { level: StaffingLevel; children?: ReactNode; className?: string }) {
-  return <StatusBadge tone={LEVEL_TONE[level]} className={className}>{children ?? LEVEL_LABEL[level]}</StatusBadge>;
+export function LevelBadge({
+  level,
+  children,
+  ...props
+}: Omit<BadgeProps, 'children'> & { level: StaffingLevel; children?: ReactNode }) {
+  return (
+    <StatusBadge tone={LEVEL_TONE[level]} data-level={level} {...props}>
+      {children ?? LEVEL_LABEL[level]}
+    </StatusBadge>
+  );
 }

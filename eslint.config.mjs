@@ -110,6 +110,11 @@ const eslintConfig = defineConfig([
     files: ['src/components/ui/**'],
     rules: { 'no-restricted-syntax': 'off' },
   },
+  {
+    // Unico modulo com hex permitido: themeColor/manifest exigem valores literais (ver o comentario no arquivo).
+    files: ['src/lib/ui/theme.ts'],
+    rules: { 'no-restricted-syntax': 'off' },
+  },
   prettier,
 ]);
 

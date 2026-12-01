@@ -22,36 +22,46 @@ function relativeWhen(shift: Shift, now: Date): string {
 }
 
 /** Card grande "Próximo plantão" + aviso de troca pendente recebida. */
-export function NextShiftCard() {
+export function NextShiftCard({ className, ...props }: React.ComponentProps<'div'>) {
   const { state, now, currentUserId } = useMockStore();
-  const next = shiftsForUser(state, currentUserId, now, addDays(now, 90)).find(
+  const next = shiftsForUser(state, currentUserId, { from: now, to: addDays(now, 90) }).find(
     (s) => ['scheduled', 'swapped'].includes(s.status) && parseISO(s.endsAt) > now,
   );
   const pending = pendingSwapsForUser(state, currentUserId).length;
   const group = next ? groupById(state, next.groupId) : undefined;
   const mates = next
     ? state.shifts
-        .filter((s) => s.id !== next.id && s.groupId === next.groupId && s.startsAt === next.startsAt && ['scheduled', 'swapped'].includes(s.status))
+        .filter(
+          (s) =>
+            s.id !== next.id &&
+            s.groupId === next.groupId &&
+            s.startsAt === next.startsAt &&
+            ['scheduled', 'swapped'].includes(s.status),
+        )
         .map((s) => userById(state, s.assignedUserId))
     : [];
   const Icon = next?.period === 'night' ? Moon : Sun;
-  const swappedWith = next && next.originalUserId !== next.assignedUserId ? userById(state, next.originalUserId) : undefined;
+  const swappedWith =
+    next && next.originalUserId !== next.assignedUserId ? userById(state, next.originalUserId) : undefined;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div data-slot="next-shift-card" {...props} className={cn('flex flex-col gap-2', className)}>
       {next ? (
         <Link
           href={`/plantao/${next.id}`}
-          className={cn('block rounded-2xl border p-4 outline-none transition-opacity hover:opacity-95 focus-visible:ring-2 focus-visible:ring-ring', TONES[PERIOD_TONE[next.period]].soft)}
+          className={cn(
+            'block rounded-2xl border p-4 transition-opacity outline-none hover:opacity-95 focus-visible:ring-2 focus-visible:ring-ring',
+            TONES[PERIOD_TONE[next.period]].soft,
+          )}
         >
           <div className="flex items-start justify-between gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wide opacity-80">Próximo plantão</p>
+            <p className="text-xs font-semibold tracking-wide uppercase opacity-80">Próximo plantão</p>
             <ShiftStatusBadge status={next.status} kind={next.kind} />
           </div>
           <div className="mt-2 flex items-center gap-3">
             <Icon className="size-9 shrink-0" aria-hidden />
             <div className="min-w-0">
-              <p className="font-display text-2xl font-bold leading-tight num">{relativeWhen(next, now)}</p>
+              <p className="font-display text-2xl leading-tight font-bold num">{relativeWhen(next, now)}</p>
               <p className="text-sm opacity-90">
                 <span className="num">{formatRange(next.startsAt, next.endsAt)}</span> · {periodLabel(next.period)}
                 {group ? ` · ${group.name}` : ''}
@@ -73,7 +83,11 @@ export function NextShiftCard() {
                     ))}
                   </div>
                   <span className="truncate text-xs">
-                    com {mates.slice(0, 2).map((u) => firstName(u?.name ?? '?')).join(', ')}
+                    com{' '}
+                    {mates
+                      .slice(0, 2)
+                      .map((u) => firstName(u?.name ?? '?'))
+                      .join(', ')}
                     {mates.length > 2 ? ` +${mates.length - 2}` : ''}
                   </span>
                 </>
@@ -87,12 +101,17 @@ export function NextShiftCard() {
           </div>
         </Link>
       ) : (
-        <div className="rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">Nenhum plantão futuro encontrado.</div>
+        <div className="rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">
+          Nenhum plantão futuro encontrado.
+        </div>
       )}
       {pending > 0 ? (
         <Link
           href="/trocas"
-          className={cn('flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring', TONES.warn.soft)}
+          className={cn(
+            'flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            TONES.warn.soft,
+          )}
         >
           <span className="inline-flex items-center gap-2">
             <Repeat className="size-4" aria-hidden />

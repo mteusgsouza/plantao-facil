@@ -33,25 +33,37 @@ export function Legend({ className }: { className?: string }) {
       {open ? (
         <div className="space-y-3 px-3 pb-3">
           <section>
-            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Atividades</h3>
+            <h3 className="mb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Atividades</h3>
             <ul className="grid grid-cols-2 gap-x-3 gap-y-2 text-muted-foreground">
               {groups.map((g) => (
                 <li key={g.id} className="flex items-center gap-2">
-                  <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: groupColorVars(g.color).strong }} aria-hidden />
+                  <span
+                    className="size-3 shrink-0 rounded-full"
+                    style={{ backgroundColor: groupColorVars(g.color).strong }}
+                    aria-hidden
+                  />
                   {g.name}
                 </li>
               ))}
               <li className="flex items-center gap-2">
-                <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: PERSONAL_COLOR }} aria-hidden />
+                <span
+                  className="size-3 shrink-0 rounded-full"
+                  style={{ backgroundColor: PERSONAL_COLOR }}
+                  aria-hidden
+                />
                 Compromisso pessoal
               </li>
             </ul>
           </section>
           <section>
-            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ícones</h3>
+            <h3 className="mb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Ícones</h3>
             <ul className="grid grid-cols-2 gap-x-3 gap-y-2 text-muted-foreground">
-              <li className="flex items-center gap-2"><Sun className="size-3.5 shrink-0" aria-hidden /> Diurno (07h–19h)</li>
-              <li className="flex items-center gap-2"><Moon className="size-3.5 shrink-0" aria-hidden /> Noturno (19h–07h)</li>
+              <li className="flex items-center gap-2">
+                <Sun className="size-3.5 shrink-0" aria-hidden /> Diurno (07h–19h)
+              </li>
+              <li className="flex items-center gap-2">
+                <Moon className="size-3.5 shrink-0" aria-hidden /> Noturno (19h–07h)
+              </li>
               {MARKS.map((i) => (
                 <li key={i.tone} className="flex items-center gap-2">
                   <span className={cn('size-3 shrink-0 rounded-full', TONES[i.tone].dot)} aria-hidden />

@@ -1,10 +1,10 @@
 import { isSameDay, parseISO, startOfDay } from 'date-fns';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { formatDayLong } from '@/lib/format';
 import { MOCK_NOW } from '@/lib/mock/seed';
 import { cn } from '@/lib/utils';
 
-export interface AgendaListProps<T> {
+export interface AgendaListProps<T> extends Omit<ComponentProps<'div'>, 'children'> {
   items: T[];
   /** Data usada para agrupar o item por dia. */
   getDate: (item: T) => Date | string;
@@ -13,36 +13,70 @@ export interface AgendaListProps<T> {
   /** Exibido quando não há itens. */
   empty?: ReactNode;
   today?: Date;
-  className?: string;
+  classNames?: Partial<Record<'root' | 'day' | 'heading' | 'list' | 'item', string>>;
 }
 
-/** Lista agrupada por dia (cabeçalho "terça-feira, 1 de dezembro" + itens), ordenada cronologicamente. */
-export function AgendaList<T>({ items, getDate, getKey, renderItem, empty, today = MOCK_NOW, className }: AgendaListProps<T>) {
-  const toD = (x: Date | string) => (typeof x === 'string' ? parseISO(x) : x);
-  const sorted = [...items].sort((a, b) => toD(getDate(a)).getTime() - toD(getDate(b)).getTime());
+const toDate = (x: Date | string) => (typeof x === 'string' ? parseISO(x) : x);
+
+/** Agrupa por dia (início do dia), ordenado cronologicamente. */
+function groupByDay<T>(items: T[], getDate: (item: T) => Date | string) {
+  const sorted = [...items].sort((a, b) => toDate(getDate(a)).getTime() - toDate(getDate(b)).getTime());
   const groups: { day: Date; items: T[] }[] = [];
   for (const it of sorted) {
-    const d = startOfDay(toD(getDate(it)));
+    const d = startOfDay(toDate(getDate(it)));
     const last = groups[groups.length - 1];
     if (last && isSameDay(last.day, d)) last.items.push(it);
     else groups.push({ day: d, items: [it] });
   }
-  if (!groups.length) return <>{empty ?? null}</>;
+  return groups;
+}
+
+/** Lista agrupada por dia (cabeçalho "terça-feira, 1 de dezembro" + itens), ordenada cronologicamente. */
+export function AgendaList<T>({
+  items,
+  getDate,
+  getKey,
+  renderItem,
+  empty,
+  today = MOCK_NOW,
+  className,
+  classNames,
+  ...props
+}: AgendaListProps<T>) {
+  const groups = groupByDay(items, getDate);
+  if (!groups.length) return empty ?? null;
   return (
-    <div className={cn('flex flex-col gap-4', className)}>
-      {groups.map((g) => (
-        <section key={g.day.toISOString()}>
-          <h3 className={cn('mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground', isSameDay(g.day, today) && 'text-primary')}>
-            {isSameDay(g.day, today) ? 'Hoje · ' : ''}
-            {formatDayLong(g.day)}
-          </h3>
-          <ul className="flex flex-col gap-2">
-            {g.items.map((it) => (
-              <li key={getKey(it)}>{renderItem(it)}</li>
-            ))}
-          </ul>
-        </section>
-      ))}
+    <div data-slot="agenda-list" {...props} className={cn('flex flex-col gap-4', classNames?.root, className)}>
+      {groups.map((g) => {
+        const isToday = isSameDay(g.day, today);
+        return (
+          <section
+            key={g.day.toISOString()}
+            data-slot="agenda-day"
+            data-today={isToday ? '' : undefined}
+            className={classNames?.day}
+          >
+            <h3
+              data-slot="agenda-heading"
+              className={cn(
+                'mb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase',
+                isToday && 'text-primary',
+                classNames?.heading,
+              )}
+            >
+              {isToday ? 'Hoje · ' : ''}
+              {formatDayLong(g.day)}
+            </h3>
+            <ul data-slot="agenda-items" className={cn('flex flex-col gap-2', classNames?.list)}>
+              {g.items.map((it) => (
+                <li key={getKey(it)} data-slot="agenda-item" className={classNames?.item}>
+                  {renderItem(it)}
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }

@@ -1,0 +1,130 @@
+'use client';
+
+import { Suspense } from 'react';
+import { useRouter } from 'next/navigation';
+import { CalendarPlus } from 'lucide-react';
+import { EmptyState } from '@/components/common/EmptyState';
+import { PageHeader } from '@/components/common/PageHeader';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { StepDays } from './StepDays';
+import { StepGroup } from './StepGroup';
+import { StepIndicator } from './StepIndicator';
+import { StepReview } from './StepReview';
+import { StepScale } from './StepScale';
+import { StepShift } from './StepShift';
+import { useScheduleWizard, type ScheduleWizard } from './useScheduleWizard';
+import { WizardFooter } from './WizardFooter';
+
+function WizardLoading() {
+  return (
+    <main className="mx-auto w-full max-w-xl p-4">
+      <div className="h-8 w-48 animate-pulse rounded bg-muted" />
+      <div className="mt-6 h-64 animate-pulse rounded-xl bg-muted" />
+    </main>
+  );
+}
+
+function NoGroup() {
+  const router = useRouter();
+  return (
+    <main className="mx-auto w-full max-w-md p-4">
+      <PageHeader title="Nova escala" back="/calendario" />
+      <EmptyState
+        icon={CalendarPlus}
+        title="Você ainda não está em um grupo"
+        description="Entre em um grupo para cadastrar sua escala."
+        action={<Button onClick={() => router.push('/onboarding')}>Entrar em um grupo</Button>}
+      />
+    </main>
+  );
+}
+
+function ShiftStep({ w }: { w: ScheduleWizard }) {
+  if (!w.group) return null;
+  return (
+    <StepShift
+      group={w.group}
+      startKind={w.startKind}
+      onKind={w.changeKind}
+      otherTime={w.otherTime}
+      onOtherTime={w.changeOtherTime}
+      otherDuration={w.otherDuration}
+      onOtherDuration={w.setOtherDuration}
+      cycle={w.cycle}
+      hints={w.hints}
+      invalid={!w.shiftValid}
+    />
+  );
+}
+
+function StepContent({ w }: { w: ScheduleWizard }) {
+  switch (w.current) {
+    case 'group':
+      return <StepGroup groups={w.groups} selectedId={w.group?.id} onPick={w.pickGroup} />;
+    case 'type':
+      return <StepScale value={w.scale} onChange={w.changeScale} />;
+    case 'shift':
+      return <ShiftStep w={w} />;
+    case 'adjust':
+      return (
+        <StepDays
+          mode={w.type === 'weekdays' ? 'weekdays' : 'cycle'}
+          weekdays={w.weekdays}
+          onToggleWeekday={w.toggleWeekday}
+          phaseCards={w.phaseCards}
+          phase={w.phase}
+          onPhase={w.setPhase}
+        />
+      );
+    default:
+      return w.group && w.finalPattern ? (
+        <StepReview
+          summaryLine={w.summaryLine}
+          rows={w.reviewRows}
+          onEdit={w.goToStep}
+          preview={w.preview}
+          now={w.now}
+          replacesIn={w.replaces ? w.group.name : undefined}
+        />
+      ) : null;
+  }
+}
+
+function Wizard() {
+  const w = useScheduleWizard();
+  if (!w.hydrated) return <WizardLoading />;
+  if (w.groups.length === 0) return <NoGroup />;
+  return (
+    <main
+      data-slot="schedule-wizard"
+      data-step={w.current}
+      className={cn('mx-auto w-full px-4 pt-4 pb-28', w.wide ? 'max-w-4xl' : 'max-w-xl')}
+    >
+      <PageHeader title="Cadastrar minha escala" back={w.idx === 0 ? '/calendario' : undefined} className="pb-3" />
+      <StepIndicator steps={w.steps} current={w.idx} />
+      <h2 className="mt-5 font-display text-xl font-bold tracking-tight">{w.title}</h2>
+      <div className="mt-4">
+        <StepContent w={w} />
+      </div>
+      <WizardFooter
+        showBack={w.idx > 0}
+        isReview={w.current === 'review'}
+        wide={w.wide}
+        canContinue={w.canContinue}
+        onBack={w.back}
+        onNext={w.next}
+        onConfirm={w.save}
+      />
+    </main>
+  );
+}
+
+/** Assistente "Cadastrar minha escala" (`/escala/nova`). */
+export function ScheduleWizardView() {
+  return (
+    <Suspense fallback={<WizardLoading />}>
+      <Wizard />
+    </Suspense>
+  );
+}

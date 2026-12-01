@@ -1,7 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { Bell, CalendarDays, ChevronRight, LogOut, RotateCcw, Settings, UserCog, Users, type LucideIcon } from 'lucide-react';
+import {
+  Bell,
+  CalendarDays,
+  ChevronRight,
+  LogOut,
+  RotateCcw,
+  Settings,
+  UserCog,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common/PageHeader';
 import { UserAvatar } from '@/components/common/UserAvatar';
@@ -48,7 +58,9 @@ export default function MaisPage() {
           <Row key={l.href} {...l} />
         ))}
         {viewAs === 'manager'
-          ? MANAGER_NAV.filter((m) => m.href !== '/gerente/membros').map((m) => <Row key={m.href} href={m.href} label={m.label} icon={m.icon} />)
+          ? MANAGER_NAV.filter((m) => m.href !== '/gerente/membros').map((m) => (
+              <Row key={m.href} href={m.href} label={m.label} icon={m.icon} />
+            ))
           : null}
       </ul>
       <div className="mt-4 flex flex-col gap-2">
@@ -61,7 +73,10 @@ export default function MaisPage() {
         >
           <RotateCcw /> Resetar dados do mock
         </Button>
-        <Link href="/login" className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium text-destructive hover:bg-destructive/10">
+        <Link
+          href="/login"
+          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium text-destructive hover:bg-destructive/10"
+        >
           <LogOut className="size-4" /> Sair
         </Link>
       </div>

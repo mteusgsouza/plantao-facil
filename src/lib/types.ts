@@ -2,12 +2,35 @@ export type Role = 'member' | 'manager';
 export type Period = 'day' | 'night';
 export type ShiftKind = 'regular' | 'extra';
 export type ShiftStatus = 'scheduled' | 'swapped' | 'absent' | 'medical_leave' | 'cancelled';
-export interface User { id: string; name: string; avatarUrl?: string; email: string; quietStart: string; quietEnd: string; /* 'HH:mm' */ }
+export interface User {
+  id: string;
+  name: string;
+  avatarUrl?: string;
+  email: string;
+  quietStart: string;
+  quietEnd: string; /* 'HH:mm' */
+}
 export type GroupColor = 'teal' | 'rose' | 'violet' | 'sky' | 'lime' | 'orange';
-export interface Group { id: string; color: GroupColor; name: string; timezone: string; dayStart: string; nightStart: string; minStaffDay: number; minStaffNight: number; minRestHours: number; }
-export interface GroupMember { groupId: string; userId: string; role: Role; }
+export interface Group {
+  id: string;
+  color: GroupColor;
+  name: string;
+  timezone: string;
+  dayStart: string;
+  nightStart: string;
+  minStaffDay: number;
+  minStaffNight: number;
+  minRestHours: number;
+}
+export interface GroupMember {
+  groupId: string;
+  userId: string;
+  role: Role;
+}
 export interface SchedulePattern {
-  id: string; userId: string; groupId: string;
+  id: string;
+  userId: string;
+  groupId: string;
   /** 'cycle': ciclo continuo (12x36...) a partir de anchorStart; 'parity': dias pares/impares do mes; 'weekdays': dias fixos da semana. */
   kind: 'cycle' | 'parity' | 'weekdays';
   parity?: 'even' | 'odd';
@@ -23,17 +46,86 @@ export interface SchedulePattern {
   label: string; /* '12x36', 'Dias pares', 'Seg, qua, sex' */
   active: boolean;
 }
-export interface Shift { id: string; groupId: string; scheduleId?: string; originalUserId: string; assignedUserId: string; startsAt: string; endsAt: string; period: Period; kind: ShiftKind; status: ShiftStatus; swapRequestId?: string; }
+export interface Shift {
+  id: string;
+  groupId: string;
+  scheduleId?: string;
+  originalUserId: string;
+  assignedUserId: string;
+  startsAt: string;
+  endsAt: string;
+  period: Period;
+  kind: ShiftKind;
+  status: ShiftStatus;
+  swapRequestId?: string;
+}
 export type SwapStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'expired';
-export interface SwapRequest { id: string; requesterId: string; targetId: string; requesterShiftId: string; offeredShiftIds: string[]; /* plantões do alvo que o solicitante cobre em troca; vazio = sem contrapartida */ acceptedShiftId?: string; status: SwapStatus; message?: string; createdAt: string; respondedAt?: string; }
+export interface SwapRequest {
+  id: string;
+  requesterId: string;
+  targetId: string;
+  requesterShiftId: string;
+  offeredShiftIds: string[];
+  /* plantões do alvo que o solicitante cobre em troca; vazio = sem contrapartida */ acceptedShiftId?: string;
+  status: SwapStatus;
+  message?: string;
+  createdAt: string;
+  respondedAt?: string;
+}
 export type AbsenceType = 'absence' | 'medical_certificate';
-export interface Absence { id: string; shiftId: string; userId: string; type: AbsenceType; note?: string; attachmentName?: string; createdAt: string; }
-export interface PersonalEvent { id: string; userId: string; title: string; startsAt: string; endsAt: string; allDay: boolean; source: 'manual' | 'google'; }
+export interface Absence {
+  id: string;
+  shiftId: string;
+  userId: string;
+  type: AbsenceType;
+  note?: string;
+  attachmentName?: string;
+  createdAt: string;
+}
+export interface PersonalEvent {
+  id: string;
+  userId: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  allDay: boolean;
+  source: 'manual' | 'google';
+}
 export type ExtraInviteStatus = 'pending' | 'accepted' | 'declined';
-export interface ExtraRequest { id: string; groupId: string; createdBy: string; startsAt: string; endsAt: string; period: Period; slots: number; note?: string; invites: { userId: string; status: ExtraInviteStatus }[]; createdAt: string; }
-export type NotificationType = 'shift_reminder' | 'swap_request' | 'swap_response' | 'extra_invite' | 'extra_response' | 'absence';
-export interface AppNotification { id: string; userId: string; type: NotificationType; title: string; body: string; sendAt: string; read: boolean; link?: string; }
-export interface NotificationPrefs { quietStart: string; quietEnd: string; dayShiftReminder: 'eve_20h' | 'eve_21h' | 'same_day_05h' | 'off'; nightShiftReminder: 'same_day_15h' | 'same_day_12h' | 'same_day_17h' | 'off'; allowUrgent: boolean; postNightSilence: boolean; googleCalendarSync: boolean; googleFreeBusyImport: boolean; }
+export interface ExtraRequest {
+  id: string;
+  groupId: string;
+  createdBy: string;
+  startsAt: string;
+  endsAt: string;
+  period: Period;
+  slots: number;
+  note?: string;
+  invites: { userId: string; status: ExtraInviteStatus }[];
+  createdAt: string;
+}
+export type NotificationType =
+  'shift_reminder' | 'swap_request' | 'swap_response' | 'extra_invite' | 'extra_response' | 'absence';
+export interface AppNotification {
+  id: string;
+  userId: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  sendAt: string;
+  read: boolean;
+  link?: string;
+}
+export interface NotificationPrefs {
+  quietStart: string;
+  quietEnd: string;
+  dayShiftReminder: 'eve_20h' | 'eve_21h' | 'same_day_05h' | 'off';
+  nightShiftReminder: 'same_day_15h' | 'same_day_12h' | 'same_day_17h' | 'off';
+  allowUrgent: boolean;
+  postNightSilence: boolean;
+  googleCalendarSync: boolean;
+  googleFreeBusyImport: boolean;
+}
 
 /** Estado completo do mock (tudo que é persistido em localStorage, exceto UI). */
 export interface MockState {

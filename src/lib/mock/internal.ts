@@ -8,5 +8,8 @@ export function freeMembersForState(s: MockState, groupId: string, startsAt: str
   const rest = s.groups.find((g) => g.id === groupId)?.minRestHours ?? 11;
   return s.members
     .filter((m) => m.groupId === groupId)
-    .map((m) => ({ userId: m.userId, available: isAvailable(m.userId, startsAt, endsAt, s, rest).ok }));
+    .map((m) => ({
+      userId: m.userId,
+      available: isAvailable({ userId: m.userId, startsAt, endsAt }, s, { minRestHours: rest }).ok,
+    }));
 }

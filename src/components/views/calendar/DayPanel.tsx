@@ -12,7 +12,13 @@ import { TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 
 /** Conteúdo do dia selecionado: plantões + compromissos pessoais + atalho para a agenda. */
-export function DayPanel({ date, shifts, events }: { date: Date; shifts: Shift[]; events: PersonalEvent[] }) {
+export function DayPanel({
+  date,
+  shifts,
+  events,
+  className,
+  ...props
+}: { date: Date; shifts: Shift[]; events: PersonalEvent[] } & React.ComponentProps<'div'>) {
   const doubles = useMyDoubles();
   const shown = new Set<Double>();
   const lines = shifts.flatMap((s) => {
@@ -22,12 +28,16 @@ export function DayPanel({ date, shifts, events }: { date: Date; shifts: Shift[]
     return [s];
   });
   return (
-    <div className="flex flex-col gap-3">
+    <div data-slot="day-panel" {...props} className={cn('flex flex-col gap-3', className)}>
       <h3 className="font-display text-base font-semibold capitalize">{formatDayLong(date)}</h3>
       {shifts.length === 0 && events.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">Nada marcado neste dia.</p>
+        <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
+          Nada marcado neste dia.
+        </p>
       ) : null}
-      {lines.map((s) => <DoubleLine key={s.id} shift={s} doubles={doubles} />)}
+      {lines.map((s) => (
+        <DoubleLine key={s.id} shift={s} doubles={doubles} />
+      ))}
       {shifts.map((s) => (
         <ShiftCard key={s.id} shift={s} href={`/plantao/${s.id}`} showCoworkers />
       ))}
@@ -35,7 +45,9 @@ export function DayPanel({ date, shifts, events }: { date: Date; shifts: Shift[]
         <div key={e.id} className={cn('flex items-center gap-3 rounded-xl border p-3 text-sm', TONES.personal.soft)}>
           <span className={cn('size-2.5 shrink-0 rounded-full', TONES.personal.dot)} aria-hidden />
           <span className="min-w-0 flex-1 truncate font-medium">{e.title}</span>
-          <span className="num text-xs">{e.allDay ? 'dia todo' : `${formatHour(e.startsAt)}–${formatHour(e.endsAt)}`}</span>
+          <span className="text-xs num">
+            {e.allDay ? 'dia todo' : `${formatHour(e.startsAt)}–${formatHour(e.endsAt)}`}
+          </span>
         </div>
       ))}
       <Link href="/agenda" className={cn(buttonVariants({ variant: 'outline' }), 'h-11 w-full')}>

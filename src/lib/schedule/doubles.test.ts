@@ -4,9 +4,16 @@ import { doubleFor, doubleHoursLabel, findDoubles, isDoubleDay, previewDouble } 
 
 const at = (d: number, h: number) => new Date(2026, 11, d, h);
 const sh = (id: string, user: string, start: Date, hours = 12, over: Partial<Shift> = {}): Shift => ({
-  id, groupId: 'g1', originalUserId: user, assignedUserId: user,
-  startsAt: start.toISOString(), endsAt: new Date(start.getTime() + hours * 3600000).toISOString(),
-  period: start.getHours() < 12 ? 'day' : 'night', kind: 'regular', status: 'scheduled', ...over,
+  id,
+  groupId: 'g1',
+  originalUserId: user,
+  assignedUserId: user,
+  startsAt: start.toISOString(),
+  endsAt: new Date(start.getTime() + hours * 3600000).toISOString(),
+  period: start.getHours() < 12 ? 'day' : 'night',
+  kind: 'regular',
+  status: 'scheduled',
+  ...over,
 });
 
 describe('findDoubles', () => {
@@ -27,11 +34,19 @@ describe('findDoubles', () => {
     }
   });
   it('trocado conta; atravessa grupos', () => {
-    expect(findDoubles([sh('a', 'u1', at(3, 7), 12, { status: 'swapped' }), sh('b', 'u1', at(3, 19), 12, { groupId: 'g2' })])).toHaveLength(1);
+    expect(
+      findDoubles([
+        sh('a', 'u1', at(3, 7), 12, { status: 'swapped' }),
+        sh('b', 'u1', at(3, 19), 12, { groupId: 'g2' }),
+      ]),
+    ).toHaveLength(1);
   });
   it('encadeamento: A→B→C gera dois pares com 36h', () => {
     const r = findDoubles([sh('c', 'u1', at(4, 7)), sh('a', 'u1', at(3, 7)), sh('b', 'u1', at(3, 19))]);
-    expect(r.map((d) => [d.first.id, d.second.id, d.hours])).toEqual([['a', 'b', 36], ['b', 'c', 36]]);
+    expect(r.map((d) => [d.first.id, d.second.id, d.hours])).toEqual([
+      ['a', 'b', 36],
+      ['b', 'c', 36],
+    ]);
   });
   it('horários personalizados: 07–13 + 13–19 = 12h', () => {
     const r = findDoubles([sh('a', 'u1', at(3, 7), 6), sh('b', 'u1', at(3, 13), 6)]);
@@ -49,9 +64,23 @@ describe('helpers', () => {
     expect(isDoubleDay(at(9, 12), d)).toBe(false);
   });
   it('previewDouble simula plantão novo', () => {
-    const p = previewDouble(list, { groupId: 'g1', assignedUserId: 'u1', startsAt: at(9, 19).toISOString(), endsAt: at(10, 7).toISOString(), period: 'night' });
+    const p = previewDouble(list, {
+      groupId: 'g1',
+      assignedUserId: 'u1',
+      startsAt: at(9, 19).toISOString(),
+      endsAt: at(10, 7).toISOString(),
+      period: 'night',
+    });
     expect(p?.hours).toBe(24);
-    expect(previewDouble(list, { groupId: 'g1', assignedUserId: 'u1', startsAt: at(11, 19).toISOString(), endsAt: at(12, 7).toISOString(), period: 'night' })).toBeUndefined();
+    expect(
+      previewDouble(list, {
+        groupId: 'g1',
+        assignedUserId: 'u1',
+        startsAt: at(11, 19).toISOString(),
+        endsAt: at(12, 7).toISOString(),
+        period: 'night',
+      }),
+    ).toBeUndefined();
   });
   it('rótulo', () => {
     expect(doubleHoursLabel(24)).toBe('24h');

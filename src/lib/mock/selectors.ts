@@ -1,7 +1,15 @@
 import { endOfDay, endOfMonth, isSameMonth, startOfDay, startOfMonth } from 'date-fns';
 import { isAvailable } from '../schedule/availability';
 import type {
-  Group, GroupMember, MockState, PersonalEvent, Role, Shift, StaffingLevel, SwapRequest, User,
+  Group,
+  GroupMember,
+  MockState,
+  PersonalEvent,
+  Role,
+  Shift,
+  StaffingLevel,
+  SwapRequest,
+  User,
 } from '../types';
 import { MOCK_NOW } from './seed';
 
@@ -14,21 +22,38 @@ export const shiftById = (state: MockState, id: string): Shift | undefined => st
 export const swapById = (state: MockState, id: string): SwapRequest | undefined => state.swaps.find((s) => s.id === id);
 
 export const groupsForUser = (state: MockState, userId: string): Group[] =>
-  state.members.filter((m) => m.userId === userId).map((m) => groupById(state, m.groupId)).filter((g): g is Group => !!g);
+  state.members
+    .filter((m) => m.userId === userId)
+    .map((m) => groupById(state, m.groupId))
+    .filter((g): g is Group => !!g);
 export const membersOfGroup = (state: MockState, groupId: string): (GroupMember & { user: User })[] =>
-  state.members.filter((m) => m.groupId === groupId).flatMap((m) => {
-    const user = userById(state, m.userId);
-    return user ? [{ ...m, user }] : [];
-  });
+  state.members
+    .filter((m) => m.groupId === groupId)
+    .flatMap((m) => {
+      const user = userById(state, m.userId);
+      return user ? [{ ...m, user }] : [];
+    });
 export const roleIn = (state: MockState, groupId: string, userId: string): Role | undefined =>
   state.members.find((m) => m.groupId === groupId && m.userId === userId)?.role;
 
 const byStart = (a: Shift, b: Shift) => t(a.startsAt) - t(b.startsAt);
 
+export interface ShiftsRange {
+  from: Date;
+  to: Date;
+  groupId?: string;
+}
 /** Plantões ATRIBUÍDOS a userId que se sobrepõem a [from, to) (todos os status), ordenados. groupId opcional. */
-export function shiftsForUser(state: MockState, userId: string, from: Date, to: Date, groupId?: string): Shift[] {
+export function shiftsForUser(state: MockState, userId: string, range: ShiftsRange): Shift[] {
+  const { from, to, groupId } = range;
   return state.shifts
-    .filter((s) => s.assignedUserId === userId && (!groupId || s.groupId === groupId) && t(s.startsAt) < to.getTime() && t(s.endsAt) > from.getTime())
+    .filter(
+      (s) =>
+        s.assignedUserId === userId &&
+        (!groupId || s.groupId === groupId) &&
+        t(s.startsAt) < to.getTime() &&
+        t(s.endsAt) > from.getTime(),
+    )
     .sort(byStart);
 }
 
@@ -39,8 +64,15 @@ export function shiftsForGroupDay(state: MockState, groupId: string, date: Date)
   return state.shifts.filter((s) => s.groupId === groupId && t(s.startsAt) >= a && t(s.startsAt) <= b).sort(byStart);
 }
 
-export interface StaffingSlot { count: number; min: number; level: StaffingLevel }
-export interface DayStaffing { day: StaffingSlot; night: StaffingSlot }
+export interface StaffingSlot {
+  count: number;
+  min: number;
+  level: StaffingLevel;
+}
+export interface DayStaffing {
+  day: StaffingSlot;
+  night: StaffingSlot;
+}
 
 /** ok: count >= min; warn: count == min-1; critical: count <= min-2. Conta apenas status scheduled/swapped. */
 export function staffingLevel(count: number, min: number): StaffingLevel {
@@ -65,12 +97,22 @@ export interface FreeMember {
   double?: boolean;
 }
 /** Membros do grupo e se estão livres em [startsAt, endsAt). Não expõe o motivo (privacidade da agenda pessoal). */
-export function freeMembersFor(state: MockState, groupId: string, startsAt: Date | string, endsAt: Date | string): FreeMember[] {
+export function freeMembersFor(
+  state: MockState,
+  groupId: string,
+  startsAt: Date | string,
+  endsAt: Date | string,
+): FreeMember[] {
   const g = groupById(state, groupId);
   const rest = g?.minRestHours ?? 11;
   return membersOfGroup(state, groupId).map((m) => {
-    const r = isAvailable(m.userId, startsAt, endsAt, state, rest);
-    return { user: m.user, role: m.role, available: r.ok, ...(r.ok && r.warnings?.includes('double') ? { double: true } : {}) };
+    const r = isAvailable({ userId: m.userId, startsAt, endsAt }, state, { minRestHours: rest });
+    return {
+      user: m.user,
+      role: m.role,
+      available: r.ok,
+      ...(r.ok && r.warnings?.includes('double') ? { double: true } : {}),
+    };
   });
 }
 
@@ -91,7 +133,15 @@ export interface MonthlyStats {
   absences: number;
   medicalCertificates: number;
 }
-export function monthlyStats(state: MockState, userId: string, groupId: string | undefined, month: Date, now: Date = MOCK_NOW): MonthlyStats {
+export interface MonthlyStatsQuery {
+  userId: string;
+  groupId?: string;
+  month: Date;
+  /** Padrão: MOCK_NOW. */
+  now?: Date;
+}
+export function monthlyStats(state: MockState, query: MonthlyStatsQuery): MonthlyStats {
+  const { userId, groupId, month, now = MOCK_NOW } = query;
   const a = startOfMonth(month).getTime();
   const b = endOfMonth(month).getTime();
   const inMonth = (s: Shift) => t(s.startsAt) >= a && t(s.startsAt) <= b && (!groupId || s.groupId === groupId);
@@ -104,8 +154,16 @@ export function monthlyStats(state: MockState, userId: string, groupId: string |
     done: done.length,
     hours: working.reduce((n, s) => n + hrs(s), 0),
     doneHours: done.reduce((n, s) => n + hrs(s), 0),
-    swapsGiven: state.shifts.filter((s) => s.originalUserId === userId && s.assignedUserId !== userId && s.kind === 'regular' && s.status === 'swapped' && inMonth(s)).length,
-    swapsReceived: mine.filter((s) => s.originalUserId !== userId && s.kind === 'regular' && s.status === 'swapped').length,
+    swapsGiven: state.shifts.filter(
+      (s) =>
+        s.originalUserId === userId &&
+        s.assignedUserId !== userId &&
+        s.kind === 'regular' &&
+        s.status === 'swapped' &&
+        inMonth(s),
+    ).length,
+    swapsReceived: mine.filter((s) => s.originalUserId !== userId && s.kind === 'regular' && s.status === 'swapped')
+      .length,
     extras: mine.filter((s) => s.kind === 'extra' && WORKING.has(s.status)).length,
     absences: mine.filter((s) => s.status === 'absent').length,
     medicalCertificates: mine.filter((s) => s.status === 'medical_leave').length,
@@ -116,17 +174,34 @@ export function monthlyStats(state: MockState, userId: string, groupId: string |
  * Plantões do alvo (mesmo grupo, mesmo mês do plantão do solicitante, futuros, scheduled) que o solicitante
  * consegue cobrir (sem sobreposição/descanso/evento pessoal, desconsiderando o plantão que ele cederia).
  */
-export function swapCandidates(state: MockState, requesterShiftId: string, targetUserId: string, now: Date = MOCK_NOW): Shift[] {
+export function swapCandidates(
+  state: MockState,
+  requesterShiftId: string,
+  targetUserId: string,
+  now: Date = MOCK_NOW,
+): Shift[] {
   const mine = shiftById(state, requesterShiftId);
   if (!mine) return [];
   const g = groupById(state, mine.groupId);
   const rest = g?.minRestHours ?? 11;
   const month = new Date(mine.startsAt);
   return state.shifts
-    .filter((s) =>
-      s.assignedUserId === targetUserId && s.groupId === mine.groupId && s.status === 'scheduled' &&
-      isSameMonth(new Date(s.startsAt), month) && t(s.startsAt) > now.getTime() && s.id !== mine.id)
-    .filter((s) => isAvailable(mine.assignedUserId, s.startsAt, s.endsAt, state, rest, { ignoreShiftIds: [mine.id] }).ok)
+    .filter(
+      (s) =>
+        s.assignedUserId === targetUserId &&
+        s.groupId === mine.groupId &&
+        s.status === 'scheduled' &&
+        isSameMonth(new Date(s.startsAt), month) &&
+        t(s.startsAt) > now.getTime() &&
+        s.id !== mine.id,
+    )
+    .filter(
+      (s) =>
+        isAvailable({ userId: mine.assignedUserId, startsAt: s.startsAt, endsAt: s.endsAt }, state, {
+          minRestHours: rest,
+          ignoreShiftIds: [mine.id],
+        }).ok,
+    )
     .sort(byStart);
 }
 

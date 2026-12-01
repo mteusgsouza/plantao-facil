@@ -1,6 +1,6 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 
 @custom-variant dark {
   @media (prefers-color-scheme: dark) {
@@ -20,6 +20,7 @@
   --color-warn-icon: var(--tone-warn-icon);
   --color-critical-icon: var(--tone-critical-icon);
   --color-brand: var(--brand);
+  --color-on-solid: var(--on-solid);
   --color-day: var(--tone-day);
   --color-day-soft: var(--tone-day-soft);
   --color-day-fg: var(--tone-day-fg);
@@ -132,7 +133,7 @@
   /* Tokens semanticos: solid / soft (fundo) / fg (texto) / border */
   /* Ícones: cor viva própria por tema (fg é para texto e fica pálido demais no escuro). */
   --tone-day-icon: oklch(0.72 0.17 70);
-  --tone-night-icon: oklch(0.50 0.21 275);
+  --tone-night-icon: oklch(0.5 0.21 275);
   --tone-swapped-icon: oklch(0.55 0.23 305);
   --tone-absent-icon: oklch(0.58 0.22 25);
   --tone-medical-icon: oklch(0.66 0.19 48);
@@ -142,7 +143,9 @@
   --tone-warn-icon: oklch(0.72 0.17 70);
   --tone-critical-icon: oklch(0.58 0.22 25);
   --brand: oklch(0.52 0.19 262);
-  --tone-day: oklch(0.80 0.16 85);
+  /* Texto sobre fundos sólidos de tom (badges, .tone-*-solid). */
+  --on-solid: oklch(1 0 0);
+  --tone-day: oklch(0.8 0.16 85);
   --tone-day-soft: oklch(0.97 0.06 95);
   --tone-day-fg: oklch(0.42 0.09 70);
   --tone-day-border: oklch(0.88 0.11 90);
@@ -154,13 +157,13 @@
   --tone-swapped-soft: oklch(0.96 0.03 305);
   --tone-swapped-fg: oklch(0.43 0.19 305);
   --tone-swapped-border: oklch(0.84 0.08 305);
-  --tone-absent: oklch(0.60 0.22 25);
+  --tone-absent: oklch(0.6 0.22 25);
   --tone-absent-soft: oklch(0.96 0.03 20);
   --tone-absent-fg: oklch(0.46 0.19 25);
   --tone-absent-border: oklch(0.85 0.08 20);
-  --tone-medical: oklch(0.70 0.19 50);
+  --tone-medical: oklch(0.7 0.19 50);
   --tone-medical-soft: oklch(0.97 0.04 60);
-  --tone-medical-fg: oklch(0.50 0.15 45);
+  --tone-medical-fg: oklch(0.5 0.15 45);
   --tone-medical-border: oklch(0.88 0.09 55);
   --tone-extra: oklch(0.62 0.19 150);
   --tone-extra-soft: oklch(0.96 0.04 150);
@@ -168,17 +171,17 @@
   --tone-extra-border: oklch(0.85 0.09 150);
   --tone-personal: oklch(0.55 0.01 260);
   --tone-personal-soft: oklch(0.96 0.005 260);
-  --tone-personal-fg: oklch(0.40 0.01 260);
+  --tone-personal-fg: oklch(0.4 0.01 260);
   --tone-personal-border: oklch(0.87 0.01 260);
   --tone-ok: oklch(0.62 0.19 150);
   --tone-ok-soft: oklch(0.96 0.04 150);
   --tone-ok-fg: oklch(0.42 0.13 150);
   --tone-ok-border: oklch(0.85 0.09 150);
-  --tone-warn: oklch(0.80 0.16 85);
+  --tone-warn: oklch(0.8 0.16 85);
   --tone-warn-soft: oklch(0.97 0.06 95);
   --tone-warn-fg: oklch(0.42 0.09 70);
   --tone-warn-border: oklch(0.88 0.11 90);
-  --tone-critical: oklch(0.60 0.22 25);
+  --tone-critical: oklch(0.6 0.22 25);
   --tone-critical-soft: oklch(0.96 0.03 20);
   --tone-critical-fg: oklch(0.46 0.19 25);
   --tone-critical-border: oklch(0.85 0.08 20);
@@ -186,19 +189,19 @@
   --grp-teal: oklch(0.62 0.115 185);
   --grp-teal-soft: oklch(0.96 0.035 185);
   --grp-teal-fg: oklch(0.38 0.069 185);
-  --grp-rose: oklch(0.62 0.200 0);
+  --grp-rose: oklch(0.62 0.2 0);
   --grp-rose-soft: oklch(0.96 0.035 0);
-  --grp-rose-fg: oklch(0.38 0.120 0);
-  --grp-violet: oklch(0.62 0.200 325);
+  --grp-rose-fg: oklch(0.38 0.12 0);
+  --grp-violet: oklch(0.62 0.2 325);
   --grp-violet-soft: oklch(0.96 0.035 325);
-  --grp-violet-fg: oklch(0.38 0.120 325);
-  --grp-sky: oklch(0.62 0.140 232);
+  --grp-violet-fg: oklch(0.38 0.12 325);
+  --grp-sky: oklch(0.62 0.14 232);
   --grp-sky-soft: oklch(0.96 0.035 232);
   --grp-sky-fg: oklch(0.38 0.084 232);
-  --grp-lime: oklch(0.7 0.180 122);
+  --grp-lime: oklch(0.7 0.18 122);
   --grp-lime-soft: oklch(0.96 0.035 122);
   --grp-lime-fg: oklch(0.38 0.108 122);
-  --grp-orange: oklch(0.7 0.170 42);
+  --grp-orange: oklch(0.7 0.17 42);
   --grp-orange-soft: oklch(0.96 0.035 42);
   --grp-orange-fg: oklch(0.38 0.102 42);
   --sidebar: oklch(0.985 0 0);
@@ -217,21 +220,22 @@
     --tone-night-icon: oklch(0.76 0.15 275);
     --tone-swapped-icon: oklch(0.76 0.17 305);
     --tone-absent-icon: oklch(0.74 0.18 25);
-    --tone-medical-icon: oklch(0.80 0.16 58);
-    --tone-extra-icon: oklch(0.80 0.17 150);
+    --tone-medical-icon: oklch(0.8 0.16 58);
+    --tone-extra-icon: oklch(0.8 0.17 150);
     --tone-personal-icon: oklch(0.74 0.01 260);
-    --tone-ok-icon: oklch(0.80 0.17 150);
+    --tone-ok-icon: oklch(0.8 0.17 150);
     --tone-warn-icon: oklch(0.86 0.17 88);
     --tone-critical-icon: oklch(0.74 0.18 25);
     --brand: oklch(0.74 0.15 262);
+    --on-solid: oklch(0.16 0 0);
     --tone-day: oklch(0.82 0.15 85);
-    --tone-day-soft: oklch(0.30 0.06 85);
+    --tone-day-soft: oklch(0.3 0.06 85);
     --tone-day-fg: oklch(0.88 0.12 90);
     --tone-day-border: oklch(0.42 0.09 85);
     --tone-night: oklch(0.62 0.17 275);
     --tone-night-soft: oklch(0.27 0.08 275);
     --tone-night-fg: oklch(0.84 0.08 275);
-    --tone-night-border: oklch(0.40 0.12 275);
+    --tone-night-border: oklch(0.4 0.12 275);
     --tone-swapped: oklch(0.66 0.19 305);
     --tone-swapped-soft: oklch(0.29 0.09 305);
     --tone-swapped-fg: oklch(0.85 0.08 305);
@@ -244,20 +248,20 @@
     --tone-medical-soft: oklch(0.31 0.08 50);
     --tone-medical-fg: oklch(0.88 0.09 60);
     --tone-medical-border: oklch(0.46 0.12 50);
-    --tone-extra: oklch(0.70 0.18 150);
+    --tone-extra: oklch(0.7 0.18 150);
     --tone-extra-soft: oklch(0.28 0.07 150);
     --tone-extra-fg: oklch(0.86 0.09 150);
-    --tone-extra-border: oklch(0.40 0.11 150);
+    --tone-extra-border: oklch(0.4 0.11 150);
     --tone-personal: oklch(0.68 0.01 260);
     --tone-personal-soft: oklch(0.28 0.01 260);
-    --tone-personal-fg: oklch(0.80 0.01 260);
-    --tone-personal-border: oklch(0.40 0.01 260);
-    --tone-ok: oklch(0.70 0.18 150);
+    --tone-personal-fg: oklch(0.8 0.01 260);
+    --tone-personal-border: oklch(0.4 0.01 260);
+    --tone-ok: oklch(0.7 0.18 150);
     --tone-ok-soft: oklch(0.28 0.07 150);
     --tone-ok-fg: oklch(0.86 0.09 150);
-    --tone-ok-border: oklch(0.40 0.11 150);
+    --tone-ok-border: oklch(0.4 0.11 150);
     --tone-warn: oklch(0.82 0.15 85);
-    --tone-warn-soft: oklch(0.30 0.06 85);
+    --tone-warn-soft: oklch(0.3 0.06 85);
     --tone-warn-fg: oklch(0.88 0.12 90);
     --tone-warn-border: oklch(0.42 0.09 85);
     --tone-critical: oklch(0.68 0.19 25);
@@ -267,19 +271,19 @@
     --grp-teal: oklch(0.78 0.115 185);
     --grp-teal-soft: oklch(0.3 0.052 185);
     --grp-teal-fg: oklch(0.88 0.063 185);
-    --grp-rose: oklch(0.78 0.200 0);
-    --grp-rose-soft: oklch(0.3 0.090 0);
-    --grp-rose-fg: oklch(0.88 0.110 0);
-    --grp-violet: oklch(0.78 0.200 325);
-    --grp-violet-soft: oklch(0.3 0.090 325);
-    --grp-violet-fg: oklch(0.88 0.110 325);
-    --grp-sky: oklch(0.78 0.140 232);
+    --grp-rose: oklch(0.78 0.2 0);
+    --grp-rose-soft: oklch(0.3 0.09 0);
+    --grp-rose-fg: oklch(0.88 0.11 0);
+    --grp-violet: oklch(0.78 0.2 325);
+    --grp-violet-soft: oklch(0.3 0.09 325);
+    --grp-violet-fg: oklch(0.88 0.11 325);
+    --grp-sky: oklch(0.78 0.14 232);
     --grp-sky-soft: oklch(0.3 0.063 232);
     --grp-sky-fg: oklch(0.88 0.077 232);
-    --grp-lime: oklch(0.78 0.180 122);
+    --grp-lime: oklch(0.78 0.18 122);
     --grp-lime-soft: oklch(0.3 0.081 122);
     --grp-lime-fg: oklch(0.88 0.099 122);
-    --grp-orange: oklch(0.78 0.170 42);
+    --grp-orange: oklch(0.78 0.17 42);
     --grp-orange-soft: oklch(0.3 0.077 42);
     --grp-orange-fg: oklch(0.88 0.094 42);
     --background: oklch(0.145 0 0);
@@ -340,7 +344,7 @@
   }
   .tone-day-solid {
     background-color: var(--tone-day);
-    color: white;
+    color: var(--on-solid);
     border-color: var(--tone-day);
   }
   .tone-night {
@@ -350,7 +354,7 @@
   }
   .tone-night-solid {
     background-color: var(--tone-night);
-    color: white;
+    color: var(--on-solid);
     border-color: var(--tone-night);
   }
   .tone-swapped {
@@ -360,7 +364,7 @@
   }
   .tone-swapped-solid {
     background-color: var(--tone-swapped);
-    color: white;
+    color: var(--on-solid);
     border-color: var(--tone-swapped);
   }
   .tone-absent {
@@ -370,7 +374,7 @@
   }
   .tone-absent-solid {
     background-color: var(--tone-absent);
-    color: white;
+    color: var(--on-solid);
     border-color: var(--tone-absent);
   }
   .tone-medical {
@@ -380,7 +384,7 @@
   }
   .tone-medical-solid {
     background-color: var(--tone-medical);
-    color: white;
+    color: var(--on-solid);
     border-color: var(--tone-medical);
   }
   .tone-extra {
@@ -390,7 +394,7 @@
   }
   .tone-extra-solid {
     background-color: var(--tone-extra);
-    color: white;
+    color: var(--on-solid);
     border-color: var(--tone-extra);
   }
   .tone-personal {
@@ -400,7 +404,7 @@
   }
   .tone-personal-solid {
     background-color: var(--tone-personal);
-    color: white;
+    color: var(--on-solid);
     border-color: var(--tone-personal);
   }
   .tone-ok {
@@ -410,7 +414,7 @@
   }
   .tone-ok-solid {
     background-color: var(--tone-ok);
-    color: white;
+    color: var(--on-solid);
     border-color: var(--tone-ok);
   }
   .tone-warn {
@@ -420,7 +424,7 @@
   }
   .tone-warn-solid {
     background-color: var(--tone-warn);
-    color: white;
+    color: var(--on-solid);
     border-color: var(--tone-warn);
   }
   .tone-critical {
@@ -430,31 +434,81 @@
   }
   .tone-critical-solid {
     background-color: var(--tone-critical);
-    color: white;
+    color: var(--on-solid);
     border-color: var(--tone-critical);
   }
 }
 
 /* Ícones dentro de superfícies com tom usam a cor viva do tom (claro e escuro). */
 @layer components {
-  .tone-day svg { color: var(--tone-day-icon); }
-  .tone-night svg { color: var(--tone-night-icon); }
-  .tone-swapped svg { color: var(--tone-swapped-icon); }
-  .tone-absent svg { color: var(--tone-absent-icon); }
-  .tone-medical svg { color: var(--tone-medical-icon); }
-  .tone-extra svg { color: var(--tone-extra-icon); }
-  .tone-personal svg { color: var(--tone-personal-icon); }
-  .tone-ok svg { color: var(--tone-ok-icon); }
-  .tone-warn svg { color: var(--tone-warn-icon); }
-  .tone-critical svg { color: var(--tone-critical-icon); }
-  svg.text-day-fg, .text-day-fg svg { color: var(--tone-day-icon); }
-  svg.text-night-fg, .text-night-fg svg { color: var(--tone-night-icon); }
-  svg.text-swapped-fg, .text-swapped-fg svg { color: var(--tone-swapped-icon); }
-  svg.text-absent-fg, .text-absent-fg svg { color: var(--tone-absent-icon); }
-  svg.text-medical-fg, .text-medical-fg svg { color: var(--tone-medical-icon); }
-  svg.text-extra-fg, .text-extra-fg svg { color: var(--tone-extra-icon); }
-  svg.text-personal-fg, .text-personal-fg svg { color: var(--tone-personal-icon); }
-  svg.text-ok-fg, .text-ok-fg svg { color: var(--tone-ok-icon); }
-  svg.text-warn-fg, .text-warn-fg svg { color: var(--tone-warn-icon); }
-  svg.text-critical-fg, .text-critical-fg svg { color: var(--tone-critical-icon); }
+  .tone-day svg {
+    color: var(--tone-day-icon);
+  }
+  .tone-night svg {
+    color: var(--tone-night-icon);
+  }
+  .tone-swapped svg {
+    color: var(--tone-swapped-icon);
+  }
+  .tone-absent svg {
+    color: var(--tone-absent-icon);
+  }
+  .tone-medical svg {
+    color: var(--tone-medical-icon);
+  }
+  .tone-extra svg {
+    color: var(--tone-extra-icon);
+  }
+  .tone-personal svg {
+    color: var(--tone-personal-icon);
+  }
+  .tone-ok svg {
+    color: var(--tone-ok-icon);
+  }
+  .tone-warn svg {
+    color: var(--tone-warn-icon);
+  }
+  .tone-critical svg {
+    color: var(--tone-critical-icon);
+  }
+  svg.text-day-fg,
+  .text-day-fg svg {
+    color: var(--tone-day-icon);
+  }
+  svg.text-night-fg,
+  .text-night-fg svg {
+    color: var(--tone-night-icon);
+  }
+  svg.text-swapped-fg,
+  .text-swapped-fg svg {
+    color: var(--tone-swapped-icon);
+  }
+  svg.text-absent-fg,
+  .text-absent-fg svg {
+    color: var(--tone-absent-icon);
+  }
+  svg.text-medical-fg,
+  .text-medical-fg svg {
+    color: var(--tone-medical-icon);
+  }
+  svg.text-extra-fg,
+  .text-extra-fg svg {
+    color: var(--tone-extra-icon);
+  }
+  svg.text-personal-fg,
+  .text-personal-fg svg {
+    color: var(--tone-personal-icon);
+  }
+  svg.text-ok-fg,
+  .text-ok-fg svg {
+    color: var(--tone-ok-icon);
+  }
+  svg.text-warn-fg,
+  .text-warn-fg svg {
+    color: var(--tone-warn-icon);
+  }
+  svg.text-critical-fg,
+  .text-critical-fg svg {
+    color: var(--tone-critical-icon);
+  }
 }

@@ -1,0 +1,62 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { OnboardingFooter } from './OnboardingFooter';
+import { StepGroupSetup } from './StepGroupSetup';
+import { StepIndicator } from './StepIndicator';
+import { StepPermissions } from './StepPermissions';
+import { StepProfile } from './StepProfile';
+import { StepReady } from './StepReady';
+import { ONBOARDING_STEPS, useOnboarding, type Onboarding } from './useOnboarding';
+
+function OnboardingLoading() {
+  return (
+    <main className="mx-auto w-full max-w-md p-6">
+      <div className="h-6 w-full animate-pulse rounded bg-muted" />
+      <div className="mt-8 h-64 animate-pulse rounded-xl bg-muted" />
+    </main>
+  );
+}
+
+function StepContent({ o }: { o: Onboarding }) {
+  switch (o.step) {
+    case 0:
+      return <StepProfile me={o.me} name={o.shownName} onNameChange={o.setName} />;
+    case 1:
+      return <StepGroupSetup form={o.form} onChange={o.patchForm} invite={o.invite} />;
+    case 2:
+      return <StepPermissions notif={o.notif} onNotif={o.setNotif} gcal={o.gcal} onGcal={o.setGcal} />;
+    default:
+      return <StepReady name={o.shownName} />;
+  }
+}
+
+/** Onboarding em 4 passos (`/onboarding`): perfil, grupo, permissões e convite para cadastrar a escala. */
+export function OnboardingView() {
+  const o = useOnboarding();
+  const router = useRouter();
+  if (!o.hydrated) return <OnboardingLoading />;
+  return (
+    <main
+      data-slot="onboarding"
+      data-step={o.step}
+      className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-6 pb-8"
+    >
+      <StepIndicator steps={ONBOARDING_STEPS} current={o.step} />
+      <div className="flex-1 py-8">
+        <StepContent o={o} />
+      </div>
+      <OnboardingFooter
+        step={o.step}
+        lastStep={ONBOARDING_STEPS.length - 1}
+        groupReady={o.groupReady}
+        mode={o.form.mode}
+        onNext={o.next}
+        onBack={o.back}
+        onConfirmGroup={o.confirmGroup}
+        onCreateSchedule={() => router.push('/escala/nova?from=onboarding')}
+        onSkip={() => router.push('/calendario')}
+      />
+    </main>
+  );
+}

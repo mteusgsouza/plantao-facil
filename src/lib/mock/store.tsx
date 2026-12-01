@@ -1,21 +1,20 @@
 'use client';
 
 import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import type {
-  AbsenceType, ExtraInviteStatus, Group, MockState, NotificationPrefs, Role,
-} from '../types';
+import type { AbsenceType, ExtraInviteStatus, Group, MockState, NotificationPrefs, Role } from '../types';
 import * as A from './actions';
-import { createSeedState, CURRENT_USER_ID, MOCK_NOW } from './seed';
+import {
+  acceptSwapResult,
+  initialPersisted as initial,
+  parsePersisted,
+  respondExtraResult,
+  STORAGE_KEY,
+  type ActionResult,
+  type Persisted,
+} from './persist';
+import { CURRENT_USER_ID, MOCK_NOW } from './seed';
 
-const STORAGE_KEY = 'escala-mock-v5';
-
-interface Persisted {
-  state: MockState;
-  viewAs: Role;
-  activeGroupId: string;
-}
-
-const initial = (): Persisted => ({ state: createSeedState(), viewAs: 'member', activeGroupId: 'g1' });
+export type { ActionResult } from './persist';
 
 // ---- store externo (módulo) + useSyncExternalStore: sem flash/hydration mismatch ----
 const SERVER_SNAPSHOT: Persisted = initial();
@@ -26,12 +25,7 @@ const listeners = new Set<() => void>();
 function load() {
   loaded = true;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const p = JSON.parse(raw) as Persisted;
-      if (p?.state?.users && p.state.shifts) current = p;
-      else current = initial();
-    } else current = initial();
+    current = parsePersisted(window.localStorage.getItem(STORAGE_KEY));
   } catch {
     current = initial();
   }
@@ -62,8 +56,6 @@ const noopSubscribe = () => () => {};
 const update = (fn: (s: MockState) => MockState) => commit({ ...current, state: fn(current.state) });
 
 // ---- API pública ----
-export interface ActionResult { ok: boolean; error?: string }
-
 export interface MockStore {
   /** false durante SSR/hidratação (dados = seed); true depois de ler o localStorage. */
   hydrated: boolean;
@@ -117,10 +109,7 @@ const actions: Omit<MockStore, 'hydrated' | 'state' | 'now' | 'currentUserId' | 
   acceptSwap: (swapId, acceptedShiftId) => {
     const before = current.state;
     update((s) => A.acceptSwap(s, swapId, acceptedShiftId));
-    if (current.state !== before) return { ok: true };
-    const sw = before.swaps.find((x) => x.id === swapId);
-    const err = sw ? A.swapOverlapError(before, sw, acceptedShiftId ?? sw.offeredShiftIds[0]) : undefined;
-    return { ok: false, error: err ?? 'Não foi possível aceitar a troca.' };
+    return acceptSwapResult(before, current.state !== before, swapId, acceptedShiftId);
   },
   rejectSwap: (swapId) => update((s) => A.rejectSwap(s, swapId)),
   cancelSwap: (swapId) => update((s) => A.cancelSwap(s, swapId)),
@@ -143,10 +132,7 @@ const actions: Omit<MockStore, 'hydrated' | 'state' | 'now' | 'currentUserId' | 
   respondExtra: (extraId, userId, status) => {
     const before = current.state;
     update((s) => A.respondExtra(s, extraId, userId, status));
-    if (current.state !== before) return { ok: true };
-    const ex = before.extras.find((x) => x.id === extraId);
-    const overlap = ex && status === 'accepted' && A.extraOverlap(before, ex, userId);
-    return { ok: false, error: overlap ? 'Você já tem plantão nesse horário.' : 'Não foi possível responder ao convite.' };
+    return respondExtraResult(before, current.state !== before, { extraId, userId, status });
   },
   markNotificationRead: (id) => update((s) => A.markNotificationRead(s, id)),
   markAllNotificationsRead: () => update((s) => A.markAllNotificationsRead(s, CURRENT_USER_ID)),
@@ -167,7 +153,11 @@ const Ctx = createContext<MockStore | null>(null);
 
 export function MockStoreProvider({ children }: { children: ReactNode }) {
   const snap = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
   const value = useMemo<MockStore>(
     () => ({
       hydrated,

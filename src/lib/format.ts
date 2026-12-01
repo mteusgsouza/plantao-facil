@@ -38,7 +38,12 @@ export const formatRelative = (d: D, now: Date) => {
 export const periodLabel = (p: 'day' | 'night') => (p === 'day' ? 'Diurno' : 'Noturno');
 export const firstName = (name: string) => name.split(' ')[0] ?? name;
 export const initials = (name: string) =>
-  name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('');
+  name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join('');
 /** Converte 'HH:mm' em minutos desde 00:00. */
 export const hhmmToMinutes = (s: string) => {
   const [h, m] = s.split(':').map(Number);
