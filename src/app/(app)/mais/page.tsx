@@ -97,6 +97,15 @@ export default function MaisPage() {
         </Button>
         <SignOutButton />
       </div>
+      <p className="mt-4 text-center text-xs text-muted-foreground">
+        <Link href="/terms-of-service" className="underline underline-offset-4">
+          Termos de uso
+        </Link>{' '}
+        ·{' '}
+        <Link href="/privacy-policy" className="underline underline-offset-4">
+          Política de privacidade
+        </Link>
+      </p>
     </div>
   );
 }

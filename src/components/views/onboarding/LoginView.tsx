@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 import { BrandOrbit } from './BrandOrbit';
@@ -57,13 +58,13 @@ function SignInSide() {
         </div>
         <p className="text-center text-xs text-balance text-muted-foreground">
           Ao entrar, você concorda com os{' '}
-          <a href="#termos" className={LINK}>
+          <Link href="/terms-of-service" className={LINK}>
             Termos de uso
-          </a>{' '}
+          </Link>{' '}
           e a{' '}
-          <a href="#privacidade" className={LINK}>
+          <Link href="/privacy-policy" className={LINK}>
             Política de privacidade
-          </a>
+          </Link>
           .
         </p>
       </div>

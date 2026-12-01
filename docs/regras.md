@@ -118,6 +118,12 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **V-01** Agenda pessoal é privada: ninguém vê os detalhes, nem o gerente. Para os outros aparece só
   disponível/indisponível, sem motivo.
 - **V-02** Membro comum não vê nada sobre dobras de colegas (D-04).
+- **V-03** Páginas legais públicas: `/privacy-policy` (Política de Privacidade, LGPD) e `/terms-of-service` (Termos de Uso),
+  em `https://meu-plantao.mateusgsouza.com.br/…`, sem login (fora de `PROTECTED_PREFIXES`), estáticas, linkadas no
+  login e em Mais. São exigidas pela verificação da marca no Google OAuth. Contato e data ficam em
+  `views/legal/legalInfo.ts`. **Devem ser revisadas no mesmo commit** sempre que mudar o que o app coleta ou os
+  escopos do Google (ex.: ao lançar a integração com o Google Agenda, hoje descrita como planejada). Texto sem
+  revisão jurídica.
 
 ## Notificações
 

@@ -5,7 +5,7 @@ import eslintComments from '@eslint-community/eslint-plugin-eslint-comments/conf
 import prettier from 'eslint-config-prettier/flat';
 import localPlugin from './eslint-rules/index.js';
 
-const AREAS = ['agenda', 'calendar', 'manager', 'notifications', 'onboarding', 'requests', 'stats', 'swaps'];
+const AREAS = ['agenda', 'calendar', 'manager', 'notifications', 'legal', 'onboarding', 'requests', 'stats', 'swaps'];
 
 const PALETTE =
   '(text|bg|border|ring|fill|stroke|from|to|via|outline|decoration|shadow|accent|caret|divide|placeholder)-' +

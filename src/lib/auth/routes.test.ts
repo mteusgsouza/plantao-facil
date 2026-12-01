@@ -8,7 +8,14 @@ describe('isProtectedPath', () => {
     }
   });
   it('login, callback e prefixos parecidos ficam livres', () => {
-    for (const p of ['/login', '/auth/callback', '/calendariox', '/manifest.webmanifest']) {
+    for (const p of [
+      '/login',
+      '/auth/callback',
+      '/privacy-policy',
+      '/terms-of-service',
+      '/calendariox',
+      '/manifest.webmanifest',
+    ]) {
       expect(isProtectedPath(p)).toBe(false);
     }
   });
