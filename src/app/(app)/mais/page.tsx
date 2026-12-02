@@ -7,17 +7,15 @@ import {
   CalendarDays,
   ChevronRight,
   FileText,
-  RotateCcw,
   Settings,
   UserCog,
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ThemePicker } from '@/components/common/ThemePicker';
 import { UserAvatar } from '@/components/common/UserAvatar';
-import { Button } from '@/components/ui/button';
+import { MockDataButtons } from '@/components/views/more/MockDataButtons';
 import { MANAGER_NAV } from '@/components/shell/nav';
 import { SignOutButton } from '@/components/shell/SignOutButton';
 import { withProfile } from '@/lib/auth/profile';
@@ -52,7 +50,7 @@ function Row({ href, label, icon: Icon }: { href: string; label: string; icon: L
 }
 
 export default function MaisPage() {
-  const { state, currentUserId, viewAs, resetMock } = useMockStore();
+  const { state, currentUserId, viewAs } = useMockStore();
   const { profile } = useAuthProfile();
   // Nome, e-mail e foto vêm do perfil real (Supabase); grupos e plantões ainda são do mock.
   const me = withProfile(userById(state, currentUserId), profile);
@@ -86,15 +84,7 @@ export default function MaisPage() {
           : null}
       </ul>
       <div className="mt-4 flex flex-col gap-2">
-        <Button
-          variant="outline"
-          onClick={() => {
-            resetMock();
-            toast.success('Dados do mock restaurados');
-          }}
-        >
-          <RotateCcw /> Resetar dados do mock
-        </Button>
+        <MockDataButtons className="contents" />
         <SignOutButton />
       </div>
       <p className="mt-4 text-center text-xs text-muted-foreground">

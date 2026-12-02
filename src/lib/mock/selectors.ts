@@ -95,9 +95,9 @@ export function staffingForDay(state: MockState, groupId: string, date: Date): D
 }
 
 /**
- * Dobra que aceitar o horário formaria. Privacidade entre hospitais: `adjacentPeriod` (turno do plantão vizinho)
+ * Emenda que aceitar o horário formaria. Privacidade entre hospitais: `adjacentPeriod` (turno do plantão vizinho)
  * só vem preenchido quando TODOS os vizinhos são do mesmo grupo; com vizinho de outro grupo o gerente só fica
- * sabendo que a pessoa "está disponível para dobra" (sem grupo, turno nem horário).
+ * sabendo que a pessoa "está disponível para emendar" (sem grupo, turno nem horário).
  */
 export interface FreeMemberDouble {
   sameGroup: boolean;
@@ -107,7 +107,7 @@ export interface FreeMember {
   user: User;
   role: Role;
   available: boolean;
-  /** Disponível, mas o horário encosta (fim == início) em um plantão já escalado: aceitar vira dobra. */
+  /** Disponível, mas o horário encosta (fim == início) em um plantão já escalado: aceitar emenda com outro plantão. */
   double?: FreeMemberDouble;
 }
 function doubleOf(state: MockState, groupId: string, slot: Parameters<typeof adjacentShifts>[1]) {

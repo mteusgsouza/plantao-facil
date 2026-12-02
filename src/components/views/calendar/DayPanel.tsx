@@ -7,6 +7,7 @@ import { DoubleLine, useMyDoubles } from '@/components/shift/DoubleInfo';
 import { ShiftCard } from '@/components/shift/ShiftCard';
 import { buttonVariants } from '@/components/ui/button';
 import { formatDayLong, formatHour } from '@/lib/format';
+import { groupsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { doubleFor, type Double } from '@/lib/schedule/doubles';
 import type { PersonalEvent, Shift } from '@/lib/types';
@@ -22,9 +23,11 @@ export function DayPanel({
   ...props
 }: { date: Date; shifts: Shift[]; events: PersonalEvent[] } & React.ComponentProps<'div'>) {
   const doubles = useMyDoubles();
-  const { now } = useMockStore();
+  const { now, state, currentUserId } = useMockStore();
+  const hasGroup = groupsForUser(state, currentUserId).length > 0;
   // Dia livre (sem plantão ativo) de hoje em diante: atalho para se oferecer a um extra.
-  const freeDay = date >= startOfDay(now) && !shifts.some((s) => s.status === 'scheduled' || s.status === 'swapped');
+  const freeDay =
+    hasGroup && date >= startOfDay(now) && !shifts.some((s) => s.status === 'scheduled' || s.status === 'swapped');
   const shown = new Set<Double>();
   const lines = shifts.flatMap((s) => {
     const d = doubleFor(s.id, doubles);

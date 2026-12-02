@@ -5,6 +5,8 @@ import type { AbsenceType, ExtraInviteStatus, Group, MockState, NotificationPref
 import * as A from './actions';
 import {
   acceptSwapResult,
+  effectiveActiveGroupId,
+  examplePersisted,
   initialPersisted as initial,
   parsePersisted,
   respondExtraResult,
@@ -12,6 +14,9 @@ import {
   type ActionResult,
   type Persisted,
 } from './persist';
+import { isLocalDev } from '../env';
+import { effectiveViewAs } from '../viewAs';
+import { roleIn } from './selectors';
 import { CURRENT_USER_ID, MOCK_NOW } from './seed';
 
 export type { ActionResult } from './persist';
@@ -103,6 +108,8 @@ export interface MockStore {
   /** Pede (ou, sendo gerente do grupo, aplica) a escala do usuário atual. `applied: true` = salva direto; `id` vazio = nada mudou. */
   requestPattern: (input: Omit<A.RequestPatternInput, 'userId'>) => { id: string; applied: boolean };
   cancelPatternRequest: (id: string) => void;
+  /** Cria um grupo com o usuário atual como gerente e o torna o grupo ativo. Retorna o id ('' se o nome for vazio). */
+  createGroup: (input: Omit<A.CreateGroupInput, 'userId'>) => string;
   /** Gerente do grupo aprova (aplica a escala) ou recusa. ok: false se o pedido não estiver pendente. */
   decidePattern: (id: string, input: A.DecidePatternInput) => ActionResult;
   /** Oferta de extra do usuário atual. Retorna o id (vazio se nenhum turno estiver livre). */
@@ -115,8 +122,10 @@ export interface MockStore {
   updatePrefs: (patch: Partial<NotificationPrefs>) => void;
   updateGroup: (groupId: string, patch: Partial<Omit<Group, 'id'>>) => void;
   setMemberRole: (groupId: string, userId: string, role: Role) => void;
-  /** Volta tudo ao seed e limpa o localStorage. */
+  /** Volta ao começo limpo (sem grupos, plantões nem pedidos) e limpa o localStorage. */
   resetMock: () => void;
+  /** Carrega o seed completo (grupos, plantões e pedidos de exemplo) no lugar do estado atual. */
+  loadExample: () => void;
 }
 
 const actions: Omit<MockStore, 'hydrated' | 'state' | 'now' | 'currentUserId' | 'viewAs' | 'activeGroupId'> = {
@@ -193,6 +202,13 @@ const actions: Omit<MockStore, 'hydrated' | 'state' | 'now' | 'currentUserId' | 
     return { id: outId, applied };
   },
   cancelPatternRequest: (id) => update((s) => A.cancelPatternRequest(s, id)),
+  createGroup: (input) => {
+    const id = A.newId('g');
+    const state = A.createGroup(current.state, id, { ...input, userId: CURRENT_USER_ID });
+    if (state === current.state) return '';
+    commit({ ...current, state, activeGroupId: id });
+    return id;
+  },
   decidePattern: (id, input) => decided((s) => A.decidePattern(s, id, input)),
   offerExtra: (input) => {
     const id = A.newId('eo');
@@ -215,6 +231,7 @@ const actions: Omit<MockStore, 'hydrated' | 'state' | 'now' | 'currentUserId' | 
     }
     commit(initial());
   },
+  loadExample: () => commit(examplePersisted()),
 };
 
 const Ctx = createContext<MockStore | null>(null);
@@ -226,17 +243,22 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
     () => true,
     () => false,
   );
+  const activeGroupId = effectiveActiveGroupId(snap.state, CURRENT_USER_ID, snap.activeGroupId);
   const value = useMemo<MockStore>(
     () => ({
       hydrated,
       state: snap.state,
       now: MOCK_NOW,
       currentUserId: CURRENT_USER_ID,
-      viewAs: snap.viewAs,
-      activeGroupId: snap.activeGroupId,
+      viewAs: effectiveViewAs({
+        saved: snap.viewAs,
+        isManagerOfActive: roleIn(snap.state, activeGroupId, CURRENT_USER_ID) === 'manager',
+        devToolsEnabled: isLocalDev,
+      }),
+      activeGroupId,
       ...actions,
     }),
-    [snap, hydrated],
+    [snap, hydrated, activeGroupId],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

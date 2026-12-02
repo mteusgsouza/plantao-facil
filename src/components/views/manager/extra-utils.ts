@@ -18,7 +18,7 @@ export { shiftRange, type ShiftRange } from '@/lib/schedule/slots';
 export type ExtraCandidate = ReturnType<typeof freeMembersFor>[number] & {
   /** Já escalado exatamente neste turno. */
   already: boolean;
-  /** Linha sobre a dobra: "faria 24h: noturno + este diurno" (mesmo grupo) ou só "pode emendar com outro plantão". */
+  /** Linha sobre a emenda: "faria 24h: noturno + este diurno" (mesmo grupo) ou só "pode emendar com outro plantão". */
   doubleText?: string;
   /** Plantões previstos no mês. */
   count: number;
@@ -40,8 +40,8 @@ interface CandidateArgs {
 }
 
 /**
- * Texto da linha de quem está disponível para dobra. Vizinho do MESMO grupo: "faria Nh: noturno + este diurno".
- * Vizinho de outro grupo: só "disponível para dobra" (sem grupo, turno nem horário do outro plantão).
+ * Texto da linha de quem está disponível para emendar. Vizinho do MESMO grupo: "faria Nh: noturno + este diurno".
+ * Vizinho de outro grupo: só "disponível para emendar" (sem grupo, turno nem horário do outro plantão).
  */
 function doubleText({ state, groupId, range, period }: CandidateArgs, m: FreeMember): string | undefined {
   const dbl = m.double;
@@ -63,7 +63,7 @@ function doubleText({ state, groupId, range, period }: CandidateArgs, m: FreeMem
   return `faria ${doubleHoursLabel(d.hours)}: ${other} + este ${periodLabel(period).toLowerCase()}`;
 }
 
-/** Separa os membros em de folga, disponíveis para dobra e indisponíveis (menos plantões primeiro). */
+/** Separa os membros em de folga, disponíveis para emendar e indisponíveis (menos plantões primeiro). */
 export function buildExtraCandidates(args: CandidateArgs): ExtraCandidates {
   const { state, groupId, range, currentUserId, now } = args;
   const month = startOfMonth(range.start);

@@ -27,7 +27,7 @@ export interface ExtraInviteRowProps extends Omit<React.ComponentProps<'li'>, 't
   left: number;
 }
 
-/** Disponibilidade do usuário atual para o extra + dobra que ele geraria (se houver). */
+/** Disponibilidade do usuário atual para o extra + emenda que ele geraria (se houver). */
 function useExtraCheck(ex: ExtraRequest) {
   const { state, currentUserId } = useMockStore();
   const g = groupById(state, ex.groupId);

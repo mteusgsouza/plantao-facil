@@ -164,7 +164,7 @@ describe('ofertas de extra', () => {
     expect(no.shifts).toBe(s.shifts);
   });
 
-  it('decideExtraOffer recusa slot que geraria sobreposição e aceita dobra', () => {
+  it('decideExtraOffer recusa slot que geraria sobreposição e aceita emenda', () => {
     const s = seed();
     const o = s.extraOffers.find((x) => x.id === 'eo2')!;
     // u3 passa a ter um plantão no PS cobrindo o 06/12 diurno
@@ -181,7 +181,7 @@ describe('ofertas de extra', () => {
       status: 'partially_approved',
       approvedSlots: [o.slots[1]],
     });
-    // dobra: u1 já faz o diurno de 07/12; o noturno de 07/12 emenda e é permitido
+    // emenda: u1 já faz o diurno de 07/12; o noturno de 07/12 emenda e é permitido
     const dbl = offerExtra(s, 'eoz', { groupId: 'g1', slots: [{ date: '2026-12-07', period: 'night' }] });
     const ok = decideExtraOffer(dbl, 'eoz', { approvedSlots: [{ date: '2026-12-07', period: 'night' }] });
     expect(ok.extraOffers.find((x) => x.id === 'eoz')?.status).toBe('approved');

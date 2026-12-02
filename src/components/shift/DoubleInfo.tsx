@@ -14,7 +14,7 @@ import {
 import type { Shift } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
-/** Dobras do usuário atual (todos os grupos), recalculadas quando os plantões mudam. */
+/** Plantões emendados do usuário atual (todos os grupos), recalculados quando os plantões mudam. */
 export function useMyDoubles(): Double[] {
   const { state, currentUserId } = useMockStore();
   return useMemo(
@@ -26,7 +26,7 @@ export function useMyDoubles(): Double[] {
 const NONE: ReadonlySet<string> = new Set();
 
 /**
- * Ids dos plantões em dobra (sem detalhes), para o gerente marcar "em dobra" nas escalas do grupo.
+ * Ids dos plantões emendados (sem detalhes), para o gerente marcar "emendado" nas escalas do grupo.
  * Fora da visão do gerente devolve vazio: membros comuns não veem nada sobre colegas.
  */
 export function useDoubleShiftIds(enabled: boolean): ReadonlySet<string> {

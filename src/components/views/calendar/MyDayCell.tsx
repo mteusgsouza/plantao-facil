@@ -9,7 +9,7 @@ import type { Shift } from '@/lib/types';
 import { TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 
-/** Horas contínuas se o diurno e o noturno do dia formam uma dobra entre si. */
+/** Horas contínuas se o diurno e o noturno do dia formam uma emenda entre si. */
 function pairDoubleHours(day: Shift, night: Shift, doubles: ReturnType<typeof useMyDoubles>) {
   const d = doubleFor(day.id, doubles);
   return d && (d.first.id === night.id || d.second.id === night.id) ? d.hours : undefined;
@@ -36,7 +36,7 @@ function OtherMark({ shifts }: { shifts: Shift[] }) {
   );
 }
 
-/** Chip de dobra ativa (diurno + noturno emendados): compacto, "24h". */
+/** Chip de emenda ativa (diurno + noturno emendados): compacto, "24h". */
 function DoubleChip({ day, night, hours }: { day: Shift; night: Shift; hours: number }) {
   const { state } = useMockStore();
   const color = (s: Shift) => state.groups.find((g) => g.id === s.groupId)?.color ?? 'teal';
@@ -73,7 +73,7 @@ function SingleChip({ shifts, paired }: { shifts: Shift[]; paired: boolean }) {
   );
 }
 
-/** Dobra ativa vira o chip "24h"; senão (folga/falta/cancelado no par) o chip simples do plantão ativo. */
+/** Emenda ativa vira o chip "24h"; senão (folga/falta/cancelado no par) o chip simples do plantão ativo. */
 function CellChips({ shifts }: { shifts: Shift[] }) {
   const doubles = useMyDoubles();
   const day = shifts.find((s) => s.period === 'day');
@@ -83,7 +83,7 @@ function CellChips({ shifts }: { shifts: Shift[] }) {
   return <SingleChip shifts={shifts} paired={!!day && !!night} />;
 }
 
-/** Conteúdo de uma célula do mês no calendário pessoal: chip(s) + "+N". Dobra aparece como chip "24h". */
+/** Conteúdo de uma célula do mês no calendário pessoal: chip(s) + "+N". Emenda aparece como chip "24h". */
 export function MyDayCell({ shifts, className, ...props }: { shifts: Shift[] } & React.ComponentProps<'div'>) {
   const isPair = shifts.some((s) => s.period === 'day') && shifts.some((s) => s.period === 'night');
   const rest = isPair ? shifts.length - 2 : shifts.length - 1;

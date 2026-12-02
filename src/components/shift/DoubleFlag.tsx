@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 export const DOUBLE_FLAG_LABEL = '24h seguidas';
 
 /**
- * Selo discreto "em dobra" para a visão do gerente: não diz onde nem quando é o outro plantão.
+ * Selo discreto "emendado" para a visão do gerente: não diz onde nem quando é o outro plantão.
  * `corner`: sobreposto ao canto inferior direito de um `relative` (foto); `inline`: em linha, ao lado do nome.
  */
 export function DoubleFlag({

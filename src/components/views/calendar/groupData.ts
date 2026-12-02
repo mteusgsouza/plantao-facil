@@ -9,7 +9,7 @@ export interface RosterPerson {
   /** falta / atestado */
   absent: boolean;
   mine: boolean;
-  /** Em dobra neste turno (só na visão do gerente; sem dizer onde é o outro plantão). */
+  /** Emendado neste turno (só na visão do gerente; sem dizer onde é o outro plantão). */
   inDouble: boolean;
   /** "no lugar de X" (troca) */
   replaced?: string;
@@ -28,7 +28,7 @@ export interface RosterSlot {
 
 export interface RosterContext {
   currentUserId: string;
-  /** Plantões em dobra a marcar (`useDoubleShiftIds`); vazio/ausente para membros comuns. */
+  /** Plantões emendados a marcar (`useDoubleShiftIds`); vazio/ausente para membros comuns. */
   doubleIds?: ReadonlySet<string>;
 }
 

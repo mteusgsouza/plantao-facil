@@ -53,7 +53,7 @@ function coworkersOf(state: MockState, shift: Shift) {
     .map((s) => userById(state, s.assignedUserId));
 }
 
-/** Dados derivados do store para o cartão (grupo, dobra, texto de troca, colegas). */
+/** Dados derivados do store para o cartão (grupo, emenda, texto de troca, colegas). */
 function useShiftCardData(shift: Shift, showCoworkers: boolean) {
   const { state, currentUserId } = useMockStore();
   const myDoubles = useMyDoubles();

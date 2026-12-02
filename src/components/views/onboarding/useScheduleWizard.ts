@@ -79,7 +79,12 @@ export function useScheduleWizard() {
   const fromOnboarding = params.get('from') === 'onboarding';
   const join = fromOnboarding && params.get('join') === '1';
   const forcedGroupId = params.get('group');
-  const groups = useMemo(() => groupsForUser(state, currentUserId), [state, currentUserId]);
+  const groups = useMemo(() => {
+    const mine = groupsForUser(state, currentUserId);
+    // Entrando por convite, o grupo ainda não é "meu" (só vira com a aprovação): vem de todos os grupos.
+    const invited = join ? state.groups.find((g) => g.id === forcedGroupId) : undefined;
+    return invited && !mine.some((g) => g.id === invited.id) ? [...mine, invited] : mine;
+  }, [state, currentUserId, join, forcedGroupId]);
   const sel = useWizardSelection();
   const { scale, weekdays } = sel;
 

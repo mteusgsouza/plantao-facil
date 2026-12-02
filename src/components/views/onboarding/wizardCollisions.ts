@@ -76,7 +76,7 @@ export interface OptionExtra {
   /** Colegas de turno e colisão da opção de mesmo índice em `nextShiftOptions`. */
   mates: string[];
   clash: Collision | null;
-  /** Dobra entre grupos (rotina, neutra): "emenda com UTI Adulto em 8 dias". */
+  /** Emenda entre grupos (rotina, neutra): "emenda com UTI Adulto em 8 dias". */
   doubleNote: string | null;
 }
 

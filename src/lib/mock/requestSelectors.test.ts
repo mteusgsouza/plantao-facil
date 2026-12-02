@@ -89,7 +89,7 @@ describe('necessidade e oportunidades de extra', () => {
     expect(slotNeed(s, 'g1', { date: 'xx', period: 'day' }).count).toBe(0);
   });
 
-  it('extraOpportunities lista só turnos livres e futuros, com necessidade e dobra', () => {
+  it('extraOpportunities lista só turnos livres e futuros, com necessidade e emenda', () => {
     const ops = extraOpportunities(s, { userId: 'u1', groupId: 'g1', now: MOCK_NOW });
     expect(ops.length).toBeGreaterThan(5);
     expect(ops.every((o) => o.start > MOCK_NOW)).toBe(true);
@@ -97,7 +97,7 @@ describe('necessidade e oportunidades de extra', () => {
     expect(ops.find((o) => o.date === '2026-12-03' && o.period === 'day')).toBeUndefined();
     expect(ops.find((o) => o.date === '2026-12-08' && o.period === 'day')).toBeUndefined();
     expect(ops.find((o) => o.date === '2026-12-08' && o.period === 'night')?.need.needsPeople).toBe(true);
-    // 07/12 noturno emenda no diurno regular: dobra
+    // 07/12 noturno emenda no diurno regular: emenda
     expect(ops.find((o) => o.date === '2026-12-07' && o.period === 'night')?.double).toBe(true);
     expect(extraOpportunities(s, { userId: 'u1', groupId: 'nada' })).toEqual([]);
   });
@@ -159,7 +159,7 @@ describe('monthlyStats com folga', () => {
 });
 
 describe('offerSlotsInfo e managersOfGroup', () => {
-  it('traz necessidade, disponibilidade e dobra de cada turno da oferta', () => {
+  it('traz necessidade, disponibilidade e emenda de cada turno da oferta', () => {
     const info = offerSlotsInfo(
       s,
       s.extraOffers.find((o) => o.id === 'eo1')!,

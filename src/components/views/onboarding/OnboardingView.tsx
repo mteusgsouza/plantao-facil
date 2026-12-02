@@ -56,7 +56,11 @@ export function OnboardingView() {
         onConfirmGroup={o.confirmGroup}
         onCreateSchedule={() => {
           o.finish();
-          router.push(o.form.mode === 'join' ? '/escala/nova?from=onboarding&join=1' : '/escala/nova?from=onboarding');
+          router.push(
+            o.form.mode === 'join'
+              ? `/escala/nova?from=onboarding&join=1&group=${o.invite.groupId}`
+              : `/escala/nova?from=onboarding&group=${o.createdGroupId ?? ''}`,
+          );
         }}
         onSkip={() => {
           o.finish();

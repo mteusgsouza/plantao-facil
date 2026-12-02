@@ -17,7 +17,7 @@ export interface Double {
 }
 
 /**
- * Dobras: plantões ativos (scheduled/swapped) do mesmo usuário em sequência sem intervalo (fim == início),
+ * Plantões emendados: plantões ativos (scheduled/swapped) do mesmo usuário em sequência sem intervalo (fim == início),
  * em qualquer grupo. Cancelado/falta/atestado são ignorados. Em encadeamentos (A→B→C) devolve um par por emenda
  * (A,B) e (B,C), ambos com `hours` = duração total da sequência.
  */
@@ -50,11 +50,11 @@ export function findDoubles(shifts: Shift[]): Double[] {
   return out.sort((a, b) => t(a.first.startsAt) - t(b.first.startsAt));
 }
 
-/** Primeira dobra da qual o plantão faz parte. */
+/** Primeira emenda da qual o plantão faz parte. */
 export const doubleFor = (shiftId: string, doubles: Double[]): Double | undefined =>
   doubles.find((d) => d.first.id === shiftId || d.second.id === shiftId);
 
-/** O dia (calendário local) tem algum plantão que começa nele e faz parte de uma dobra? */
+/** O dia (calendário local) tem algum plantão que começa nele e faz parte de uma emenda? */
 export function isDoubleDay(date: Date, doubles: Double[]): boolean {
   const k = date.toDateString();
   return doubles.some(
@@ -65,7 +65,7 @@ export function isDoubleDay(date: Date, doubles: Double[]): boolean {
 /** Id provisório do plantão simulado em `previewDouble`. */
 export const CANDIDATE_ID = '__candidate__';
 
-/** A dobra que `candidate` formaria se fosse adicionado aos plantões do usuário (ex.: ao aceitar um extra/troca). */
+/** A emenda que `candidate` formaria se fosse adicionado aos plantões do usuário (ex.: ao aceitar um extra/troca). */
 export function previewDouble(
   userShifts: Shift[],
   candidate: Pick<Shift, 'groupId' | 'assignedUserId' | 'startsAt' | 'endsAt' | 'period'>,
@@ -76,13 +76,13 @@ export function previewDouble(
 }
 
 /**
- * Ids dos plantões que fazem parte de alguma dobra (de qualquer usuário, qualquer grupo). Serve à visão do gerente:
- * "esta pessoa está em dobra neste turno", sem expor onde é o outro plantão (grupo, turno ou horário).
+ * Ids dos plantões que fazem parte de alguma emenda (de qualquer usuário, qualquer grupo). Serve à visão do gerente:
+ * "esta pessoa tem plantões emendados neste turno", sem expor onde é o outro plantão (grupo, turno ou horário).
  */
 export const doubleShiftIds = (shifts: Shift[]): Set<string> =>
   new Set(findDoubles(shifts).flatMap((d) => [d.first.id, d.second.id]));
 
-/** Plantões ativos do usuário que encostam (fim == início) em [startsAt, endsAt): os vizinhos que formariam dobra. */
+/** Plantões ativos do usuário que encostam (fim == início) em [startsAt, endsAt): os vizinhos que formariam emenda. */
 export function adjacentShifts(
   shifts: Shift[],
   slot: { userId: string; startsAt: Date | string; endsAt: Date | string },
@@ -99,7 +99,7 @@ export const doubleHoursLabel = (hours: number) =>
   `${Number.isInteger(hours) ? hours : hours.toFixed(1).replace('.', ',')}h`;
 
 /**
- * Aviso em linguagem simples para quem vai aceitar um plantão que emenda com outro dele (sem o jargão "dobra"):
+ * Aviso em linguagem simples para quem vai aceitar um plantão que emenda com outro dele (sem jargão):
  * outro = "seu plantão diurno"; seguidas = "24h seguidas, de sex 07h até sáb 07h".
  */
 export function doubleWarning(d: Double, newShiftId = CANDIDATE_ID): { outro: string; seguidas: string } {

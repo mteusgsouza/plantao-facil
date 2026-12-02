@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/PageHeader';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/ui/button';
+import { isLocalDev } from '@/lib/env';
 import { groupById, roleIn } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { cn } from '@/lib/utils';
@@ -21,7 +22,8 @@ export interface ManagerGateProps extends Omit<ComponentProps<'div'>, 'children'
 
 /**
  * Protege as telas do gerente. No mock o usuário atual não é gerente de verdade, então o botão
- * apenas liga o modo "Ver como: Gerente" (`setViewAs('manager')`). `className`/props vão ao aviso
+ * (só em ambiente local) liga o modo "Ver como: Gerente" (`setViewAs('manager')`); em produção a visão segue o papel e
+ * quem não é gerente só lê a explicação. `className`/props vão ao aviso
  * (quando não é gerente); o conteúdo liberado é renderizado sem wrapper.
  */
 export function ManagerGate({ title, back, children, className, ...props }: ManagerGateProps) {
@@ -36,11 +38,13 @@ export function ManagerGate({ title, back, children, className, ...props }: Mana
         <EmptyState
           icon={ShieldAlert}
           title="Área do gerente"
-          description={`Estas telas mostram a lotação e as ferramentas de gestão${group ? ` de ${group.name}` : ''}.${isManager ? '' : ' No protótipo você pode ver como gerente.'}`}
+          description={`Estas telas mostram a lotação e as ferramentas de gestão${group ? ` de ${group.name}` : ''}.${isManager || !isLocalDev ? '' : ' No protótipo você pode ver como gerente.'}${isLocalDev ? '' : ' Elas são para o gerente do grupo.'}`}
           action={
-            <Button className="h-11 px-4" onClick={() => setViewAs('manager')}>
-              Ver como gerente
-            </Button>
+            isLocalDev ? (
+              <Button className="h-11 px-4" onClick={() => setViewAs('manager')}>
+                Ver como gerente
+              </Button>
+            ) : undefined
           }
         />
       </div>
@@ -51,7 +55,11 @@ export function ManagerGate({ title, back, children, className, ...props }: Mana
       <EmptyState
         icon={ShieldAlert}
         title="Grupo não encontrado"
-        description="Escolha um grupo no topo da tela."
+        description={
+          activeGroupId
+            ? 'Escolha um grupo no topo da tela.'
+            : 'Entre em um grupo ou crie o seu para usar as ferramentas de gestão.'
+        }
         className={className}
       />
     );

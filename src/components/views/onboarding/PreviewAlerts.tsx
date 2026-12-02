@@ -61,7 +61,7 @@ export interface SoftWarningsProps extends ComponentProps<'div'> {
   items: PreviewConflict[];
 }
 
-/** Compromissos e dobras: informativo, não impede a confirmação. */
+/** Compromissos e plantões emendados: informativo, não impede a confirmação. */
 export function SoftWarnings({ items, className, ...props }: SoftWarningsProps) {
   const [open, setOpen] = useState(false);
   const n = items.length;
@@ -81,7 +81,7 @@ export function SoftWarnings({ items, className, ...props }: SoftWarningsProps) 
       >
         <Info className="size-4 shrink-0" aria-hidden />
         <span className="flex-1">
-          {n === 1 ? '1 dia merece atenção' : `${n} dias merecem atenção`} (compromissos e dobras)
+          {n === 1 ? '1 dia merece atenção' : `${n} dias merecem atenção`} (compromissos e plantões emendados)
         </span>
         <ChevronDown className={cn('size-4 shrink-0 transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
@@ -123,14 +123,14 @@ export interface DoubleSummaryProps extends ComponentProps<'div'> {
   items: DoubleSummaryItem[];
 }
 
-/** Dobras entre grupos (rotina de quem trabalha em mais de um hospital): resumo neutro, sem alarme. */
+/** Plantões emendados entre grupos (rotina de quem trabalha em mais de um hospital): resumo neutro, sem alarme. */
 export function DoubleSummary({ items, className, ...props }: DoubleSummaryProps) {
   if (items.length === 0) return null;
   return (
     <div data-slot="double-summary" {...props} className={cn('rounded-xl border bg-muted/40 px-3 py-2', className)}>
       <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
         <Info className="size-4 shrink-0" aria-hidden />
-        Dobras com seus outros grupos
+        Plantões emendados com seus outros grupos
       </p>
       <ul className="divide-y">
         {items.map((i) => (

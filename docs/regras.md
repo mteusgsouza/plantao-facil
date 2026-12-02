@@ -43,10 +43,13 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 ## Linguagem e textos
 
 - **L-01** UI em pt-BR, frases curtas e naturais.
-- **L-02** **Sem jargão interno em texto para o usuário** (inclusive para o gerente e em `aria-label`). "Dobra" e
-  "turma" são termos de código ou antigos; na tela diga o que acontece:
+- **L-02** **Sem jargão interno em texto para o usuário** (inclusive para o gerente e em `aria-label`). O termo
+  antigo para plantões em sequência e "turma" **não são usados em lugar nenhum do projeto**: nem na tela, nem em
+  `aria-label`, comentários, JSDoc, nomes de teste (`describe`/`it`), seed ou docs. Diga o que acontece: "plantões
+  emendados", "emendar", "24h seguidas", por exemplo
   "Você vai emendar com seu plantão diurno: 24h seguidas, de seg 07h até ter 07h." (`doubleWarning` em
-  `lib/schedule/doubles.ts`).
+  `lib/schedule/doubles.ts`). Identificadores de código em inglês (`double*`, `findDoubles`, `DoubleFlag`,
+  `doubleSummary.ts`…) podem ficar: são nomes, não o termo em português.
 - **L-03** Intervalos que cruzam dias sempre com **dia da semana + hora** no início e no fim. Nunca só "07h → 07h".
 - **L-04** Avisos dizem a consequência concreta (com qual plantão, quantas horas, de quando até quando) antes de
   pedir confirmação; o botão de confirmar repete o essencial ("Aceitar as 24h").
@@ -75,15 +78,15 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   campo livre e duração (6/8/12/24h ou livre), com o resumo "Plantão das 07h30 às 19h30". Só bloqueia sobreposição
   real de horário (P-05); intervalo curto entre empregos é só aviso.
 
-## Dobra (plantões emendados)
+## Plantões emendados
 
-- **D-01** Dobra = plantões ativos do mesmo usuário em sequência sem intervalo (fim == início), em qualquer grupo.
+- **D-01** Plantões emendados = plantões ativos do mesmo usuário em sequência sem intervalo (fim == início), em qualquer grupo.
   Duração = sequência contínua inteira (24h, 36h…).
-- **D-02** Aceitar extra ou troca que forma dobra sempre mostra aviso no cartão e pede confirmação (L-02 a L-04).
-- **D-03** No calendário a dobra aparece como chip compacto "24h" na célula (sem selo sobreposto).
+- **D-02** Aceitar extra ou troca que forma plantões emendados sempre mostra aviso no cartão e pede confirmação (L-02 a L-04).
+- **D-03** No calendário os plantões emendados aparecem como chip compacto "24h" na célula (sem selo sobreposto).
 - **D-04** **Privacidade entre hospitais:** o gerente vê só o selo "24h seguidas" (`DoubleFlag`) e "pode emendar
   com outro plantão" (seção "Podem emendar plantões"). O grupo, o turno e o horário do outro plantão só aparecem quando o vizinho é do mesmo grupo dele.
-- **D-05** No cadastro, a dobra entre grupos aparece como resumo neutro ("Em 8 dias você emenda com seu diurno no
+- **D-05** No cadastro, a emenda entre grupos aparece como resumo neutro ("Em 8 dias você emenda com seu diurno no
   grupo X").
 
 ## Trocas, desfazer e pedir de volta
@@ -110,11 +113,16 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 ## Gerente e lotação
 
 - **G-01** Lotação por turno: escalados × mínimo. `ok` ≥ mín; `warn` = mín − 1; `critical` ≤ mín − 2.
-- **G-02** O "Ver como: Membro/Gerente" muda só a visão/navegação (`viewAs`), não o usuário.
+- **G-02** O "Ver como: Membro/Gerente" existe **só em ambiente local** (`isLocalDev`, `src/lib/env.ts`) e muda só a
+  visão/navegação (`viewAs`), não o usuário. Em produção não há seletor nem "Ver como gerente": a visão segue o papel
+  da pessoa (gerente ativo) no grupo ativo (`effectiveViewAs`, `src/lib/viewAs.ts`).
 - **G-03** Relatório com contadores por pessoa e exportação CSV.
 - **G-04** Entrar num grupo exige informar a escala e a **aprovação do gerente**. Enquanto pendente a pessoa não é
   membro ativo (`GroupMember.status = 'pending'`): sem plantões, fora das listas de membros/lotação, e vê
-  "Aguardando aprovação" no calendário. Recusar remove o pedido de entrada.
+  "Aguardando aprovação" no calendário. Recusar remove o pedido de entrada. No protótipo o aviso traz "Simular
+  aprovação" e "Simular recusa" (decide como o gerente do grupo). O onboarding leva o grupo do convite ao assistente
+  (`&group=<id>`), que o enxerga mesmo sem a pessoa ser membro; "Criar grupo" cria o grupo de verdade
+  (`createGroup`), com a pessoa como gerente, e segue com o grupo novo (a escala dela é aplicada direto, G-05).
 - **G-05** O membro ativo pode **pedir mudança de escala** a qualquer momento (e quem ainda não tem escala no grupo
   faz o "cadastro" pelo mesmo caminho); o gerente aprova ou recusa (com motivo opcional). Até a aprovação a escala
   antiga continua valendo. Novo pedido no mesmo grupo cancela o pendente anterior. O **gerente** que muda a própria
@@ -122,6 +130,10 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **G-06** Onde mudar: "Mais › Minha escala" (`/escala`) lista, por grupo, escala atual (ex.: "12x36 · 07h–19h") ou
   "Sem escala cadastrada", pedido pendente (com "Cancelar pedido") e o botão que abre `/escala/nova?group=<id>`. O
   gerente decide em `/gerente/pedidos?tab=escalas`.
+- **G-07** O papel no grupo vem da **origem**: quem **cria** o grupo é gerente (`createGroup` grava `role: 'manager'`);
+  quem **entra por convite** é membro (`requestPattern` com `kind: 'join'` cria `member` pendente, e aprovar só ativa,
+  sem mudar o papel). O gerente promove ou rebaixa em `/gerente/membros` (`setMemberRole`). Em produção é esse papel,
+  no grupo ativo, que define a visão (G-02).
 
 ## Privacidade
 
@@ -136,7 +148,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   separada "Plantões" criada pelo app (`calendar.app.created`) e os eventos do usuário são trazidos para a agenda
   pessoal dele no app (`calendar.events.readonly`), visíveis só para ele (V-01) e usados só para mostrar e avisar
   (V-04). Desligar a integração apaga os eventos trazidos. Escopos e uso descritos na Política (V-03).
-- **V-02** Membro comum não vê nada sobre dobras de colegas (D-04).
+- **V-02** Membro comum não vê nada sobre plantões emendados de colegas (D-04).
 - **V-03** Páginas legais públicas: `/privacy-policy` (Política de Privacidade, LGPD) e `/terms-of-service` (Termos de Uso),
   em `https://meu-plantao.mateusgsouza.com.br/…`, sem login (fora de `PROTECTED_PREFIXES`), estáticas, linkadas na
   landing, no login e em Mais. São exigidas pela verificação da marca no Google OAuth. Contato e data ficam em
@@ -184,7 +196,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **A-03** Fluxo de trabalho: Opus planeja/revisa, subagentes Sonnet escrevem o código com briefs autocontidos;
   paralelismo só em pastas disjuntas.
 - **A-04** Persistência do mock em `localStorage` com versão (`escala-mock-vN`): mudou o formato do estado → suba a
-  versão.
+  versão (hoje `escala-mock-v10`).
 - **A-05** PWA: manifest + ícones; service worker/offline (serwist) fica para depois.
 - **A-06** Testes rodam sempre no fuso `America/Sao_Paulo` (fixado em `vitest.config.mts`), igual em qualquer
   máquina e no CI.
@@ -198,11 +210,16 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   primeiro acesso (`profiles.onboarded_at` vazio) ou para a página pedida (`?next=`, só caminhos internos) /
   `/calendario`. `src/proxy.ts` (o antigo middleware no Next 16) renova a sessão a cada requisição e faz a checagem
   otimista: rotas do app, `/onboarding` e `/escala/**` sem sessão → `/login?next=…`; `/` (landing, M-08) e `/login`
-  com sessão → calendário. Quem protege os dados é o **RLS** (`profiles`: cada um lê e edita só o próprio). O app usa só a chave
-  publicável; a chave secreta/service role nunca vai para o código. "Sair" em Mais encerra a sessão e volta ao login.
-- **A-09** Migração gradual do mock: nesta etapa só nome, e-mail e foto do usuário logado vêm do perfil real
-  (`withProfile` em Mais e no onboarding); grupos, escalas, plantões e pedidos continuam em `src/lib/mock/` até as
-  próximas etapas.
+  com sessão → calendário. Quem protege os dados é o **RLS** (`profiles`: cada um lê e edita só o próprio; coberto
+  por teste pgTAP em `supabase/tests/database/profiles_rls.test.sql`). O app usa só a chave publicável; a chave
+  secreta/service role nunca vai para o código. "Sair" em Mais encerra a sessão e volta ao login.
+- **A-09** Migração gradual do mock: nome, e-mail e foto do usuário logado vêm do perfil real (`withProfile` em Mais
+  e no onboarding); grupos, escalas, plantões e pedidos continuam em `src/lib/mock/` até as próximas etapas. **A
+  pessoa logada começa limpa**: sem grupos, escalas, plantões, pedidos, compromissos e notificações
+  (`withoutUserData` em `cleanStart.ts`); os grupos e pessoas de exemplo continuam no mock para ela entrar por convite
+  ou criar o seu. Em Mais, "Começar do zero" volta a esse estado e "Carregar dados de exemplo" carrega o seed
+  completo no lugar do usuário de exemplo. O servidor renderiza o mesmo estado limpo (sem grupos piscando) e o grupo
+  ativo é sempre um grupo do qual a pessoa participa (`effectiveActiveGroupId`).
 
 ---
 
@@ -226,14 +243,17 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 
 ## Decisões substituídas
 
-| Antes                                                            | Agora                                                          | Ref.      |
-| ---------------------------------------------------------------- | -------------------------------------------------------------- | --------- |
-| Nome "Escala", ícone de calendário genérico                      | "Meu Plantão" com logo dia/noite (M-01, M-02)                  | `da0ce6d` |
-| "Aceitar gera uma dobra de 24h (07h → 07h)"                      | Frase explicando a emenda com dia e hora (L-02, L-03)          | `6e3026d` |
-| Gerente via "em dobra" / "disponível para dobra"                 | "24h seguidas" / "pode emendar com outro plantão" (D-04, L-02) | —         |
-| Conceito de "turma" no cadastro de escala                        | "Hoje ou amanhã" no 12x36 / "próximo plantão" (P-03)           | `da949b7` |
-| Selo de dobra sobreposto na célula                               | Chip compacto "24h" (D-03)                                     | `714f290` |
-| Hoje como círculo no número                                      | Célula inteira contornada (C-02)                               | `1f44df1` |
-| Checkbox/radio nativos                                           | `SelectableRow` (C-05)                                         | `19ca471` |
-| Evento pessoal bloqueava troca/extra; outros viam "indisponível" | Só aviso ao próprio usuário; invisível aos outros (V-01, V-04) | —         |
-| Google Agenda só exportava plantões (+ freebusy opcional)        | Mão dupla: exporta plantões e traz eventos do usuário (V-05)   | —         |
+| Antes                                                                  | Agora                                                           | Ref.      |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------- | --------- |
+| Nome "Escala", ícone de calendário genérico                            | "Meu Plantão" com logo dia/noite (M-01, M-02)                   | `da0ce6d` |
+| "Aceitar gera uma dobra de 24h (07h → 07h)"                            | Frase explicando a emenda com dia e hora (L-02, L-03)           | `6e3026d` |
+| Gerente via "em dobra" / "disponível para dobra"                       | "24h seguidas" / "pode emendar com outro plantão" (D-04, L-02)  | —         |
+| Conceito de "turma" no cadastro de escala                              | "Hoje ou amanhã" no 12x36 / "próximo plantão" (P-03)            | `da949b7` |
+| Selo de dobra sobreposto na célula                                     | Chip compacto "24h" (D-03)                                      | `714f290` |
+| Hoje como círculo no número                                            | Célula inteira contornada (C-02)                                | `1f44df1` |
+| Checkbox/radio nativos                                                 | `SelectableRow` (C-05)                                          | `19ca471` |
+| Evento pessoal bloqueava troca/extra; outros viam "indisponível"       | Só aviso ao próprio usuário; invisível aos outros (V-01, V-04)  | —         |
+| Google Agenda só exportava plantões (+ freebusy opcional)              | Mão dupla: exporta plantões e traz eventos do usuário (V-05)    | —         |
+| Usuário logado herdava os grupos e plantões do usuário de exemplo `u1` | Começa limpo; exemplo só por "Carregar dados de exemplo" (A-09) | —         |
+| "Dobra" permitido como termo de código/comentário                      | Termo banido do projeto inteiro (L-02)                          | —         |
+| "Ver como: Membro/Gerente" visível para todos (G-02)                   | Só em ambiente local; em produção a visão segue o papel (G-02)  | —         |
