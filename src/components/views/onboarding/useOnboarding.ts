@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { findGroupByInvite } from '@/lib/invite';
 import { withProfile } from '@/lib/auth/profile';
 import { updateMyProfile, useAuthProfile } from '@/lib/auth/useAuthProfile';
 import { membersOfGroup, userById } from '@/lib/mock/selectors';
@@ -29,7 +30,7 @@ const INITIAL_GROUP: GroupForm = {
   minNight: 2,
 };
 
-const isGroupReady = (f: GroupForm) => (f.mode === 'join' ? f.code.trim().length > 0 : f.name.trim().length > 0);
+const isGroupReady = (f: GroupForm, found: boolean) => (f.mode === 'join' ? found : f.name.trim().length > 0);
 
 /** Estado do onboarding (4 passos) e dados de exemplo do grupo que a pessoa "encontra" pelo convite. */
 export function useOnboarding() {
@@ -44,9 +45,9 @@ export function useOnboarding() {
   const { profile } = useAuthProfile();
   // Nome, e-mail e foto do Google (perfil real); o grupo de exemplo ainda vem do mock.
   const me = withProfile(userById(state, currentUserId), profile);
-  const uti = state.groups[0];
-  const utiMembers = uti ? membersOfGroup(state, uti.id) : [];
-  const manager = utiMembers.find((m) => m.role === 'manager')?.user;
+  const found = findGroupByInvite(state.groups, form.code);
+  const foundMembers = found ? membersOfGroup(state, found.id) : [];
+  const manager = foundMembers.find((m) => m.role === 'manager')?.user;
 
   const advance = () => setStep((s) => Math.min(ONBOARDING_STEPS.length - 1, s + 1));
   /** No passo 1, grava no perfil o nome que a pessoa confirmou (se mudou). */
@@ -65,13 +66,10 @@ export function useOnboarding() {
     setName,
     form,
     patchForm: (patch: Partial<GroupForm>) => setForm((f) => ({ ...f, ...patch })),
-    groupReady: isGroupReady(form),
-    invite: {
-      groupId: uti?.id ?? '',
-      groupName: uti?.name ?? 'UTI Adulto',
-      members: utiMembers.length || 8,
-      manager: manager?.name ?? 'Carla Souza',
-    },
+    groupReady: isGroupReady(form, !!found),
+    invite: found
+      ? { groupId: found.id, groupName: found.name, members: foundMembers.length, manager: manager?.name ?? '—' }
+      : null,
     createdGroupId,
     notif,
     setNotif,

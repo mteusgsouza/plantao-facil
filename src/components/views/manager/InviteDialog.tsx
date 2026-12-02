@@ -22,11 +22,7 @@ export interface InviteDialogProps {
 }
 
 /** Link de convite de exemplo (o protótipo não gera links reais). */
-const inviteLink = (group: Group) =>
-  `https://escala.exemplo/convite/${group.id}-${group.name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '')
-    .slice(0, 8)}x7k2`;
+const inviteLink = (group: Group) => `https://escala.exemplo/convite/${group.inviteCode ?? group.id}`;
 
 export function InviteDialog({ group, className }: InviteDialogProps) {
   const link = inviteLink(group);

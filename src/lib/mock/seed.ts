@@ -50,6 +50,12 @@ export const users: User[] = [
   user('u11', 'Camila Freitas'),
   user('u12', 'Thiago Moreira'),
   user('u13', 'Lucas Almeida'),
+  user('u14', 'Renata Quintela'),
+  user('u15', 'Marcos Vieira'),
+  user('u16', 'Patrícia Gontijo'),
+  user('u17', 'André Teixeira'),
+  user('u18', 'Larissa Mendonça'),
+  user('u19', 'Gustavo Pimentel'),
 ];
 
 export const groups: Group[] = [
@@ -57,6 +63,7 @@ export const groups: Group[] = [
     id: 'g1',
     color: 'teal',
     name: 'UTI Adulto',
+    inviteCode: 'UTI-4821',
     timezone: 'America/Sao_Paulo',
     dayStart: '07:00',
     nightStart: '19:00',
@@ -69,11 +76,25 @@ export const groups: Group[] = [
     id: 'g2',
     color: 'rose',
     name: 'Pronto-Socorro',
+    inviteCode: 'PS-3170',
     timezone: 'America/Sao_Paulo',
     dayStart: '07:00',
     nightStart: '19:00',
     minStaffDay: 2,
     minStaffNight: 1,
+    minRestHours: 0,
+    minChangeNoticeHours: 48,
+  },
+  {
+    id: 'g3',
+    color: 'violet',
+    name: 'Maternidade Odete Valadares (MOV)',
+    inviteCode: 'MOV-2026',
+    timezone: 'America/Sao_Paulo',
+    dayStart: '07:00',
+    nightStart: '19:00',
+    minStaffDay: 3,
+    minStaffNight: 2,
     minRestHours: 0,
     minChangeNoticeHours: 48,
   },
@@ -92,6 +113,9 @@ export const members: GroupMember[] = [
   ...['u10', 'u11'].map((userId): GroupMember => ({ groupId: 'g1', userId, role: 'member' })),
   // u13 pediu para entrar na UTI e aguarda o gerente (ainda não é membro ativo).
   { groupId: 'g1', userId: 'u13', role: 'member', status: 'pending' },
+  // Maternidade Odete Valadares (MOV): grupo de teste com código de convite próprio (sem o usuário atual).
+  ...['u15', 'u16', 'u17', 'u18', 'u19'].map((userId): GroupMember => ({ groupId: 'g3', userId, role: 'member' })),
+  { groupId: 'g3', userId: 'u14', role: 'manager' },
 ];
 
 // Âncoras (dias ímpares de nov/dez = "ímpar"; pares = "par"). 12x36 => duty 12, cycle 48.
@@ -169,6 +193,26 @@ export const patterns: SchedulePattern[] = [
   // nesse dia: aparece como "disponível para emendar" num extra noturno do PS.
   pat('p11b', 'u11', 'g1', iso(2026, 11, 15, 7), 'Quinzenal', 12, 336),
   pat('p10b', 'u10', 'g1', iso(2026, 12, 17, 7), 'Quinzenal', 12, 336),
+  // MOV diurno: u14 e u15 nos dias ímpares, u16 nos pares (+ u17 em dias fixos: seg, qua, sex)
+  pat('p14', 'u14', 'g3', iso(2026, 11, 1, 7)),
+  parityPat('p15', 'u15', 'g3', 'odd', '07:00'),
+  parityPat('p16', 'u16', 'g3', 'even', '07:00'),
+  {
+    id: 'p17',
+    userId: 'u17',
+    groupId: 'g3',
+    kind: 'weekdays',
+    weekdays: [1, 3, 5],
+    startTime: '07:00',
+    anchorStart: iso(2026, 11, 1),
+    dutyHours: 12,
+    cycleHours: 48,
+    label: 'Seg, qua, sex',
+    active: true,
+  },
+  // MOV noturno: u18 nos dias ímpares, u19 nos pares
+  pat('p18', 'u18', 'g3', iso(2026, 11, 1, 19)),
+  pat('p19', 'u19', 'g3', iso(2026, 11, 2, 19)),
 ];
 
 function buildShifts(): Shift[] {

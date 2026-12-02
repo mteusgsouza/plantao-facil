@@ -50,7 +50,20 @@ function InviteFound({ invite }: { invite: InviteInfo }) {
   );
 }
 
-function JoinFields({ form, onChange, invite }: FormPartProps & { invite: InviteInfo }) {
+function InviteNotFound() {
+  return (
+    <p
+      data-slot="invite-not-found"
+      data-state="not-found"
+      role="alert"
+      className="rounded-xl border border-critical-border bg-critical-soft p-3 text-sm text-critical-fg"
+    >
+      Nenhum grupo com esse código. Confira com o gerente.
+    </p>
+  );
+}
+
+function JoinFields({ form, onChange, invite }: FormPartProps & { invite: InviteInfo | null }) {
   return (
     <div className="space-y-3">
       <FormField
@@ -58,11 +71,11 @@ function JoinFields({ form, onChange, invite }: FormPartProps & { invite: Invite
         inputProps={{
           value: form.code,
           onChange: (e) => onChange({ code: e.target.value }),
-          placeholder: 'Ex.: UTI-4821 ou escala.app/c/uti',
+          placeholder: 'Ex.: UTI-4821 ou link do convite',
           autoComplete: 'off',
         }}
       />
-      {form.code.trim() ? <InviteFound invite={invite} /> : null}
+      {form.code.trim() ? invite ? <InviteFound invite={invite} /> : <InviteNotFound /> : null}
     </div>
   );
 }
@@ -113,7 +126,7 @@ function CreateFields({ form, onChange }: FormPartProps) {
 export interface StepGroupSetupProps extends Omit<ComponentProps<'div'>, 'onChange'> {
   form: GroupForm;
   onChange: (patch: Partial<GroupForm>) => void;
-  invite: InviteInfo;
+  invite: InviteInfo | null;
 }
 
 /** Passo 2: entrar em um grupo (convite) ou criar um novo. */

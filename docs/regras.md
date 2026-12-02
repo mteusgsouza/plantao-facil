@@ -139,6 +139,10 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   quem **entra por convite** é membro (`requestPattern` com `kind: 'join'` cria `member` pendente, e aprovar só ativa,
   sem mudar o papel). O gerente promove ou rebaixa em `/gerente/membros` (`setMemberRole`). Em produção é esse papel,
   no grupo ativo, que define a visão (G-02).
+- **G-08** Cada grupo tem um **código de convite** (`Group.inviteCode`, ex. `UTI-4821`, `PS-3170`, `MOV-2026`;
+  `createGroup` gera um, iniciais + 4 dígitos, sem repetir). No onboarding, `findGroupByInvite` aceita o código (qualquer
+  caixa/espaços) ou um link que termine nele; **código desconhecido não acha grupo**: "Nenhum grupo com esse código.
+  Confira com o gerente." e "Pedir para entrar" fica desabilitado.
 
 ## Privacidade
 
@@ -201,7 +205,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **A-03** Fluxo de trabalho: Opus planeja/revisa, subagentes Sonnet escrevem o código com briefs autocontidos;
   paralelismo só em pastas disjuntas.
 - **A-04** Persistência do mock em `localStorage` com versão (`escala-mock-vN`): mudou o formato do estado → suba a
-  versão (hoje `escala-mock-v10`).
+  versão (hoje `escala-mock-v11`).
 - **A-05** PWA: manifest + ícones; service worker/offline (serwist) fica para depois.
 - **A-06** Testes rodam sempre no fuso `America/Sao_Paulo` (fixado em `vitest.config.mts`), igual em qualquer
   máquina e no CI.

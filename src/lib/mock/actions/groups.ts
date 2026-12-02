@@ -1,4 +1,5 @@
 import type { Group, GroupColor, MockState } from '../../types';
+import { generateInviteCode } from '../../invite';
 import { CURRENT_USER_ID } from '../seed';
 
 const COLORS: GroupColor[] = ['teal', 'rose', 'violet', 'sky', 'lime', 'orange'];
@@ -28,6 +29,11 @@ export function createGroup(s: MockState, id: string, input: CreateGroupInput): 
     id,
     color: nextColor(s),
     name,
+    inviteCode: generateInviteCode(
+      name,
+      id,
+      s.groups.flatMap((g) => g.inviteCode ?? []),
+    ),
     timezone: 'America/Sao_Paulo',
     dayStart: input.dayStart,
     nightStart: input.nightStart,
