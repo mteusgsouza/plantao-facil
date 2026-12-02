@@ -222,7 +222,10 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **A-03** Fluxo de trabalho: Opus planeja/revisa, subagentes Sonnet escrevem o código com briefs autocontidos;
   paralelismo só em pastas disjuntas.
 - **A-04** Persistência do mock em `localStorage` com versão (`escala-mock-vN`): mudou o formato do estado → suba a
-  versão (hoje `escala-mock-v11`).
+  versão (hoje `escala-mock-v11`). **Uma chave por usuário logado** (`escala-mock-vN:<uuid>`, `ownerStorage.ts`): quem
+  entra com outra conta no mesmo navegador não vê os dados da anterior, e sair **não apaga** nada (as escalas ainda só
+  existem no aparelho); ao voltar, a pessoa encontra os seus. O estado só é lido depois de saber quem está logado.
+  Falha de rede não conta como saída. Dados da antiga chave única ficam com a primeira conta que entrar.
 - **A-05** PWA: manifest + ícones; service worker/offline (serwist) fica para depois.
 - **A-06** Testes rodam sempre no fuso `America/Sao_Paulo` (fixado em `vitest.config.mts`), igual em qualquer
   máquina e no CI.

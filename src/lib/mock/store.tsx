@@ -11,14 +11,13 @@ import {
   effectiveActiveGroupId,
   examplePersisted,
   initialPersisted as initial,
-  parsePersisted,
   respondExtraResult,
-  STORAGE_KEY,
   type ActionResult,
   type Persisted,
 } from './persist';
 import { isLocalDev } from '../env';
 import { effectiveViewAs } from '../viewAs';
+import { readOwned, storageKeyFor } from './ownerStorage';
 import { createMockFallbacks } from './mockFallbacks';
 import { createRemoteActions } from './remoteActions';
 import type { MockStore } from './storeTypes';
@@ -28,22 +27,18 @@ import { CURRENT_USER_ID, MOCK_NOW } from './seed';
 export type { ActionResult } from './persist';
 
 // ---- store externo (módulo) + useSyncExternalStore: sem flash/hydration mismatch ----
+// Os dados locais são separados por dono (uuid do usuário logado). Enquanto não sabemos o dono
+// (`undefined`) nada é lido do localStorage: `current` é o estado limpo e `hydrated` é false.
 const SERVER_SNAPSHOT: Persisted = initial();
 let current: Persisted = SERVER_SNAPSHOT;
-let loaded = false;
+let owner: string | null | undefined;
 const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
 
-function load() {
-  loaded = true;
-  try {
-    current = parsePersisted(window.localStorage.getItem(STORAGE_KEY));
-  } catch {
-    current = initial();
-  }
-}
 function save() {
+  if (typeof owner !== 'string') return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
+    window.localStorage.setItem(storageKeyFor(owner), JSON.stringify(current));
   } catch {
     /* quota/privado: ignora */
   }
@@ -51,18 +46,14 @@ function save() {
 function commit(next: Persisted) {
   current = next;
   save();
-  listeners.forEach((l) => l());
+  notify();
 }
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => void listeners.delete(l);
 };
-const getSnapshot = () => {
-  if (!loaded) load();
-  return current;
-};
+const getSnapshot = () => current;
 const getServerSnapshot = () => SERVER_SNAPSHOT;
-const noopSubscribe = () => () => {};
 
 const update = (fn: (s: MockState) => MockState) => commit({ ...current, state: fn(current.state) });
 
@@ -71,6 +62,28 @@ let remote: RemoteSession | null = null;
 let isRemoteReady = false;
 let inflight: Promise<void> | null = null;
 const EMPTY_SNAPSHOT = { groups: [], members: [], joinRequests: [], people: [] };
+
+/** Estado do dono; dado antigo adotado pode trazer grupos reais, que saem até a próxima mesclagem. */
+function loadOwned(uid: string): Persisted {
+  try {
+    const adopting = window.localStorage.getItem(storageKeyFor(uid)) === null;
+    const p = readOwned(window.localStorage, uid);
+    return adopting && p.state.groups.some((g) => g.remote)
+      ? { ...p, state: mergeRemote(p.state, EMPTY_SNAPSHOT, '') }
+      : p;
+  } catch {
+    return initial();
+  }
+}
+
+/** Troca o dono dos dados locais (`null` = sem sessão): zera os grupos reais e carrega o estado do novo dono. */
+function switchOwner(next: string | null) {
+  if (next === owner) return;
+  remote = null;
+  owner = next;
+  current = next === null ? initial() : loadOwned(next);
+  notify();
+}
 
 /** Mescla o último snapshot remoto no estado atual (também depois de trocar o estado inteiro). */
 const reapplyRemote = () => {
@@ -81,14 +94,16 @@ const reapplyRemote = () => {
 async function fetchRemoteOnce() {
   const r = await loadRemoteSession();
   if (r.ok) {
+    switchOwner(r.session?.authUserId ?? null);
     remote = r.session;
-    // Sem sessão: tira os grupos reais que ficaram salvos (outra pessoa pode entrar neste navegador).
-    if (!remote && current.state.groups.some((g) => g.remote)) update((s) => mergeRemote(s, EMPTY_SNAPSHOT, ''));
     reapplyRemote();
+  } else if (r.authUserId !== undefined) {
+    // Snapshot falhou mas a identidade é conhecida: mantém o estado local do dono (e o `remote`, se o dono é o mesmo).
+    switchOwner(r.authUserId);
   }
   if (!isRemoteReady) {
     isRemoteReady = true;
-    listeners.forEach((l) => l());
+    notify();
   }
 }
 
@@ -126,7 +141,7 @@ const mockFallbacks = createMockFallbacks({ getPersisted: () => current, update,
 
 const remoteActions = createRemoteActions({
   getState: () => current.state,
-  getAuthUserId: () => remote?.authUserId ?? null,
+  getAuthUserId: () => owner ?? null,
   refresh: refreshRemote,
   setActiveGroupId: (activeGroupId) => commit({ ...current, activeGroupId }),
   mock: mockFallbacks,
@@ -206,7 +221,7 @@ const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
   updatePrefs: (patch) => update((s) => A.updatePrefs(s, patch)),
   resetMock: () => {
     try {
-      window.localStorage.removeItem(STORAGE_KEY);
+      if (typeof owner === 'string') window.localStorage.removeItem(storageKeyFor(owner));
     } catch {
       /* ignora */
     }
@@ -226,8 +241,8 @@ const Ctx = createContext<MockStore | null>(null);
 export function MockStoreProvider({ children }: { children: ReactNode }) {
   const snap = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const hydrated = useSyncExternalStore(
-    noopSubscribe,
-    () => true,
+    subscribe,
+    () => owner !== undefined,
     () => false,
   );
   const remoteReady = useSyncExternalStore(

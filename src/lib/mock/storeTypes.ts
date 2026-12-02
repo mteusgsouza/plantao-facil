@@ -5,7 +5,7 @@ import type { PatternRequestInput, PatternRequestResult } from './remoteActions'
 
 // ---- API pública do store ----
 export interface MockStore {
-  /** false durante SSR/hidratação (dados = seed); true depois de ler o localStorage. */
+  /** false durante SSR/hidratação e até sabermos quem está logado (dados = estado limpo); true depois de ler o localStorage do dono. */
   hydrated: boolean;
   state: MockState;
   /** "Hoje" fixo do mock (2026-12-01 09:00). */
