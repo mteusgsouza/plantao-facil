@@ -22,6 +22,7 @@ const fontDisplay = Atkinson_Hyperlegible_Next({
 const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] });
 
 export const metadata: Metadata = {
+  applicationName: 'Meu Plantão',
   title: { default: 'Meu Plantão', template: '%s · Meu Plantão' },
   description: 'Escalas de plantão, trocas e lotação para equipes de saúde.',
   icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },

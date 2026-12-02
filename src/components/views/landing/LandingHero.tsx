@@ -26,7 +26,7 @@ export function LandingHero({ className, classNames, ...props }: LandingHeroProp
       >
         <div className={cn('space-y-6 text-center md:text-left', classNames?.copy)}>
           <Badge variant="secondary" className="h-7 px-3 text-sm">
-            Grátis para equipes de saúde
+            Meu Plantão · grátis para equipes de saúde
           </Badge>
           <h1
             data-slot="landing-hero-title"
@@ -43,8 +43,9 @@ export function LandingHero({ className, classNames, ...props }: LandingHeroProp
               classNames?.subtitle,
             )}
           >
-            Chega de planilha e de grupo de mensagem: cada um vê a própria escala, troca plantão com colegas em poucos
-            toques e o gestor acompanha as escalas em tempo real.
+            O Meu Plantão é um aplicativo gratuito para profissionais e equipes de saúde organizarem a escala de
+            plantões. Cada pessoa vê seus plantões no calendário, troca plantões com colegas, pede folga ou extra, e o
+            gestor acompanha quem está de plantão.
           </p>
           <div
             className={cn('flex flex-col gap-3 sm:flex-row sm:justify-center md:justify-start', classNames?.actions)}
@@ -54,7 +55,7 @@ export function LandingHero({ className, classNames, ...props }: LandingHeroProp
               Ver funcionalidades
             </LandingCtaButton>
           </div>
-          <p className="text-sm text-muted-foreground">Entre com Google. Sem senha, sem cartão.</p>
+          <p className="text-sm text-muted-foreground">Entre com sua conta Google. Sem senha, sem cartão.</p>
         </div>
         <div className={cn('relative flex items-center justify-center', classNames?.visual)}>
           <LandingPhone className="relative" />

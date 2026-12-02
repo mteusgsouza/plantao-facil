@@ -45,8 +45,21 @@ export function LandingPrivacy({ className, classNames, ...props }: LandingSecti
           <LandingIconCard key={item.title} item={item} />
         ))}
       </ul>
+      <div data-slot="landing-google-why" className="mt-8 space-y-2 rounded-2xl border bg-card p-5 text-sm">
+        <h3 className="font-display text-lg font-bold">Por que pedimos sua conta Google</h3>
+        <p>
+          O Meu Plantão usa a conta Google para você entrar sem senha. Para isso, recebemos seu nome, e-mail e foto de
+          perfil.
+        </p>
+        <p>
+          Só se você ligar a integração com o Google Agenda, o Meu Plantão também lê os eventos das suas agendas, para
+          mostrá-los junto com os plantões, e cria uma agenda chamada “Plantões” com a sua escala. Esses eventos ficam
+          visíveis só para você, não são vendidos nem usados para publicidade, e você pode desligar a integração quando
+          quiser.
+        </p>
+      </div>
       <p className="mt-6 text-sm text-muted-foreground">
-        Saiba mais na{' '}
+        Veja os detalhes na{' '}
         <Link href="/privacy-policy" className={LINK}>
           Política de Privacidade
         </Link>{' '}
