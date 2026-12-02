@@ -4,7 +4,7 @@ import type { Group } from './types';
 export const normalizeInviteCode = (raw: string): string => raw.replace(/\s+/g, '').toUpperCase();
 
 /** Extrai o código de um texto digitado: o próprio código, `?code=XXX` ou o último trecho de um link. */
-function codeFromInput(input: string): string {
+export function inviteCodeFromInput(input: string): string {
   const text = input.trim();
   const query = /[?&](?:code|codigo|convite)=([^&#\s]+)/i.exec(text);
   if (query) return normalizeInviteCode(decodeURIComponent(query[1]!));
@@ -22,7 +22,7 @@ function codeFromInput(input: string): string {
 
 /** Acha o grupo pelo código de convite (qualquer caixa/espaços) ou por um link que o contenha. Sem match: `undefined`. */
 export function findGroupByInvite(groups: Group[], input: string): Group | undefined {
-  const code = codeFromInput(input);
+  const code = inviteCodeFromInput(input);
   if (!code) return undefined;
   return groups.find((g) => g.inviteCode && normalizeInviteCode(g.inviteCode) === code);
 }

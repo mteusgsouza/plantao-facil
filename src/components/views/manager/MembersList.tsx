@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { membersOfGroup } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { useBusy } from '@/lib/ui/useBusy';
 import type { Role } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -17,14 +18,17 @@ export interface MembersListProps extends Omit<ComponentProps<'section'>, 'child
 /** Pessoas do grupo (gerentes primeiro) com troca de papel. */
 export function MembersList({ groupId, className, ...props }: MembersListProps) {
   const { state, setMemberRole, currentUserId } = useMockStore();
+  const { busy, run } = useBusy();
   const members = membersOfGroup(state, groupId).sort((a, b) =>
     a.role === b.role ? a.user.name.localeCompare(b.user.name) : a.role === 'manager' ? -1 : 1,
   );
 
-  function change(userId: string, name: string, role: Role) {
-    setMemberRole(groupId, userId, role);
-    toast.success(role === 'manager' ? `${name} agora é gerente` : `${name} agora é membro`);
-  }
+  const change = (userId: string, name: string, role: Role) =>
+    run(async () => {
+      const r = await setMemberRole(groupId, userId, role);
+      if (!r.ok) return toast.error(r.error ?? 'Não foi possível mudar o papel.');
+      toast.success(role === 'manager' ? `${name} agora é gerente` : `${name} agora é membro`);
+    });
 
   return (
     <section data-slot="members-list" {...props} className={cn(className)}>
@@ -51,6 +55,7 @@ export function MembersList({ groupId, className, ...props }: MembersListProps) 
               <select
                 id={`role-${m.userId}`}
                 value={m.role}
+                disabled={busy}
                 onChange={(e) => change(m.userId, m.user.name, e.target.value as Role)}
                 className="h-11 rounded-lg border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >

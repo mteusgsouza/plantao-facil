@@ -1,7 +1,10 @@
 'use client';
 
 import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import type { AbsenceType, ExtraInviteStatus, Group, MockState, NotificationPrefs, Role } from '../types';
+import { mergeRemote } from '../groups/merge';
+import { loadRemoteSession, type RemoteSession } from '../groups/sync';
+import { useRemoteGroupsSync } from '../groups/useRemoteGroupsSync';
+import type { MockState } from '../types';
 import * as A from './actions';
 import {
   acceptSwapResult,
@@ -16,6 +19,9 @@ import {
 } from './persist';
 import { isLocalDev } from '../env';
 import { effectiveViewAs } from '../viewAs';
+import { createMockFallbacks } from './mockFallbacks';
+import { createRemoteActions } from './remoteActions';
+import type { MockStore } from './storeTypes';
 import { roleIn } from './selectors';
 import { CURRENT_USER_ID, MOCK_NOW } from './seed';
 
@@ -60,6 +66,42 @@ const noopSubscribe = () => () => {};
 
 const update = (fn: (s: MockState) => MockState) => commit({ ...current, state: fn(current.state) });
 
+// ---- grupos reais (Supabase): último snapshot mesclado no estado do mock ----
+let remote: RemoteSession | null = null;
+let isRemoteReady = false;
+let inflight: Promise<void> | null = null;
+const EMPTY_SNAPSHOT = { groups: [], members: [], joinRequests: [], people: [] };
+
+/** Mescla o último snapshot remoto no estado atual (também depois de trocar o estado inteiro). */
+const reapplyRemote = () => {
+  const r = remote;
+  if (r) update((s) => mergeRemote(s, r.snapshot, r.authUserId));
+};
+
+async function fetchRemoteOnce() {
+  const r = await loadRemoteSession();
+  if (r.ok) {
+    remote = r.session;
+    // Sem sessão: tira os grupos reais que ficaram salvos (outra pessoa pode entrar neste navegador).
+    if (!remote && current.state.groups.some((g) => g.remote)) update((s) => mergeRemote(s, EMPTY_SNAPSHOT, ''));
+    reapplyRemote();
+  }
+  if (!isRemoteReady) {
+    isRemoteReady = true;
+    listeners.forEach((l) => l());
+  }
+}
+
+/** Busca o snapshot remoto e aplica; nunca lança. Chamadas simultâneas rodam em sequência (a última vê tudo). */
+function refreshRemote(): Promise<void> {
+  const run = inflight ? inflight.then(fetchRemoteOnce) : fetchRemoteOnce();
+  const tracked: Promise<void> = run.finally(() => {
+    if (inflight === tracked) inflight = null;
+  });
+  inflight = tracked;
+  return tracked;
+}
+
 /** Aplica a action e diz se ela alterou o estado (as de decisão devolvem o mesmo estado se não forem válidas). */
 function decided(fn: (s: MockState) => MockState): ActionResult {
   const before = current.state;
@@ -67,68 +109,29 @@ function decided(fn: (s: MockState) => MockState): ActionResult {
   return current.state === before ? { ok: false, error: 'Pedido não está mais pendente.' } : { ok: true };
 }
 
-// ---- API pública ----
-export interface MockStore {
-  /** false durante SSR/hidratação (dados = seed); true depois de ler o localStorage. */
-  hydrated: boolean;
-  state: MockState;
-  /** "Hoje" fixo do mock (2026-12-01 09:00). */
-  now: Date;
-  currentUserId: string;
-  viewAs: Role;
-  setViewAs: (r: Role) => void;
-  activeGroupId: string;
-  setActiveGroupId: (id: string) => void;
+export type { MockStore } from './storeTypes';
 
-  /** Gera a escala recorrente do usuário atual. Retorna o id do padrão. */
-  createPattern: (input: A.CreatePatternInput) => string;
-  /** Retorna o id da troca. */
-  requestSwap: (input: A.RequestSwapInput) => string;
-  /** Pede para desfazer uma troca direta aceita (mensagem obrigatória). Retorna o id ('' se não for permitido: antecedência, plantão que mudou de mãos...). */
-  requestUndo: (input: Omit<A.RequestUndoInput, 'userId' | 'now'>) => string;
-  /** Pede de volta um plantão que passou adiante (mensagem obrigatória). Retorna o id ('' se não for permitido). */
-  requestReturn: (input: Omit<A.RequestReturnInput, 'userId' | 'now'>) => string;
-  /** Aceita troca, pedido de desfazer ou de devolução. Sem acceptedShiftId usa a primeira oferecida (se houver). */
-  /** Recusa (ok: false + error) se gerar plantões sobrepostos. */
-  acceptSwap: (swapId: string, acceptedShiftId?: string) => ActionResult;
-  rejectSwap: (swapId: string) => void;
-  cancelSwap: (swapId: string) => void;
-  markAbsence: (input: { shiftId: string; type: AbsenceType; note?: string; attachmentName?: string }) => string;
-  addPersonalEvent: (input: A.AddPersonalEventInput) => string;
-  removePersonalEvent: (id: string) => void;
-  /** Sem inviteUserIds convida todos os membros livres. Retorna o id. */
-  createExtra: (input: A.CreateExtraInput) => string;
-  /** Aceitar falha (ok: false + error) se houver sobreposição ou não houver vaga. */
-  respondExtra: (extraId: string, userId: string, status: ExtraInviteStatus) => ActionResult;
-  /** Pedido de folga do usuário atual. Retorna o id (vazio se nenhum plantão for válido). */
-  requestLeave: (input: A.RequestLeaveInput) => string;
-  cancelLeave: (id: string) => void;
-  /** Gerente do grupo aprova (plantões viram folga) ou recusa. ok: false se o pedido não estiver pendente. */
-  decideLeave: (id: string, input: A.DecideLeaveInput) => ActionResult;
-  /** Pede (ou, sendo gerente do grupo, aplica) a escala do usuário atual. `applied: true` = salva direto; `id` vazio = nada mudou. */
-  requestPattern: (input: Omit<A.RequestPatternInput, 'userId'>) => { id: string; applied: boolean };
-  cancelPatternRequest: (id: string) => void;
-  /** Cria um grupo com o usuário atual como gerente e o torna o grupo ativo. Retorna o id ('' se o nome for vazio). */
-  createGroup: (input: Omit<A.CreateGroupInput, 'userId'>) => string;
-  /** Gerente do grupo aprova (aplica a escala) ou recusa. ok: false se o pedido não estiver pendente. */
-  decidePattern: (id: string, input: A.DecidePatternInput) => ActionResult;
-  /** Oferta de extra do usuário atual. Retorna o id (vazio se nenhum turno estiver livre). */
-  offerExtra: (input: A.OfferExtraInput) => string;
-  cancelExtraOffer: (id: string) => void;
-  /** Aprova os turnos escolhidos (cria os extras) ou recusa (`approvedSlots: []`). */
-  decideExtraOffer: (id: string, input: A.DecideExtraOfferInput) => ActionResult;
-  markNotificationRead: (id: string) => void;
-  markAllNotificationsRead: () => void;
-  updatePrefs: (patch: Partial<NotificationPrefs>) => void;
-  updateGroup: (groupId: string, patch: Partial<Omit<Group, 'id'>>) => void;
-  setMemberRole: (groupId: string, userId: string, role: Role) => void;
-  /** Volta ao começo limpo (sem grupos, plantões nem pedidos) e limpa o localStorage. */
-  resetMock: () => void;
-  /** Carrega o seed completo (grupos, plantões e pedidos de exemplo) no lugar do estado atual. */
-  loadExample: () => void;
-}
+type ProviderOnly = 'hydrated' | 'state' | 'now' | 'currentUserId' | 'viewAs' | 'activeGroupId' | 'remoteReady';
+type RemoteAware =
+  | 'requestPattern'
+  | 'cancelPatternRequest'
+  | 'createGroup'
+  | 'decidePattern'
+  | 'updateGroup'
+  | 'setMemberRole'
+  | 'refreshRemote';
 
-const actions: Omit<MockStore, 'hydrated' | 'state' | 'now' | 'currentUserId' | 'viewAs' | 'activeGroupId'> = {
+const mockFallbacks = createMockFallbacks({ getPersisted: () => current, update, commit, decided });
+
+const remoteActions = createRemoteActions({
+  getState: () => current.state,
+  getAuthUserId: () => remote?.authUserId ?? null,
+  refresh: refreshRemote,
+  setActiveGroupId: (activeGroupId) => commit({ ...current, activeGroupId }),
+  mock: mockFallbacks,
+});
+
+const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
   setViewAs: (viewAs) => commit({ ...current, viewAs }),
   setActiveGroupId: (activeGroupId) => commit({ ...current, activeGroupId }),
   createPattern: (input) => {
@@ -189,27 +192,6 @@ const actions: Omit<MockStore, 'hydrated' | 'state' | 'now' | 'currentUserId' | 
   },
   cancelLeave: (id) => update((s) => A.cancelLeave(s, id)),
   decideLeave: (id, input) => decided((s) => A.decideLeave(s, id, input)),
-  requestPattern: (input) => {
-    const id = A.newId('pr');
-    let applied = false;
-    let outId = '';
-    update((s) => {
-      const r = A.requestPattern(s, id, { ...input, userId: CURRENT_USER_ID });
-      applied = r.applied;
-      outId = r.id;
-      return r.state;
-    });
-    return { id: outId, applied };
-  },
-  cancelPatternRequest: (id) => update((s) => A.cancelPatternRequest(s, id)),
-  createGroup: (input) => {
-    const id = A.newId('g');
-    const state = A.createGroup(current.state, id, { ...input, userId: CURRENT_USER_ID });
-    if (state === current.state) return '';
-    commit({ ...current, state, activeGroupId: id });
-    return id;
-  },
-  decidePattern: (id, input) => decided((s) => A.decidePattern(s, id, input)),
   offerExtra: (input) => {
     const id = A.newId('eo');
     const before = current.state;
@@ -221,8 +203,6 @@ const actions: Omit<MockStore, 'hydrated' | 'state' | 'now' | 'currentUserId' | 
   markNotificationRead: (id) => update((s) => A.markNotificationRead(s, id)),
   markAllNotificationsRead: () => update((s) => A.markAllNotificationsRead(s, CURRENT_USER_ID)),
   updatePrefs: (patch) => update((s) => A.updatePrefs(s, patch)),
-  updateGroup: (groupId, patch) => update((s) => A.updateGroup(s, groupId, patch)),
-  setMemberRole: (groupId, userId, role) => update((s) => A.setMemberRole(s, groupId, userId, role)),
   resetMock: () => {
     try {
       window.localStorage.removeItem(STORAGE_KEY);
@@ -230,9 +210,15 @@ const actions: Omit<MockStore, 'hydrated' | 'state' | 'now' | 'currentUserId' | 
       /* ignora */
     }
     commit(initial());
+    reapplyRemote();
   },
-  loadExample: () => commit(examplePersisted()),
+  loadExample: () => {
+    commit(examplePersisted());
+    reapplyRemote();
+  },
 };
+
+const allActions: Omit<MockStore, ProviderOnly> = { ...actions, ...remoteActions, refreshRemote };
 
 const Ctx = createContext<MockStore | null>(null);
 
@@ -243,6 +229,12 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
     () => true,
     () => false,
   );
+  const remoteReady = useSyncExternalStore(
+    subscribe,
+    () => isRemoteReady,
+    () => false,
+  );
+  useRemoteGroupsSync(refreshRemote);
   const activeGroupId = effectiveActiveGroupId(snap.state, CURRENT_USER_ID, snap.activeGroupId);
   const value = useMemo<MockStore>(
     () => ({
@@ -256,9 +248,10 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
         devToolsEnabled: isLocalDev,
       }),
       activeGroupId,
-      ...actions,
+      remoteReady,
+      ...allActions,
     }),
-    [snap, hydrated, activeGroupId],
+    [snap, hydrated, activeGroupId, remoteReady],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

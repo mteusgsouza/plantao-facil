@@ -15,7 +15,7 @@ export interface CreateGroupInput {
 }
 
 /** Cor ainda não usada por nenhum grupo (volta ao início quando todas já foram usadas). */
-const nextColor = (s: MockState): GroupColor =>
+export const nextColor = (s: MockState): GroupColor =>
   COLORS.find((c) => !s.groups.some((g) => g.color === c)) ?? COLORS[s.groups.length % COLORS.length]!;
 
 /**

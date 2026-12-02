@@ -10,12 +10,14 @@ import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/ui/button';
 import { scheduleOverview } from '@/lib/mock/scheduleSelectors';
 import { useMockStore } from '@/lib/mock/store';
+import { useBusy } from '@/lib/ui/useBusy';
 import { GroupScheduleCard } from './GroupScheduleCard';
 
 /** "Minha escala" (`/escala`): escala atual por grupo, pedidos pendentes e onde pedir mudança. */
 export function MyScheduleView(props: ComponentProps<'div'>) {
   const router = useRouter();
   const { hydrated, state, currentUserId, cancelPatternRequest } = useMockStore();
+  const { run } = useBusy();
   if (!hydrated) return <PageSkeleton />;
   const rows = scheduleOverview(state, currentUserId);
   return (
@@ -41,10 +43,13 @@ export function MyScheduleView(props: ComponentProps<'div'>) {
             <GroupScheduleCard
               key={row.group.id}
               row={row}
-              onCancelRequest={(id) => {
-                cancelPatternRequest(id);
-                toast.success('Pedido cancelado');
-              }}
+              onCancelRequest={(id) =>
+                void run(async () => {
+                  const r = await cancelPatternRequest(id);
+                  if (r.ok) toast.success('Pedido cancelado');
+                  else toast.error(r.error ?? 'Não foi possível cancelar.');
+                })
+              }
             />
           ))}
         </ul>

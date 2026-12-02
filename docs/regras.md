@@ -125,24 +125,31 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **G-04** Entrar num grupo exige informar a escala e a **aprovação do gerente**. Enquanto pendente a pessoa não é
   membro ativo (`GroupMember.status = 'pending'`): sem plantões, fora das listas de membros/lotação, e vê
   "Aguardando aprovação" no calendário. Recusar remove o pedido de entrada. No protótipo o aviso traz "Simular
-  aprovação" e "Simular recusa" (decide como o gerente do grupo). O onboarding leva o grupo do convite ao assistente
+  aprovação" e "Simular recusa" (decide como o gerente do grupo), **só para grupos de exemplo do mock**. Em grupo
+  real (A-10) o pedido fica em `group_join_requests` com a escala desejada (`jsonb`); o gerente decide em
+  `/gerente/pedidos?tab=escalas` (`decide_join_request`) e, aprovado, o próprio app de quem pediu gera a escala local. O onboarding leva o grupo do convite ao assistente
   (`&group=<id>`), que o enxerga mesmo sem a pessoa ser membro; "Criar grupo" cria o grupo de verdade
   (`createGroup`), com a pessoa como gerente, e segue com o grupo novo (a escala dela é aplicada direto, G-05).
 - **G-05** O membro ativo pode **pedir mudança de escala** a qualquer momento (e quem ainda não tem escala no grupo
   faz o "cadastro" pelo mesmo caminho); o gerente aprova ou recusa (com motivo opcional). Até a aprovação a escala
   antiga continua valendo. Novo pedido no mesmo grupo cancela o pendente anterior. O **gerente** que muda a própria
-  escala no grupo que gerencia aplica **direto**, sem pedido.
+  escala no grupo que gerencia aplica **direto**, sem pedido. **Provisório (Fase 2):** em grupo real (A-10) toda
+  mudança de escala aplica direto, porque as escalas ainda são locais e o gerente não veria o pedido; a aprovação volta
+  quando as escalas forem para o Supabase (Fase 3).
 - **G-06** Onde mudar: "Mais › Minha escala" (`/escala`) lista, por grupo, escala atual (ex.: "12x36 · 07h–19h") ou
   "Sem escala cadastrada", pedido pendente (com "Cancelar pedido") e o botão que abre `/escala/nova?group=<id>`. O
   gerente decide em `/gerente/pedidos?tab=escalas`.
 - **G-07** O papel no grupo vem da **origem**: quem **cria** o grupo é gerente (`createGroup` grava `role: 'manager'`);
   quem **entra por convite** é membro (`requestPattern` com `kind: 'join'` cria `member` pendente, e aprovar só ativa,
   sem mudar o papel). O gerente promove ou rebaixa em `/gerente/membros` (`setMemberRole`). Em produção é esse papel,
-  no grupo ativo, que define a visão (G-02).
+  no grupo ativo, que define a visão (G-02). No banco (A-10): `create_group` grava o criador como `manager`,
+  aprovar entrada grava `member`, e `set_member_role` só aceita gerente do grupo e recusa deixar o grupo sem gerente.
 - **G-08** Cada grupo tem um **código de convite** (`Group.inviteCode`, ex. `UTI-4821`, `PS-3170`, `MOV-2026`;
-  `createGroup` gera um, iniciais + 4 dígitos, sem repetir). No onboarding, `findGroupByInvite` aceita o código (qualquer
-  caixa/espaços) ou um link que termine nele; **código desconhecido não acha grupo**: "Nenhum grupo com esse código.
-  Confira com o gerente." e "Pedir para entrar" fica desabilitado.
+  gerado no servidor por `create_group`: iniciais + 4 dígitos aleatórios, único). No onboarding o código (qualquer
+  caixa/espaços, ou um link que termine nele) é procurado no Supabase (`find_group_by_invite`, que só devolve nome,
+  cor, horários, nº de membros e gerente); grupos de exemplo do mock só são achados em ambiente local (`isLocalDev`).
+  **Código desconhecido não acha grupo**: "Nenhum grupo com esse código. Confira com o gerente." e "Pedir para
+  entrar" fica desabilitado. O link de convite é `<origem>/onboarding?code=<código>`, que já preenche o código.
 
 ## Privacidade
 
@@ -199,8 +206,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 ## Arquitetura e processo
 
 - **A-01** Fase 0 (mock só front-end, `src/lib/mock/`) **aprovada pelo usuário em 2026-12-01** como primeira versão do
-  layout. Fase atual: **Fase 1** — Supabase (Auth Google já conectado; depois RLS, `pg_cron`, Web Push VAPID, sync com
-  Google Agenda). Os componentes do mock são a base: nada é jogado fora; telas trocam o mock por dados reais aos poucos.
+  layout. Fase 1 (Auth Google + perfil) concluída. Fase atual: **Fase 2** — grupos, membros, papéis e convites no
+  Supabase (A-10); depois escalas/plantões, `pg_cron`, Web Push VAPID e sync com Google Agenda. Os componentes do mock são a base: nada é jogado fora; telas trocam o mock por dados reais aos poucos.
 - **A-02** Telas validadas no mock antes do backend.
 - **A-03** Fluxo de trabalho: Opus planeja/revisa, subagentes Sonnet escrevem o código com briefs autocontidos;
   paralelismo só em pastas disjuntas.
@@ -226,9 +233,20 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   e no onboarding); grupos, escalas, plantões e pedidos continuam em `src/lib/mock/` até as próximas etapas. **A
   pessoa logada começa limpa**: sem grupos, escalas, plantões, pedidos, compromissos e notificações
   (`withoutUserData` em `cleanStart.ts`); os grupos e pessoas de exemplo continuam no mock para ela entrar por convite
-  ou criar o seu. Em Mais, "Começar do zero" volta a esse estado e "Carregar dados de exemplo" carrega o seed
+  (só em ambiente local, G-08) ou criar o seu. Em Mais, "Começar do zero" volta a esse estado e "Carregar dados de exemplo" carrega o seed
   completo no lugar do usuário de exemplo. O servidor renderiza o mesmo estado limpo (sem grupos piscando) e o grupo
   ativo é sempre um grupo do qual a pessoa participa (`effectiveActiveGroupId`).
+- **A-10** Grupos reais (Fase 2): `groups`, `group_members` (só ativos) e `group_join_requests` no Supabase
+  (`supabase/migrations/20261202000000_groups.sql`), com RLS: só membro vê o grupo e os membros; quem pediu entrada vê
+  o grupo e o próprio pedido; o gerente vê os pedidos e edita só as colunas de configuração (grant por coluna; código
+  e criador não mudam). Toda escrita passa por RPCs `security definer` (`create_group`, `request_join`,
+  `cancel_join_request`, `decide_join_request`, `set_member_role`). Nome e foto dos colegas vêm de `group_people()`;
+  o RLS de `profiles` continua só-dono (e-mail e silêncio são privados). O store do mock continua sendo a fonte da UI:
+  `src/lib/groups/` busca o snapshot remoto (ao abrir, ao voltar o foco e a cada 60 s) e o mescla por função pura
+  (`mergeRemote`); grupo real tem `Group.remote`, e o usuário logado vira `u1` dentro do mock. Escalas, plantões,
+  trocas, pedidos de folga/extra e notificações continuam locais até a Fase 3: **cada pessoa só vê os próprios
+  plantões nos grupos reais**. "Começar do zero" e "Carregar dados de exemplo" não apagam os grupos reais. Testes pgTAP
+  em `supabase/tests/database/groups_rls.test.sql`.
 
 ---
 
@@ -266,3 +284,4 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 | Usuário logado herdava os grupos e plantões do usuário de exemplo `u1` | Começa limpo; exemplo só por "Carregar dados de exemplo" (A-09) | —         |
 | "Dobra" permitido como termo de código/comentário                      | Termo banido do projeto inteiro (L-02)                          | —         |
 | "Ver como: Membro/Gerente" visível para todos (G-02)                   | Só em ambiente local; em produção a visão segue o papel (G-02)  | —         |
+| Convite achava grupos de exemplo do mock em qualquer ambiente (G-08)   | Código procurado no Supabase; exemplo só em ambiente local      | —         |

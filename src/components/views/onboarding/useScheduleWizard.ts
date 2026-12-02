@@ -6,7 +6,10 @@ import { toast } from 'sonner';
 import { managersOfGroup } from '@/lib/mock/requestSelectors';
 import { groupsForUser, roleIn } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import type { PatternDraft } from '@/lib/types';
 import { nextShiftOptions } from '@/lib/schedule/nextShift';
+import { useBusy } from '@/lib/ui/useBusy';
+import { useInvitedGroup } from './useInvitedGroup';
 import { computePreview } from './computePreview';
 import { savedToast, wizardMode } from './wizardMode';
 import { resolveCycle } from './scale';
@@ -71,6 +74,18 @@ function useWizardPattern(sel: WizardSelection, ctx: PatternCtx, current: StepId
   return { ...shift, isCycle, nextOptions, optionExtras, nextShift, hints, finalPattern, preview, canContinue };
 }
 
+/** Só os campos de `PatternDraft` (é o que o pedido de entrada guarda no banco). */
+const patternDraftOf = (p: PatternDraft): PatternDraft => ({
+  kind: p.kind,
+  parity: p.parity,
+  weekdays: p.weekdays,
+  startTime: p.startTime,
+  anchorStart: p.anchorStart,
+  dutyHours: p.dutyHours,
+  cycleHours: p.cycleHours,
+  label: p.label,
+});
+
 export function useScheduleWizard() {
   const store = useMockStore();
   const { state, hydrated, now, currentUserId, activeGroupId } = store;
@@ -79,12 +94,17 @@ export function useScheduleWizard() {
   const fromOnboarding = params.get('from') === 'onboarding';
   const join = fromOnboarding && params.get('join') === '1';
   const forcedGroupId = params.get('group');
+  const inviteCode = params.get('code');
+  const known = join ? state.groups.find((g) => g.id === forcedGroupId) : undefined;
+  // Grupo real ainda fora do estado (a pessoa só entra com a aprovação): vem do convite, pelo código.
+  const remoteInvited = useInvitedGroup(inviteCode, join && !known);
   const groups = useMemo(() => {
     const mine = groupsForUser(state, currentUserId);
     // Entrando por convite, o grupo ainda não é "meu" (só vira com a aprovação): vem de todos os grupos.
-    const invited = join ? state.groups.find((g) => g.id === forcedGroupId) : undefined;
+    const invited = known ?? remoteInvited;
     return invited && !mine.some((g) => g.id === invited.id) ? [...mine, invited] : mine;
-  }, [state, currentUserId, join, forcedGroupId]);
+  }, [state, currentUserId, known, remoteInvited]);
+  const { busy: saving, run } = useBusy();
   const sel = useWizardSelection();
   const { scale, weekdays } = sel;
 
@@ -128,37 +148,33 @@ export function useScheduleWizard() {
 
   const save = () => {
     if (!group || !finalPattern) return;
-    const { id, applied } = store.requestPattern({
-      groupId: group.id,
-      kind: join ? 'join' : 'change',
-      pattern: {
-        kind: finalPattern.kind,
-        parity: finalPattern.parity,
-        weekdays: finalPattern.weekdays,
-        startTime: finalPattern.startTime,
-        anchorStart: finalPattern.anchorStart,
-        dutyHours: finalPattern.dutyHours,
-        cycleHours: finalPattern.cycleHours,
+    void run(async () => {
+      const { id, applied, error } = await store.requestPattern({
+        groupId: group.id,
+        kind: join ? 'join' : 'change',
+        inviteCode: join && group.remote ? (inviteCode ?? undefined) : undefined,
+        pattern: patternDraftOf(finalPattern),
+      });
+      if (error) return void toast.error(error);
+      if (!id) return;
+      store.setActiveGroupId(group.id);
+      const { title, description } = savedToast({
+        direct: applied,
+        join,
         label: finalPattern.label,
-      },
+        groupName: group.name,
+        managerName: managersOfGroup(state, group.id)[0]?.name,
+      });
+      toast.success(title, { description });
+      router.push(join ? '/calendario' : '/escala');
     });
-    if (!id) return;
-    store.setActiveGroupId(group.id);
-    const { title, description } = savedToast({
-      direct: applied,
-      join,
-      label: finalPattern.label,
-      groupName: group.name,
-      managerName: managersOfGroup(state, group.id)[0]?.name,
-    });
-    toast.success(title, { description });
-    router.push(join ? '/calendario' : '/escala');
   };
 
   return {
     ...sel,
     ...p,
     hydrated,
+    saving,
     now,
     groups,
     group,

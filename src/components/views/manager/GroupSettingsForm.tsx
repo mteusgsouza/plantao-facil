@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/common/FormField';
 import { Label } from '@/components/ui/label';
 import { useMockStore } from '@/lib/mock/store';
+import { useBusy } from '@/lib/ui/useBusy';
 import type { Group, GroupColor } from '@/lib/types';
 import { GROUP_COLOR_LABEL, GROUP_COLORS, groupColorVars } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
@@ -48,6 +49,7 @@ function ColorPicker({ value, onChange }: { value: GroupColor; onChange: (c: Gro
 /** Formulário de configurações do grupo (nome, cor, turnos, mínimos e descanso). */
 export function GroupSettingsForm({ group, className, ...props }: GroupSettingsFormProps) {
   const { updateGroup } = useMockStore();
+  const { busy, run } = useBusy();
   const [name, setName] = useState(group.name);
   const [dayStart, setDayStart] = useState(group.dayStart);
   const [nightStart, setNightStart] = useState(group.nightStart);
@@ -62,17 +64,20 @@ export function GroupSettingsForm({ group, className, ...props }: GroupSettingsF
   function save(e: FormEvent) {
     e.preventDefault();
     if (!valid) return;
-    updateGroup(group.id, {
-      name: name.trim(),
-      color,
-      dayStart,
-      nightStart,
-      minStaffDay: clamp(minDay, 0, 30),
-      minStaffNight: clamp(minNight, 0, 30),
-      minRestHours: clamp(rest, 0, 48),
-      minChangeNoticeHours: clamp(notice, 0, 336),
+    void run(async () => {
+      const r = await updateGroup(group.id, {
+        name: name.trim(),
+        color,
+        dayStart,
+        nightStart,
+        minStaffDay: clamp(minDay, 0, 30),
+        minStaffNight: clamp(minNight, 0, 30),
+        minRestHours: clamp(rest, 0, 48),
+        minChangeNoticeHours: clamp(notice, 0, 336),
+      });
+      if (r.ok) toast.success('Configurações salvas');
+      else toast.error(r.error ?? 'Não foi possível salvar.');
     });
-    toast.success('Configurações salvas');
   }
 
   return (
@@ -141,7 +146,7 @@ export function GroupSettingsForm({ group, className, ...props }: GroupSettingsF
           onChange: (e) => setNotice(e.target.value),
         }}
       />
-      <Button type="submit" className="h-11" disabled={!valid}>
+      <Button type="submit" className="h-11" disabled={!valid || busy}>
         Salvar configurações
       </Button>
     </form>

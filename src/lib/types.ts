@@ -25,6 +25,8 @@ export interface Group {
   minRestHours: number;
   /** Antecedência mínima (horas) para pedir desfazer troca / pedir de volta (padrão 48). */
   minChangeNoticeHours: number;
+  /** Grupo real (Supabase), mesclado no estado do mock; ausente = grupo de exemplo do mock. */
+  remote?: boolean;
 }
 export interface GroupMember {
   groupId: string;

@@ -13,7 +13,12 @@ export interface InviteInfo {
   groupName: string;
   members: number;
   manager: string;
+  /** Código normalizado do convite (vai para o assistente de escala). */
+  code: string;
 }
+
+/** Situação da busca do convite digitado. */
+export type InviteStatus = 'idle' | 'searching' | 'found' | 'notfound' | 'error';
 
 interface FormPartProps {
   form: GroupForm;
@@ -50,20 +55,43 @@ function InviteFound({ invite }: { invite: InviteInfo }) {
   );
 }
 
-function InviteNotFound() {
+function InviteNotFound({ error }: { error?: string }) {
   return (
     <p
       data-slot="invite-not-found"
-      data-state="not-found"
+      data-state={error ? 'error' : 'not-found'}
       role="alert"
       className="rounded-xl border border-critical-border bg-critical-soft p-3 text-sm text-critical-fg"
     >
-      Nenhum grupo com esse código. Confira com o gerente.
+      {error
+        ? `Não foi possível procurar o grupo agora (${error}). Tente de novo.`
+        : 'Nenhum grupo com esse código. Confira com o gerente.'}
     </p>
   );
 }
 
-function JoinFields({ form, onChange, invite }: FormPartProps & { invite: InviteInfo | null }) {
+function InviteSearching() {
+  return (
+    <p data-slot="invite-searching" data-state="searching" aria-live="polite" className="text-sm text-muted-foreground">
+      Procurando grupo…
+    </p>
+  );
+}
+
+function InviteResult({ status, invite, error }: { status: InviteStatus; invite: InviteInfo | null; error?: string }) {
+  if (status === 'searching') return <InviteSearching />;
+  if (status === 'found' && invite) return <InviteFound invite={invite} />;
+  if (status === 'notfound' || status === 'error') return <InviteNotFound error={error} />;
+  return null;
+}
+
+interface LookupProps {
+  invite: InviteInfo | null;
+  status: InviteStatus;
+  error?: string;
+}
+
+function JoinFields({ form, onChange, invite, status, error }: FormPartProps & LookupProps) {
   return (
     <div className="space-y-3">
       <FormField
@@ -75,7 +103,7 @@ function JoinFields({ form, onChange, invite }: FormPartProps & { invite: Invite
           autoComplete: 'off',
         }}
       />
-      {form.code.trim() ? invite ? <InviteFound invite={invite} /> : <InviteNotFound /> : null}
+      <InviteResult status={status} invite={invite} error={error} />
     </div>
   );
 }
@@ -127,10 +155,12 @@ export interface StepGroupSetupProps extends Omit<ComponentProps<'div'>, 'onChan
   form: GroupForm;
   onChange: (patch: Partial<GroupForm>) => void;
   invite: InviteInfo | null;
+  status: InviteStatus;
+  error?: string;
 }
 
 /** Passo 2: entrar em um grupo (convite) ou criar um novo. */
-export function StepGroupSetup({ form, onChange, invite, className, ...props }: StepGroupSetupProps) {
+export function StepGroupSetup({ form, onChange, invite, status, error, className, ...props }: StepGroupSetupProps) {
   return (
     <div data-slot="step-group-setup" {...props} className={cn('space-y-5', className)}>
       <div className="space-y-1">
@@ -150,7 +180,7 @@ export function StepGroupSetup({ form, onChange, invite, className, ...props }: 
         </OptionCard>
       </div>
       {form.mode === 'join' ? (
-        <JoinFields form={form} onChange={onChange} invite={invite} />
+        <JoinFields form={form} onChange={onChange} invite={invite} status={status} error={error} />
       ) : (
         <CreateFields form={form} onChange={onChange} />
       )}
