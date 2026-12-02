@@ -16,7 +16,7 @@ import { GroupScheduleCard } from './GroupScheduleCard';
 /** "Minha escala" (`/escala`): escala atual por grupo, pedidos pendentes e onde pedir mudança. */
 export function MyScheduleView(props: ComponentProps<'div'>) {
   const router = useRouter();
-  const { hydrated, state, currentUserId, cancelPatternRequest } = useMockStore();
+  const { hydrated, state, currentUserId, cancelPatternRequest, setMyOnDuty } = useMockStore();
   const { run } = useBusy();
   if (!hydrated) return <PageSkeleton />;
   const rows = scheduleOverview(state, currentUserId);
@@ -43,6 +43,13 @@ export function MyScheduleView(props: ComponentProps<'div'>) {
             <GroupScheduleCard
               key={row.group.id}
               row={row}
+              onJoinDuty={(groupId) =>
+                void run(async () => {
+                  const r = await setMyOnDuty(groupId, true);
+                  if (r.ok) router.push(`/escala/nova?group=${groupId}`);
+                  else toast.error(r.error ?? 'Não foi possível mudar.');
+                })
+              }
               onCancelRequest={(id) =>
                 void run(async () => {
                   const r = await cancelPatternRequest(id);

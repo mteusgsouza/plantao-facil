@@ -34,6 +34,8 @@ export interface GroupMember {
   role: Role;
   /** 'pending': pediu para entrar e aguarda o gerente (não é membro ativo). Ausente = ativo. */
   status?: 'pending' | 'active';
+  /** Faz plantão neste grupo (G-09). Ausente = true; só gerente pode ser `false` ("Só gestão"). */
+  onDuty?: boolean;
 }
 export interface SchedulePattern {
   id: string;

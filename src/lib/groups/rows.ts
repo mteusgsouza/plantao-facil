@@ -18,6 +18,7 @@ export interface MemberRow {
   group_id: string;
   user_id: string;
   role: 'member' | 'manager';
+  on_duty: boolean;
 }
 export interface JoinRequestRow {
   id: string;

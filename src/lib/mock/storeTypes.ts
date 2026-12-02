@@ -59,6 +59,8 @@ export interface MockStore {
   updatePrefs: (patch: Partial<NotificationPrefs>) => void;
   updateGroup: (groupId: string, patch: Partial<Omit<Group, 'id'>>) => Promise<ActionResult>;
   setMemberRole: (groupId: string, userId: string, role: Role) => Promise<ActionResult>;
+  /** "Faço plantão neste grupo" (G-09; só gerente pode desligar). Desligar desativa a escala local e remove plantões futuros sem troca. */
+  setMyOnDuty: (groupId: string, onDuty: boolean) => Promise<ActionResult>;
   /** Busca de novo os grupos reais (não lança). */
   refreshRemote: () => Promise<void>;
   /** false até a primeira busca dos grupos reais terminar (ou logo, se não houver sessão). */

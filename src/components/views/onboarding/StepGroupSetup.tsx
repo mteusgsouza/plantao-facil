@@ -6,6 +6,7 @@ import { FormField } from '@/components/common/FormField';
 import { cn } from '@/lib/utils';
 import { CountStepper } from '@/components/common/CountStepper';
 import { OptionCard } from '@/components/common/OptionCard';
+import { SelectableRow } from '@/components/common/SelectableRow';
 import type { GroupForm } from './useOnboarding';
 
 export interface InviteInfo {
@@ -108,6 +109,33 @@ function JoinFields({ form, onChange, invite, status, error }: FormPartProps & L
   );
 }
 
+function DutyChoice({ form, onChange }: FormPartProps) {
+  return (
+    <div
+      data-slot="duty-choice"
+      role="radiogroup"
+      aria-label="Você também faz plantão neste grupo?"
+      className="space-y-2"
+    >
+      <p className="text-sm font-medium">Você também faz plantão neste grupo?</p>
+      <SelectableRow
+        mode="radio"
+        checked={!form.onDuty}
+        onCheckedChange={() => onChange({ onDuty: false })}
+        title="Não, só vou gerenciar"
+        subtitle="Sem escala nem Google Agenda neste grupo"
+      />
+      <SelectableRow
+        mode="radio"
+        checked={form.onDuty}
+        onCheckedChange={() => onChange({ onDuty: true })}
+        title="Sim, também faço plantão"
+        subtitle="Você cadastra sua escala no fim"
+      />
+    </div>
+  );
+}
+
 function CreateFields({ form, onChange }: FormPartProps) {
   return (
     <div className="space-y-4">
@@ -147,6 +175,7 @@ function CreateFields({ form, onChange }: FormPartProps) {
           onChange={(minNight) => onChange({ minNight })}
         />
       </div>
+      <DutyChoice form={form} onChange={onChange} />
     </div>
   );
 }

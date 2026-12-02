@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { managersOfGroup } from '@/lib/mock/requestSelectors';
-import { groupsForUser, roleIn } from '@/lib/mock/selectors';
+import { groupsForUser, isOnDutyIn, roleIn } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import type { PatternDraft } from '@/lib/types';
 import { nextShiftOptions } from '@/lib/schedule/nextShift';
@@ -99,11 +99,14 @@ export function useScheduleWizard() {
   // Grupo real ainda fora do estado (a pessoa só entra com a aprovação): vem do convite, pelo código.
   const remoteInvited = useInvitedGroup(inviteCode, join && !known);
   const groups = useMemo(() => {
-    const mine = groupsForUser(state, currentUserId);
+    // Quem só gerencia um grupo fica fora do seletor, a menos que o link já aponte para ele ("Também faço plantão").
+    const mine = groupsForUser(state, currentUserId).filter(
+      (g) => g.id === forcedGroupId || isOnDutyIn(state, g.id, currentUserId),
+    );
     // Entrando por convite, o grupo ainda não é "meu" (só vira com a aprovação): vem de todos os grupos.
     const invited = known ?? remoteInvited;
     return invited && !mine.some((g) => g.id === invited.id) ? [...mine, invited] : mine;
-  }, [state, currentUserId, known, remoteInvited]);
+  }, [state, currentUserId, known, remoteInvited, forcedGroupId]);
   const { busy: saving, run } = useBusy();
   const sel = useWizardSelection();
   const { scale, weekdays } = sel;

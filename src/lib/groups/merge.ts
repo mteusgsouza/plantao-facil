@@ -93,6 +93,7 @@ export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: 
       userId: toLocalUserId(m.user_id, authUserId),
       role: m.role,
       status: 'active' as const,
+      onDuty: m.on_duty,
     })),
     ...requests
       .filter((r) => r.status === 'pending')

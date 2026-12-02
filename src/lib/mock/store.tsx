@@ -119,6 +119,7 @@ type RemoteAware =
   | 'decidePattern'
   | 'updateGroup'
   | 'setMemberRole'
+  | 'setMyOnDuty'
   | 'refreshRemote';
 
 const mockFallbacks = createMockFallbacks({ getPersisted: () => current, update, commit, decided });

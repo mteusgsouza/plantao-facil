@@ -20,6 +20,8 @@ export interface GroupForm {
   nightStart: string;
   minDay: number;
   minNight: number;
+  /** Criando: o criador também faz plantão? (G-09; padrão: não, só gerencia). */
+  onDuty: boolean;
 }
 
 const INITIAL_GROUP: GroupForm = {
@@ -30,6 +32,7 @@ const INITIAL_GROUP: GroupForm = {
   nightStart: '19:00',
   minDay: 3,
   minNight: 2,
+  onDuty: false,
 };
 
 const isGroupReady = (f: GroupForm, found: boolean) => (f.mode === 'join' ? found : f.name.trim().length > 0);
@@ -74,6 +77,8 @@ export function useOnboarding() {
     inviteError: lookup.error,
     creating,
     createdGroupId,
+    /** Criou o grupo só para gerenciar: sem Google Agenda nem cadastro de escala. */
+    managerOnly: form.mode === 'create' && !form.onDuty,
     notif,
     setNotif,
     gcal,
@@ -95,6 +100,7 @@ export function useOnboarding() {
             nightStart: form.nightStart,
             minStaffDay: form.minDay,
             minStaffNight: form.minNight,
+            onDuty: form.onDuty,
           });
           if (!id) return;
           setCreatedGroupId(id);

@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { buttonVariants } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { patternRequestForUser } from '@/lib/mock/requestSelectors';
-import { groupsForUser } from '@/lib/mock/selectors';
+import { groupsForUser, isOnDutyIn } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { groupColorVars } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
@@ -39,6 +39,7 @@ export function MyCalendar({ className, ...props }: React.ComponentProps<'div'>)
   const groupFilter = filter === 'all' || groups.some((g) => g.id === filter) ? filter : 'all';
   const missingPattern = groups.filter(
     (g) =>
+      isOnDutyIn(state, g.id, currentUserId) &&
       !state.patterns.some((p) => p.userId === currentUserId && p.groupId === g.id && p.active) &&
       !patternRequestForUser(state, currentUserId, g.id),
   );

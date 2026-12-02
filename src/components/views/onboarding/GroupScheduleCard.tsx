@@ -10,17 +10,26 @@ import { cn } from '@/lib/utils';
 export interface GroupScheduleCardProps extends Omit<ComponentProps<'li'>, 'children'> {
   row: GroupScheduleRow;
   onCancelRequest: (requestId: string) => void;
+  /** "Também faço plantão" (G-09): chamado no card de um grupo em que a pessoa só gerencia. */
+  onJoinDuty?: (groupId: string) => void;
   classNames?: Partial<Record<'root' | 'header' | 'current' | 'pending' | 'action', string>>;
 }
 
 function actionLabel(row: GroupScheduleRow) {
-  if (row.isManager) return 'Mudar minha escala';
-  return row.pattern ? 'Pedir mudança de escala' : 'Cadastrar escala';
+  if (!row.pattern) return 'Cadastrar minha escala';
+  return row.isManager ? 'Mudar minha escala' : 'Pedir mudança de escala';
 }
 
 /** Um grupo em "Minha escala": escala atual, pedido pendente (com cancelar) e o botão para pedir mudança. */
-export function GroupScheduleCard({ row, onCancelRequest, className, classNames, ...props }: GroupScheduleCardProps) {
-  const { group, pattern, request, approver } = row;
+export function GroupScheduleCard({
+  row,
+  onCancelRequest,
+  onJoinDuty,
+  className,
+  classNames,
+  ...props
+}: GroupScheduleCardProps) {
+  const { group, pattern, request } = row;
   return (
     <li
       data-slot="group-schedule-card"
@@ -37,6 +46,27 @@ export function GroupScheduleCard({ row, onCancelRequest, className, classNames,
         />
         <h2 className="font-display text-base font-semibold">{group.name}</h2>
       </div>
+      {row.onDuty ? null : (
+        <div data-slot="group-schedule-manager-only" className="flex flex-col gap-3">
+          <p className="text-sm text-muted-foreground">Você só gerencia este grupo</p>
+          <Button className="h-11" onClick={() => onJoinDuty?.(group.id)}>
+            Também faço plantão
+          </Button>
+        </div>
+      )}
+      {row.onDuty ? <ScheduleBody row={row} onCancelRequest={onCancelRequest} classNames={classNames} /> : null}
+    </li>
+  );
+}
+
+function ScheduleBody({
+  row,
+  onCancelRequest,
+  classNames,
+}: Pick<GroupScheduleCardProps, 'row' | 'onCancelRequest' | 'classNames'>) {
+  const { group, pattern, request, approver } = row;
+  return (
+    <>
       <p data-slot="group-schedule-current" className={cn('text-sm', classNames?.current)}>
         <span className="block text-xs text-muted-foreground">Escala atual</span>
         {pattern ? (
@@ -69,6 +99,6 @@ export function GroupScheduleCard({ row, onCancelRequest, className, classNames,
       >
         {actionLabel(row)}
       </Link>
-    </li>
+    </>
   );
 }

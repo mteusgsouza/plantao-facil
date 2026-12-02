@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { extraOpportunities, managersOfGroup } from '@/lib/mock/requestSelectors';
-import { groupsForUser } from '@/lib/mock/selectors';
+import { dutyGroupsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { slotKey } from '@/lib/schedule/slots';
 
@@ -14,7 +14,7 @@ export type NeedFilter = 'all' | 'needs';
 export function useExtraOfferComposer(dateParam: string | null) {
   const { state, now, currentUserId, hydrated, activeGroupId, offerExtra } = useMockStore();
   const router = useRouter();
-  const groups = groupsForUser(state, currentUserId);
+  const groups = dutyGroupsForUser(state, currentUserId);
   const [pickedGroup, setPickedGroup] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[] | null>(null);
   const [filter, setFilter] = useState<NeedFilter>('all');

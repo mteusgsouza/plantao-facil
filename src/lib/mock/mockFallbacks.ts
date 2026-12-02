@@ -43,5 +43,14 @@ export function createMockFallbacks({ getPersisted, update, commit, decided }: M
     decidePattern: (id, input) => decided((s) => A.decidePattern(s, id, input)),
     updateGroup: (groupId, patch) => update((s) => A.updateGroup(s, groupId, patch)),
     setMemberRole: (groupId, userId, role) => update((s) => A.setMemberRole(s, groupId, userId, role)),
+    setMyOnDuty: (groupId, onDuty, localOnly) => {
+      // Grupo real: o vínculo vem do banco; aqui só a parte local (escala e plantões).
+      if (localOnly) {
+        if (!onDuty) update((s) => A.dropDutyData(s, groupId, CURRENT_USER_ID));
+        return { ok: true };
+      }
+      const r = decided((s) => A.setMyOnDuty(s, groupId, CURRENT_USER_ID, onDuty));
+      return r.ok ? r : { ok: false, error: 'Não foi possível mudar.' };
+    },
   };
 }

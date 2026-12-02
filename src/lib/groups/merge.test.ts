@@ -38,8 +38,8 @@ const snap = (over: Partial<RemoteSnapshot> = {}): RemoteSnapshot => ({
     },
   ],
   members: [
-    { group_id: G, user_id: ME, role: 'manager' },
-    { group_id: G, user_id: OTHER, role: 'member' },
+    { group_id: G, user_id: ME, role: 'manager', on_duty: false },
+    { group_id: G, user_id: OTHER, role: 'member', on_duty: true },
   ],
   joinRequests: [],
   people: [
@@ -60,8 +60,8 @@ describe('mergeRemote', () => {
       inviteCode: 'GR-1234',
       color: 'rose',
     });
-    expect(s.members).toContainEqual({ groupId: G, userId: 'u1', role: 'manager', status: 'active' });
-    expect(s.members).toContainEqual({ groupId: G, userId: OTHER, role: 'member', status: 'active' });
+    expect(s.members).toContainEqual({ groupId: G, userId: 'u1', role: 'manager', status: 'active', onDuty: false });
+    expect(s.members).toContainEqual({ groupId: G, userId: OTHER, role: 'member', status: 'active', onDuty: true });
     expect(s.users.find((u) => u.id === OTHER)?.name).toBe('Sem nome');
     expect(s.users.find((u) => u.id === 'u1')?.avatarUrl).toBe('http://x/me.png');
     expect(s.users.some((u) => u.id === ME)).toBe(false);

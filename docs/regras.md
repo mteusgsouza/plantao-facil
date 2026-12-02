@@ -150,6 +150,16 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   cor, horários, nº de membros e gerente); grupos de exemplo do mock só são achados em ambiente local (`isLocalDev`).
   **Código desconhecido não acha grupo**: "Nenhum grupo com esse código. Confira com o gerente." e "Pedir para
   entrar" fica desabilitado. O link de convite é `<origem>/onboarding?code=<código>`, que já preenche o código.
+- **G-09** **Gerente só de gestão** (pedido do usuário em 2026-12-01): cada vínculo tem `onDuty` (faz plantão no
+  grupo). Membro comum sempre faz plantão; só gerente pode ter `onDuty: false` ("Só gestão"). Ao criar o grupo o
+  onboarding pergunta "Você também faz plantão neste grupo?" (padrão "Não, só vou gerenciar"); só gestão pula o
+  Google Agenda e o cadastro de escala e termina em "Grupo pronto" (convidar a equipe / ir ao painel). Quem só
+  gerencia fica fora de candidatos e convites de extra, colegas para troca/transferência/devolução, contagens do
+  relatório, aviso de escala não cadastrada e seletor de grupo do assistente; continua gerente em todo o resto e
+  aparece em Membros com o selo "Só gestão". Muda depois em `/gerente/membros` (na própria linha; ligar leva ao
+  cadastro de escala, desligar com escala ativa pede confirmação e tira os plantões futuros locais). Rebaixar a
+  membro volta a fazer plantão. No banco: `group_members.on_duty`, `create_group(..., p_on_duty)` e
+  `set_my_on_duty` (só o próprio vínculo, só gerente).
 
 ## Privacidade
 

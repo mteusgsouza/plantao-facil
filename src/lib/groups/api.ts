@@ -17,6 +17,8 @@ export interface CreateGroupInput {
   minStaffDay: number;
   minStaffNight: number;
   color?: string;
+  /** Criador também faz plantão (padrão true). */
+  onDuty?: boolean;
 }
 
 export type GroupPatch = Partial<
@@ -58,7 +60,7 @@ export async function fetchSnapshot(): Promise<ApiResult<RemoteSnapshot>> {
   const sb = supabaseBrowser();
   const [g, m, j, p] = await Promise.all([
     sb.from('groups').select('*'),
-    sb.from('group_members').select('group_id, user_id, role'),
+    sb.from('group_members').select('group_id, user_id, role, on_duty'),
     sb.from('group_join_requests').select('*'),
     sb.rpc('group_people'),
   ]);
@@ -119,6 +121,7 @@ export const createGroupRemote = (input: CreateGroupInput) =>
     p_min_staff_day: input.minStaffDay,
     p_min_staff_night: input.minStaffNight,
     p_color: input.color ?? 'teal',
+    p_on_duty: input.onDuty ?? true,
   });
 
 export const requestJoinRemote = (code: string, pattern: PatternDraft) =>
@@ -132,6 +135,9 @@ export const decideJoinRemote = (id: string, approve: boolean, note?: string) =>
 /** `userId` é o uuid remoto (use `toRemoteUserId` antes de chamar). */
 export const setMemberRoleRemote = (groupId: string, userId: string, role: Role) =>
   callRpc<null>('set_member_role', { p_group: groupId, p_user: userId, p_role: role });
+
+export const setMyOnDutyRemote = (groupId: string, onDuty: boolean) =>
+  callRpc<null>('set_my_on_duty', { p_group: groupId, p_on_duty: onDuty });
 
 export async function updateGroupRemote(groupId: string, patch: GroupPatch): Promise<ApiResult<null>> {
   const { error } = await supabaseBrowser().from('groups').update(groupPatchToRow(patch)).eq('id', groupId);

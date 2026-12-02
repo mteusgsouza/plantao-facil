@@ -4,6 +4,7 @@ import {
   decideJoinRemote,
   requestJoinRemote,
   setMemberRoleRemote,
+  setMyOnDutyRemote,
   updateGroupRemote,
   type ApiResult,
 } from '../groups/api';
@@ -29,6 +30,8 @@ export interface MockFallbacks {
   decidePattern: (id: string, input: DecidePatternInput) => ActionResult;
   updateGroup: (groupId: string, patch: Partial<Omit<Group, 'id'>>) => void;
   setMemberRole: (groupId: string, userId: string, role: Role) => void;
+  /** Parte local de "faço plantão": marca o vínculo (mock) ou só desativa a escala/plantões (grupo real). */
+  setMyOnDuty: (groupId: string, onDuty: boolean, localOnly: boolean) => ActionResult;
 }
 
 export interface RemoteActionsDeps {
@@ -104,6 +107,13 @@ export function createRemoteActions(d: RemoteActionsDeps) {
         return OK;
       }
       return settle(setMemberRoleRemote(groupId, toRemoteUserId(userId, auth), role));
+    },
+
+    setMyOnDuty: async (groupId: string, onDuty: boolean): Promise<ActionResult> => {
+      if (!isRemoteGroup(groupId) || !d.getAuthUserId()) return d.mock.setMyOnDuty(groupId, onDuty, false);
+      const r = await settle(setMyOnDutyRemote(groupId, onDuty));
+      if (r.ok) d.mock.setMyOnDuty(groupId, onDuty, true);
+      return r;
     },
 
     updateGroup: async (groupId: string, patch: Partial<Omit<Group, 'id'>>): Promise<ActionResult> => {

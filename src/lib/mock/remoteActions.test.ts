@@ -20,6 +20,7 @@ function setup(state: Partial<MockState>, authUserId: string | null = AUTH) {
     decidePattern: vi.fn(() => ({ ok: true })),
     updateGroup: vi.fn(),
     setMemberRole: vi.fn(),
+    setMyOnDuty: vi.fn(() => ({ ok: true })),
   };
   const refresh = vi.fn(async () => {});
   const setActiveGroupId = vi.fn();
@@ -120,6 +121,19 @@ describe('pedidos e grupo', () => {
     expect(mock.cancelPatternRequest).toHaveBeenCalledWith('mr');
     expect(await actions.decidePattern('mr', { decision: 'rejected' })).toEqual({ ok: true });
     expect(mock.decidePattern).toHaveBeenCalled();
+  });
+
+  it('faço plantão: grupo real vai ao banco e aplica só a parte local; grupo de exemplo usa o mock', async () => {
+    mocked.setMyOnDutyRemote.mockResolvedValue(ok(null));
+    const { actions, mock, refresh } = setup(state);
+    expect(await actions.setMyOnDuty('r1', false)).toEqual({ ok: true });
+    expect(mocked.setMyOnDutyRemote).toHaveBeenCalledWith('r1', false);
+    expect(refresh).toHaveBeenCalled();
+    expect(mock.setMyOnDuty).toHaveBeenCalledWith('r1', false, true);
+    await actions.setMyOnDuty('g1', true);
+    expect(mock.setMyOnDuty).toHaveBeenCalledWith('g1', true, false);
+    mocked.setMyOnDutyRemote.mockResolvedValue(bad);
+    expect(await actions.setMyOnDuty('r1', true)).toEqual({ ok: false, error: 'Sem permissão.' });
   });
 
   it('papel e configurações: traduz u1 para o uuid e respeita mock x remoto', async () => {

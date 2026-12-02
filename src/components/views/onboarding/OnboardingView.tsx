@@ -34,9 +34,17 @@ function StepContent({ o }: { o: Onboarding }) {
         />
       );
     case 2:
-      return <StepPermissions notif={o.notif} onNotif={o.setNotif} gcal={o.gcal} onGcal={o.setGcal} />;
+      return (
+        <StepPermissions
+          notif={o.notif}
+          onNotif={o.setNotif}
+          gcal={o.gcal}
+          onGcal={o.setGcal}
+          showGcal={!o.managerOnly}
+        />
+      );
     default:
-      return <StepReady name={o.shownName} join={o.form.mode === 'join'} />;
+      return <StepReady name={o.shownName} join={o.form.mode === 'join'} managerOnly={o.managerOnly} />;
   }
 }
 
@@ -60,6 +68,15 @@ function OnboardingContent() {
         groupReady={o.groupReady}
         busy={o.creating}
         mode={o.form.mode}
+        managerOnly={o.managerOnly}
+        onInviteTeam={() => {
+          o.finish();
+          router.push('/gerente/membros');
+        }}
+        onGoPanel={() => {
+          o.finish();
+          router.push('/gerente');
+        }}
         onNext={o.next}
         onBack={o.back}
         onConfirmGroup={o.confirmGroup}

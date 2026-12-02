@@ -24,5 +24,7 @@ export const updateGroup = (s: MockState, groupId: string, patch: Partial<Omit<G
 });
 export const setMemberRole = (s: MockState, groupId: string, userId: string, role: Role): MockState => ({
   ...s,
-  members: s.members.map((m) => (m.groupId === groupId && m.userId === userId ? { ...m, role } : m)),
+  members: s.members.map((m) =>
+    m.groupId === groupId && m.userId === userId ? { ...m, role, ...(role === 'member' ? { onDuty: true } : {}) } : m,
+  ),
 });

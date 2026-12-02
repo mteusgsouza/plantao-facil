@@ -12,6 +12,10 @@ export interface OnboardingFooterProps extends ComponentProps<'div'> {
   /** Criando o grupo: desabilita o botão do passo do grupo. */
   busy?: boolean;
   mode: 'join' | 'create';
+  /** Criou o grupo só para gerenciar (G-09): o último passo convida a equipe em vez de pedir a escala. */
+  managerOnly?: boolean;
+  onInviteTeam?: () => void;
+  onGoPanel?: () => void;
   onNext: () => void;
   onBack: () => void;
   onConfirmGroup: () => void;
@@ -64,6 +68,9 @@ export function OnboardingFooter({
   groupReady,
   busy,
   mode,
+  managerOnly,
+  onInviteTeam,
+  onGoPanel,
   onNext,
   onBack,
   onConfirmGroup,
@@ -72,6 +79,18 @@ export function OnboardingFooter({
   className,
   ...props
 }: OnboardingFooterProps) {
+  if (managerOnly && step === lastStep) {
+    return (
+      <div data-slot="onboarding-footer" {...props} className={cn('space-y-2', className)}>
+        <Button size="lg" className={BIG} onClick={onInviteTeam}>
+          Convidar a equipe
+        </Button>
+        <Button variant="ghost" size="lg" className={BIG} onClick={onGoPanel}>
+          Ir para o painel
+        </Button>
+      </div>
+    );
+  }
   return (
     <div data-slot="onboarding-footer" {...props} className={cn('space-y-2', className)}>
       <PrimaryAction

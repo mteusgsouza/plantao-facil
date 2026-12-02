@@ -26,6 +26,9 @@ export const swapById = (state: MockState, id: string): SwapRequest | undefined 
 /** Membro ativo (sem `status` = ativo). Quem aguarda aprovação do gerente não conta em nenhuma lista. */
 export const isActiveMember = (m: GroupMember): boolean => m.status !== 'pending';
 
+/** Faz plantão no grupo (G-09): sem `onDuty` = sim. Só gerente pode ser "Só gestão". */
+export const isOnDuty = (m: GroupMember): boolean => m.onDuty !== false;
+
 export const groupsForUser = (state: MockState, userId: string): Group[] =>
   state.members
     .filter((m) => m.userId === userId && isActiveMember(m))
@@ -38,6 +41,17 @@ export const membersOfGroup = (state: MockState, groupId: string): (GroupMember 
       const user = userById(state, m.userId);
       return user ? [{ ...m, user }] : [];
     });
+/** Membros ativos que fazem plantão (fora quem só gerencia): candidatos, colegas, relatório. */
+export const dutyMembersOfGroup = (state: MockState, groupId: string): (GroupMember & { user: User })[] =>
+  membersOfGroup(state, groupId).filter(isOnDuty);
+/** A pessoa faz plantão neste grupo? (false se só gerencia ou se não é membro ativo) */
+export const isOnDutyIn = (state: MockState, groupId: string, userId: string): boolean => {
+  const m = state.members.find((x) => x.groupId === groupId && x.userId === userId && isActiveMember(x));
+  return !!m && isOnDuty(m);
+};
+/** Grupos do usuário em que ele faz plantão. */
+export const dutyGroupsForUser = (state: MockState, userId: string): Group[] =>
+  groupsForUser(state, userId).filter((g) => isOnDutyIn(state, g.id, userId));
 export const roleIn = (state: MockState, groupId: string, userId: string): Role | undefined =>
   state.members.find((m) => m.groupId === groupId && m.userId === userId && isActiveMember(m))?.role;
 
@@ -126,7 +140,7 @@ export function freeMembersFor(
 ): FreeMember[] {
   const g = groupById(state, groupId);
   const rest = g?.minRestHours ?? 11;
-  return membersOfGroup(state, groupId).map((m) => {
+  return dutyMembersOfGroup(state, groupId).map((m) => {
     const slot = { userId: m.userId, startsAt, endsAt };
     const r = isAvailable(slot, state, { minRestHours: rest });
     const double = r.ok && r.warnings?.includes('double') ? doubleOf(state, groupId, slot) : undefined;
