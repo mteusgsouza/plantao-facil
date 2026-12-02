@@ -96,7 +96,7 @@ describe('começo limpo (A-09)', () => {
     expect(example.shifts.some((s) => s.assignedUserId === CURRENT_USER_ID)).toBe(true);
   });
   it('a chave do localStorage é a v10', () => {
-    expect(STORAGE_KEY).toBe('escala-mock-v10');
+    expect(STORAGE_KEY).toBe('escala-mock-v11');
   });
   it('effectiveActiveGroupId: salvo se participa, senão o primeiro, sem grupos vazio', () => {
     const clean = initialPersisted().state;

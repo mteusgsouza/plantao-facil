@@ -15,6 +15,8 @@ export interface Group {
   id: string;
   color: GroupColor;
   name: string;
+  /** Código de convite do grupo (G-08); quem digita ou abre o link entra pedindo ao gerente. */
+  inviteCode?: string;
   timezone: string;
   dayStart: string;
   nightStart: string;
