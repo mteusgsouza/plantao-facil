@@ -13,7 +13,7 @@ export interface DoubleSummaryItem {
   doubles: PreviewDouble[];
 }
 
-/** Agrupa as dobras entre grupos por (grupo vizinho, turno vizinho, horas); a mais frequente primeiro. */
+/** Agrupa os plantões emendados entre grupos por (grupo vizinho, turno vizinho, horas); a mais frequente primeiro. */
 export function summarizeDoubles(items: PreviewDouble[]): DoubleSummaryItem[] {
   const map = new Map<string, DoubleSummaryItem>();
   for (const d of items) {
@@ -45,7 +45,7 @@ export function doubleDayLabel(d: PreviewDouble): string {
   return `${format(date, 'dd/MM')} (${weekdayAbbr(date)})`;
 }
 
-/** Nota curta do cartão do passo "Seus dias": "emenda com UTI Adulto em 8 dias" (null sem dobras entre grupos). */
+/** Nota curta do cartão do passo "Seus dias": "emenda com UTI Adulto em 8 dias" (null sem plantões emendados entre grupos). */
 export function doubleCardNote(items: DoubleSummaryItem[]): string | null {
   if (items.length === 0) return null;
   const total = items.reduce((n, i) => n + i.doubles.length, 0);

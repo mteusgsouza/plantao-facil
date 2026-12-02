@@ -6,7 +6,7 @@ App PWA **Meu Plantão** — escalas de plantão (Next.js 16 + React 19 + Tailwi
 
 ## Regras de produto e decisões
 
-**Leia `docs/regras.md` antes de mudar comportamento, textos ou visual.** Lá estão as regras de produto e as decisões já tomadas, cada uma com id (`L-02`, `T-05`…): marca, linguagem, plantões, dobra, trocas, privacidade, notificações e calendário.
+**Leia `docs/regras.md` antes de mudar comportamento, textos ou visual.** Lá estão as regras de produto e as decisões já tomadas, cada uma com id (`L-02`, `T-05`…): marca, linguagem, plantões, emenda, trocas, privacidade, notificações e calendário.
 
 - Mudou algo que interfere com uma regra → **revise a regra no mesmo commit**: atualize o texto, ou registre a nova decisão e mova a antiga para "Decisões substituídas". Código e regra nunca divergem.
 - Mudança que contraria uma regra sem pedido explícito do usuário → pergunte antes.

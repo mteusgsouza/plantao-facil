@@ -1,5 +1,7 @@
 import type { MockState, Role } from '../types';
-import { createSeedState } from './seed';
+import { withoutUserData } from './cleanStart';
+import { groupsForUser } from './selectors';
+import { CURRENT_USER_ID, createSeedState } from './seed';
 import { swapOverlapError, extraOverlap } from './actions';
 
 /** Parte do store que vai para o localStorage. */
@@ -14,19 +16,36 @@ export interface ActionResult {
   error?: string;
 }
 
-export const STORAGE_KEY = 'escala-mock-v9';
+export const STORAGE_KEY = 'escala-mock-v10';
 
 export const DEFAULT_VIEW_AS: Role = 'member';
 /** Grupo ativo inicial (e o que o servidor renderiza). */
 export const DEFAULT_ACTIVE_GROUP_ID = 'g1';
 
+/**
+ * Grupo ativo de fato: o salvo, se o usuário participa dele; senão o primeiro grupo dele; sem grupos, ''.
+ * Evita mostrar um grupo (de exemplo) do qual a pessoa não faz parte.
+ */
+export function effectiveActiveGroupId(state: MockState, userId: string, activeGroupId: string): string {
+  const mine = groupsForUser(state, userId);
+  return mine.some((g) => g.id === activeGroupId) ? activeGroupId : (mine[0]?.id ?? '');
+}
+
+/** Começo limpo (A-09): a pessoa logada não tem grupos, plantões, pedidos nem compromissos. */
 export const initialPersisted = (): Persisted => ({
+  state: withoutUserData(createSeedState(), CURRENT_USER_ID),
+  viewAs: DEFAULT_VIEW_AS,
+  activeGroupId: DEFAULT_ACTIVE_GROUP_ID,
+});
+
+/** Seed completo (a pessoa logada no lugar do usuário de exemplo), para "Carregar dados de exemplo". */
+export const examplePersisted = (): Persisted => ({
   state: createSeedState(),
   viewAs: DEFAULT_VIEW_AS,
   activeGroupId: DEFAULT_ACTIVE_GROUP_ID,
 });
 
-/** Interpreta o JSON salvo; qualquer coisa inválida (ou ausente) volta ao seed. */
+/** Interpreta o JSON salvo; qualquer coisa inválida (ou ausente) volta ao começo limpo. */
 export function parsePersisted(raw: string | null): Persisted {
   if (!raw) return initialPersisted();
   try {

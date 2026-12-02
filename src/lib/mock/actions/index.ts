@@ -9,3 +9,4 @@ export * from './settings';
 export * from './requests';
 export * from './transfers';
 export * from './patternRequests';
+export * from './groups';

@@ -14,7 +14,7 @@ export interface AvatarStackProps extends Omit<ComponentProps<'div'>, 'children'
   highlightIds?: string[];
   /** Ids ausentes (foto cinza). */
   mutedIds?: string[];
-  /** Ids em dobra: ganham o selo `DoubleFlag` no canto da foto. */
+  /** Ids emendados: ganham o selo `DoubleFlag` no canto da foto. */
   flaggedIds?: string[];
   classNames?: Partial<Record<'root' | 'avatar' | 'more', string>>;
 }

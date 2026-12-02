@@ -35,7 +35,7 @@ describe('isAvailable', () => {
       reason: 'overlap',
     });
   });
-  it('dobra dia + noite (emendado) é permitida, com aviso', () => {
+  it('emenda dia + noite é permitida, com aviso', () => {
     expect(isAvailable({ userId: 'u1', startsAt: at(1, 19), endsAt: at(2, 7) }, s)).toEqual({
       ok: true,
       warnings: ['double'],

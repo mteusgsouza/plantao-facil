@@ -27,9 +27,9 @@ export interface PreviewResult {
   conflicts: PreviewConflict[];
   /** Sobreposição real de horário com plantão existente: bloqueia a confirmação. */
   blocking: PreviewConflict[];
-  /** Dobras com plantão do MESMO grupo (raras, ex. 24h seguidas no mesmo hospital): aviso informativo âmbar. */
+  /** Emendas com plantão do MESMO grupo (raras, ex. 24h seguidas no mesmo hospital): aviso informativo âmbar. */
   doubles: PreviewConflict[];
-  /** Dobras com plantão de OUTRO grupo (rotina): resumo neutro, ver `summarizeDoubles`. */
+  /** Emendas com plantão de OUTRO grupo (rotina): resumo neutro, ver `summarizeDoubles`. */
   crossDoubles: PreviewDouble[];
   conflictIds: Set<string>;
 }

@@ -44,7 +44,7 @@ export function AcceptSwapDialog({
   const name = firstName(userById(state, swap.requesterId)?.name ?? 'A pessoa');
   const issues = open ? swapConflicts(state, swap, chosen) : [];
   const personal = open ? swapPersonalConflicts(state, swap, chosen) : [];
-  // dobra para o usuário atual: assume o plantão dela e (se houver) cede o escolhido
+  // emenda para o usuário atual: assume o plantão dela e (se houver) cede o escolhido
   const dbl = open
     ? previewDouble(
         state.shifts.filter((s) => s.id !== chosen?.id),

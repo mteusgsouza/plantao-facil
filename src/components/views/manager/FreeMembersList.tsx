@@ -7,7 +7,7 @@ import { ExtraMemberRow } from './ExtraMemberRow';
 
 export interface FreeMembersListProps extends Omit<ComponentProps<'div'>, 'children'> {
   members: ExtraCandidate[];
-  /** Quantas pessoas disponíveis para dobra existem (muda o texto do estado vazio). */
+  /** Quantas pessoas disponíveis para emendar existem (muda o texto do estado vazio). */
   doubleCount: number;
   picked: string[];
   onPick: (userId: string) => void;

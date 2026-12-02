@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { acceptSwapResult, initialPersisted, parsePersisted, respondExtraResult } from './persist';
-import { createSeedState } from './seed';
+import {
+  acceptSwapResult,
+  effectiveActiveGroupId,
+  examplePersisted,
+  initialPersisted,
+  parsePersisted,
+  respondExtraResult,
+  STORAGE_KEY,
+} from './persist';
+import { CURRENT_USER_ID, createSeedState } from './seed';
+import { groupsForUser } from './selectors';
 
 describe('parsePersisted', () => {
-  it('sem valor, JSON inválido ou formato errado volta ao seed', () => {
+  it('sem valor, JSON inválido ou formato errado volta ao começo limpo', () => {
     for (const raw of [null, '', '{nope', '{}', '{"state":{"users":[]}}', 'null']) {
       const p = parsePersisted(raw);
       expect(p.viewAs).toBe('member');
@@ -70,8 +79,32 @@ describe('resultados de actions', () => {
 });
 
 describe('parsePersisted: versão antiga sem pedidos de escala', () => {
-  it('volta ao seed', () => {
+  it('volta ao começo limpo', () => {
     const old = { ...initialPersisted(), state: { ...createSeedState(), patternRequests: undefined } };
     expect(parsePersisted(JSON.stringify(old)).state.patternRequests).toHaveLength(2);
+  });
+});
+
+describe('começo limpo (A-09)', () => {
+  it('a pessoa logada começa sem grupos, plantões nem pedidos; o exemplo completo continua disponível', () => {
+    const clean = initialPersisted().state;
+    expect(groupsForUser(clean, CURRENT_USER_ID)).toEqual([]);
+    expect(clean.shifts.some((s) => s.assignedUserId === CURRENT_USER_ID)).toBe(false);
+    expect(clean.groups.length).toBeGreaterThan(0);
+    const example = examplePersisted().state;
+    expect(groupsForUser(example, CURRENT_USER_ID).length).toBeGreaterThan(0);
+    expect(example.shifts.some((s) => s.assignedUserId === CURRENT_USER_ID)).toBe(true);
+  });
+  it('a chave do localStorage é a v10', () => {
+    expect(STORAGE_KEY).toBe('escala-mock-v10');
+  });
+  it('effectiveActiveGroupId: salvo se participa, senão o primeiro, sem grupos vazio', () => {
+    const clean = initialPersisted().state;
+    const example = examplePersisted().state;
+    expect(effectiveActiveGroupId(clean, CURRENT_USER_ID, 'g1')).toBe('');
+    expect(effectiveActiveGroupId(example, CURRENT_USER_ID, 'g2')).toBe('g2');
+    expect(effectiveActiveGroupId(example, CURRENT_USER_ID, 'g999')).toBe(
+      groupsForUser(example, CURRENT_USER_ID)[0]!.id,
+    );
   });
 });

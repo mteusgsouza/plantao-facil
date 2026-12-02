@@ -112,7 +112,7 @@ describe('selectors: pessoais e notificações', () => {
   });
 });
 
-describe('freeMembersFor: dobra e privacidade entre hospitais', () => {
+describe('freeMembersFor: emenda e privacidade entre hospitais', () => {
   const shift = (id: string, userId: string, groupId: string, startsAt: Date, endsAt: Date): Shift => ({
     id,
     groupId,
@@ -148,7 +148,7 @@ describe('freeMembersFor: dobra e privacidade entre hospitais', () => {
     const r = freeMembersFor(state, 'g2', ...night).find((m) => m.user.id === 'u10')!;
     expect(r.double).toEqual({ sameGroup: false });
   });
-  it('sem vizinho não há dobra', () => {
+  it('sem vizinho não há emenda', () => {
     const r = freeMembersFor(base, 'g2', ...night).find((m) => m.user.id === 'u10')!;
     expect(r.double).toBeUndefined();
   });

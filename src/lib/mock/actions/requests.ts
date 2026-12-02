@@ -152,7 +152,7 @@ export interface OfferExtraInput {
   note?: string;
 }
 
-/** Slot livre para o usuário? (sem sobreposição/falta/compromisso; dobras são permitidas.) */
+/** Slot livre para o usuário? (sem sobreposição/falta/compromisso; emendas são permitidas.) */
 export function slotIsFree(s: MockState, userId: string, groupId: string, slot: ExtraSlot): boolean {
   const g = s.groups.find((x) => x.id === groupId);
   const range = g ? shiftRange(g, slot.date, slot.period) : null;

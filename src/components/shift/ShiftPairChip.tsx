@@ -8,7 +8,7 @@ import { isStruck, markFor } from './shiftMarks';
 type PairShift = Pick<Shift, 'period' | 'status' | 'kind'>;
 
 export interface ShiftPairChipProps extends Omit<ComponentProps<'span'>, 'children'> {
-  /** horas contínuas quando o par é uma dobra (só afeta o rótulo acessível; o selo visual é o DoubleBadge) */
+  /** horas contínuas quando o par é uma emenda (só afeta o rótulo acessível; o selo visual é o DoubleBadge) */
   doubleHours?: number;
   shifts: PairShift[];
   colorBy?: 'period' | 'group';
@@ -80,7 +80,7 @@ function PairPart({
   );
 }
 
-/** Chip combinado para dobra (diurno + noturno no mesmo dia): dois ícones lado a lado. */
+/** Chip combinado de plantões emendados (diurno + noturno no mesmo dia): dois ícones lado a lado. */
 export function ShiftPairChip({
   shifts,
   colorBy = 'period',

@@ -29,7 +29,7 @@ export function SlotNeedBadge({
 interface SlotExtras {
   slot: ExtraSlot;
   need?: SlotNeed;
-  /** Dobra de 24h para quem se oferece. */
+  /** Emenda de 24h para quem se oferece. */
   double?: boolean;
 }
 
@@ -45,7 +45,7 @@ function SlotBadges({ need, double }: Pick<SlotExtras, 'need' | 'double'>) {
 
 export type ExtraSlotRowProps = Omit<SelectableRowProps, 'title' | 'subtitle' | 'meta' | 'media' | 'slot'> & SlotExtras;
 
-/** Turno (dia + período) selecionável: chip, "qui, 03/12 · Diurno", necessidade do turno e dobra de 24h. */
+/** Turno (dia + período) selecionável: chip, "qui, 03/12 · Diurno", necessidade do turno e emenda de 24h. */
 export function ExtraSlotRow({ slot, need, double, ...props }: ExtraSlotRowProps) {
   return (
     <SelectableRow

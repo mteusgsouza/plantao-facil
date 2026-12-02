@@ -33,7 +33,7 @@ describe('findDoubles', () => {
     expect(r[0]!.first.id).toBe('a');
     expect(r[0]!.second.id).toBe('b');
   });
-  it('com intervalo ou usuários diferentes não é dobra', () => {
+  it('com intervalo ou usuários diferentes não é emenda', () => {
     expect(findDoubles([sh('a', 'u1', at(3, 7)), sh('b', 'u1', at(4, 7))])).toEqual([]);
     expect(findDoubles([sh('a', 'u1', at(3, 7)), sh('b', 'u2', at(3, 19))])).toEqual([]);
   });
@@ -106,7 +106,7 @@ describe('doubleShiftIds / adjacentShifts', () => {
     sh('e', 'u3', at(3, 7), 12, { status: 'cancelled' }),
     sh('f', 'u3', at(3, 19)),
   ];
-  it('marca só os plantões que fazem parte de uma dobra, entre grupos, e só devolve ids', () => {
+  it('marca só os plantões que fazem parte de uma emenda, entre grupos, e só devolve ids', () => {
     expect([...doubleShiftIds(all)].sort()).toEqual(['a', 'b']);
     expect(doubleShiftIds([])).toEqual(new Set());
   });

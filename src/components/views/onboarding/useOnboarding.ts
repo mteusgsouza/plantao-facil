@@ -33,12 +33,13 @@ const isGroupReady = (f: GroupForm) => (f.mode === 'join' ? f.code.trim().length
 
 /** Estado do onboarding (4 passos) e dados de exemplo do grupo que a pessoa "encontra" pelo convite. */
 export function useOnboarding() {
-  const { state, hydrated, currentUserId } = useMockStore();
+  const { state, hydrated, currentUserId, createGroup } = useMockStore();
   const [step, setStep] = useState(0);
   const [name, setName] = useState<string | null>(null);
   const [form, setForm] = useState<GroupForm>(INITIAL_GROUP);
   const [notif, setNotif] = useState(true);
   const [gcal, setGcal] = useState(false);
+  const [createdGroupId, setCreatedGroupId] = useState<string | null>(null);
 
   const { profile } = useAuthProfile();
   // Nome, e-mail e foto do Google (perfil real); o grupo de exemplo ainda vem do mock.
@@ -66,10 +67,12 @@ export function useOnboarding() {
     patchForm: (patch: Partial<GroupForm>) => setForm((f) => ({ ...f, ...patch })),
     groupReady: isGroupReady(form),
     invite: {
+      groupId: uti?.id ?? '',
       groupName: uti?.name ?? 'UTI Adulto',
       members: utiMembers.length || 8,
       manager: manager?.name ?? 'Carla Souza',
     },
+    createdGroupId,
     notif,
     setNotif,
     gcal,
@@ -82,7 +85,18 @@ export function useOnboarding() {
         void updateMyProfile(profile.id, { onboarded_at: new Date().toISOString() });
     },
     confirmGroup: () => {
-      if (form.mode === 'create') toast.success(`Grupo "${form.name.trim()}" criado`);
+      if (form.mode === 'create') {
+        const id = createGroup({
+          name: form.name,
+          dayStart: form.dayStart,
+          nightStart: form.nightStart,
+          minStaffDay: form.minDay,
+          minStaffNight: form.minNight,
+        });
+        if (!id) return;
+        setCreatedGroupId(id);
+        toast.success(`Grupo "${form.name.trim()}" criado`);
+      }
       advance();
     },
   };

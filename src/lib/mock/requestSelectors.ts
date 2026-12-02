@@ -110,7 +110,7 @@ export interface ExtraOpportunity extends ExtraSlot {
   start: Date;
   end: Date;
   need: SlotNeed;
-  /** Encostado em outro plantão dele: aceitar vira dobra (24h). */
+  /** Encostado em outro plantão dele: aceitar emenda com outro plantão (24h). */
   double: boolean;
   /** Compromissos pessoais dele no mesmo horário: só aviso, não bloqueia (V-04). */
   personal: PersonalEvent[];
@@ -173,10 +173,10 @@ export interface OfferSlotInfo {
   need: SlotNeed;
   /** Ainda livre para quem se ofereceu (pode ter ficado ocupado depois da oferta). */
   free: boolean;
-  /** Aprovar vira dobra (sem dizer onde está o outro plantão). */
+  /** Aprovar emenda plantões (sem dizer onde está o outro plantão). */
   double: boolean;
 }
-/** Situação atual de cada turno de uma oferta: necessidade do turno, se segue livre e se viraria dobra. */
+/** Situação atual de cada turno de uma oferta: necessidade do turno, se segue livre e se emendaria plantões. */
 export function offerSlotsInfo(s: MockState, offer: ExtraOffer): OfferSlotInfo[] {
   const group = groupById(s, offer.groupId);
   return offer.slots.map((slot) => {

@@ -9,6 +9,7 @@ import { OptionCard } from '@/components/common/OptionCard';
 import type { GroupForm } from './useOnboarding';
 
 export interface InviteInfo {
+  groupId: string;
   groupName: string;
   members: number;
   manager: string;

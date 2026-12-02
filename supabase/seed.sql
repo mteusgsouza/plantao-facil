@@ -1,0 +1,1 @@
+-- Dados iniciais do banco local (npx supabase db reset). Vazio por enquanto: o app ainda usa src/lib/mock/.

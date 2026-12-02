@@ -19,7 +19,7 @@ usuário validar as telas; depois Fase 1+ com Supabase (Auth Google, RLS, pg_cro
   membros e escalas no banco (tabelas do plano, seção 2), trocando o mock tela a tela.
 - Últimas levas do mock: tela de entrada com a logo, tema Sistema/Claro/Escuro, bloco "Para você responder", entrada
   no grupo com aprovação do gerente, "Minha escala" com pedido de mudança, horário flexível por pessoa (P-08) e
-  textos sem "dobra"/"turma" (L-02).
+  textos sem os termos banidos (L-02).
 
 ## Onde ler (não duplicar aqui)
 
@@ -39,7 +39,7 @@ usuário validar as telas; depois Fase 1+ com Supabase (Auth Google, RLS, pg_cro
   diferenciar e contar o que o app faz. Fontes em `assets/brand/`, gerar com `node scripts/build-icons.mjs`
   (usa `sharp`, que vem com o Next). Nunca editar PNG à mão.
 - **Cores da UI continuam azul/índigo** — trazer âmbar/marinho mudaria o app inteiro; fica em `H-02` até pedido.
-- **"Dobra" fora do texto da UI** — usuários não entendiam "dobra de 24h (07h → 07h)". Agora `doubleWarning` em
+- **Termo banido da UI e do projeto** — usuários não entendiam o termo antigo de "24h (07h → 07h)". Agora `doubleWarning` em
   `lib/schedule/doubles.ts` gera "Você vai emendar com seu plantão diurno: 24h seguidas, de seg 07h até ter 07h".
   Selo "24h" no calendário continua.
 - **TZ fixo nos testes** (`process.env.TZ` em `vitest.config.mts`) — testes usam `new Date(y,m,d,h)`; em vez de
@@ -60,7 +60,7 @@ usuário validar as telas; depois Fase 1+ com Supabase (Auth Google, RLS, pg_cro
 - Windows; dev server em `http://localhost:3111` (`.claude/launch.json` "web"). Se já houver um `next dev` na pasta,
   o Next recusa um segundo — use o existente.
 - `gh` não está instalado: status do CI só pela aba Actions do GitHub (`mteusgsouza/plantao-facil`).
-- Hoje do mock = 2026-12-01 09:00 (`MOCK_NOW`); usuário atual `u1`; `localStorage` `escala-mock-v8`.
+- Hoje do mock = 2026-12-01 09:00 (`MOCK_NOW`); usuário atual `u1`; `localStorage` `escala-mock-v10`.
 
 ## Já tentado, não funcionou
 
