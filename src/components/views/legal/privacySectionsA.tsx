@@ -1,6 +1,5 @@
 import { APP_NAME, LEGAL_CONTACT_EMAIL, type LegalSection } from './legalInfo';
-
-const GOOGLE_POLICY = 'https://developers.google.com/terms/api-services-user-data-policy';
+import { PRIVACY_GOOGLE_SECTION } from './privacyGoogleSection';
 
 /** Seções 1 a 5 da Política de Privacidade: quem somos, dados, dados do Google, finalidades e compartilhamento. */
 export const PRIVACY_SECTIONS_A: LegalSection[] = [
@@ -59,54 +58,7 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
       </ul>
     ),
   },
-  {
-    id: 'dados-google',
-    title: 'Dados de usuário do Google',
-    body: (
-      <>
-        <p>
-          <strong>Permissões (escopos) usadas hoje:</strong> <code>openid</code>, <code>email</code> e{' '}
-          <code>profile</code>, só para identificar você e preencher seu nome, e-mail e foto.
-        </p>
-        <p>
-          <strong>Permissões pedidas só se você ativar a integração com o Google Agenda:</strong>
-        </p>
-        <ul>
-          <li>
-            <code>calendar.app.created</code>: criar e manter uma agenda separada chamada “Plantões”, onde colocamos os
-            seus plantões. Não alteramos nem apagamos eventos das suas outras agendas.
-          </li>
-          <li>
-            <code>calendar.events.readonly</code>: ler os eventos das suas agendas (título, data, horário e local) para
-            mostrá-los na sua agenda pessoal dentro do app e avisar sobre horários que coincidem com plantões. É só
-            leitura: não criamos, editamos nem apagamos esses eventos.
-          </li>
-        </ul>
-        <p>
-          Esses eventos ficam visíveis apenas para você. Eles não são mostrados ao gerente nem aos colegas, e não são
-          usados para nenhuma outra finalidade. Essas permissões só são pedidas quando você liga a integração. Ao
-          desligá-la, apagamos os eventos trazidos do Google Agenda.
-        </p>
-        <p>
-          Não vendemos dados do Google, não os usamos para publicidade e não os usamos para treinar modelos de
-          inteligência artificial. Pessoas não leem esses dados, exceto com o seu consentimento, por necessidade de
-          segurança ou para cumprir a lei.
-        </p>
-        <p>
-          O uso e a transferência, para qualquer outro aplicativo, das informações recebidas das APIs do Google seguirão
-          a Política de Dados de Usuário dos Serviços de API do Google, incluindo os requisitos de Uso Limitado.
-        </p>
-        <p lang="en">
-          Meu Plantão&apos;s use and transfer to any other app of information received from Google APIs will adhere to
-          the{' '}
-          <a href={GOOGLE_POLICY} target="_blank" rel="noopener noreferrer">
-            Google API Services User Data Policy
-          </a>
-          , including the Limited Use requirements.
-        </p>
-      </>
-    ),
-  },
+  PRIVACY_GOOGLE_SECTION,
   {
     id: 'finalidades',
     title: 'Para que usamos os dados e em que base legal',

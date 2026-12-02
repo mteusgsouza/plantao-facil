@@ -67,7 +67,7 @@ export function LegalPage({ title, summary, sections, current, className, classN
             <h2 className="font-display text-xl font-bold tracking-tight">
               <span className="num">{i + 1}.</span> {s.title}
             </h2>
-            <div className="space-y-3 text-sm leading-relaxed [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-4 [&_li]:pl-1 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5">
+            <div className="space-y-3 text-sm leading-relaxed [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-4 [&_h3]:pt-2 [&_h3]:font-display [&_h3]:text-base [&_h3]:font-bold [&_li]:pl-1 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5">
               {s.body}
             </div>
           </section>

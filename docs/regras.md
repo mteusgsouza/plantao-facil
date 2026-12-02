@@ -33,7 +33,12 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   Todo botão de ação diz "Usar grátis" (ou "Criar meu grupo grátis") e leva a `/login`. Textos simples, sem termo
   técnico ("planilha", não "CSV"; "quem está de plantão", não "lotação"). A seção "Sua agenda" fala em tom positivo:
   conciliar plantão e vida pessoal, cadastrar compromissos, conectar com o Google Agenda (pedido do usuário em
-  2026-12-01, antes de a integração ser lançada) e que os dados pessoais só o próprio usuário vê. Textos em
+  2026-12-01, antes de a integração ser lançada) e que os dados pessoais só o próprio usuário vê.
+  Para a verificação de marca do Google: o selo do hero diz "Meu Plantão · grátis para equipes de saúde" e o texto
+  logo abaixo começa com "O Meu Plantão é um aplicativo gratuito…" (nome e finalidade em texto visível, renderizados
+  no servidor); "Sua agenda" traz o bloco "Por que pedimos sua conta Google" com link para a Política; title e
+  description de `/` citam "Meu Plantão" e a finalidade. A Política tem a seção "Dados de usuário do Google" em
+  subseções fixas (quais dados/escopos, como usamos, armazenamos, compartilhamos, retenção e exclusão, Uso Limitado). Textos em
   `views/landing/landingContent.ts` e nas seções.
 - **M-05** As cores do app (botões, `--brand`, `theme_color`) continuam azul/índigo. Levar âmbar/marinho para a UI é
   decisão em aberto, não fazer sem pedido.
