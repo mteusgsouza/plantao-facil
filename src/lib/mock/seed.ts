@@ -18,12 +18,15 @@ import type {
   User,
 } from '../types';
 
-/** "Hoje" do mock: 2026-12-01 09:00 (horário local). Os seletores usam isto como `now` padrão. */
-export const MOCK_NOW = new Date(2026, 11, 1, 9, 0);
+/**
+ * Data de referência dos dados de exemplo (2026-12-01 09:00, horário local): o seed é montado em torno dela.
+ * Não é o "hoje" do app (esse é o relógio de `lib/clock`); serve de data fixa para os testes (`src/test/setup.ts`).
+ */
+export const SEED_NOW = new Date(2026, 11, 1, 9, 0);
 export const CURRENT_USER_ID = 'u1';
-/** Janela de geração das escalas do seed (e de createPattern): [SEED_FROM, SEED_TO). */
-export const SEED_FROM = new Date(2026, 10, 1);
-export const SEED_TO = new Date(2027, 2, 1);
+/** Janela em que o seed gera as escalas de exemplo: [SEED_FROM, SEED_TO). */
+const SEED_FROM = new Date(2026, 10, 1);
+const SEED_TO = new Date(2027, 2, 1);
 
 /** Data local -> ISO. `m` é 1-12. */
 const iso = (y: number, m: number, d: number, h = 0, min = 0) => new Date(y, m - 1, d, h, min).toISOString();

@@ -1,5 +1,7 @@
+import { selectPersonalEvents } from '../agenda/api';
 import { hhmmFromTime } from '../auth/profile';
-import { SEED_FROM } from '../mock/seed';
+import { now } from '../clock';
+import { windowStart } from '../schedule/window';
 import { supabaseBrowser } from '../supabase/client';
 import type { Group, PatternDraft, Role } from '../types';
 import type {
@@ -10,6 +12,7 @@ import type {
   PatternRequestRow,
   PatternRow,
   PersonRow,
+  PersonalEventRow,
   RemoteSnapshot,
 } from './rows';
 
@@ -65,18 +68,22 @@ export function groupPatchToRow(patch: GroupPatch): Record<string, string | numb
   return row;
 }
 
-/** Busca grupos, membros, pedidos de entrada, regras de escala, pedidos de escala e perfis visíveis (em paralelo). */
+/** Busca grupos, membros, pedidos de entrada, regras e pedidos de escala, perfis visíveis e compromissos pessoais (em paralelo). */
 export async function fetchSnapshot(): Promise<ApiResult<RemoteSnapshot>> {
   const sb = supabaseBrowser();
-  const [g, m, j, sp, pr, p] = await Promise.all([
+  const [g, m, j, sp, pr, p, pe] = await Promise.all([
     sb.from('groups').select('*'),
     sb.from('group_members').select('group_id, user_id, role, on_duty'),
     sb.from('group_join_requests').select('*'),
-    sb.from('schedule_patterns').select('*').or(`active.eq.true,ended_at.gte.${SEED_FROM.toISOString()}`),
+    sb
+      .from('schedule_patterns')
+      .select('*')
+      .or(`active.eq.true,ended_at.gte.${windowStart(now()).toISOString()}`),
     sb.from('pattern_requests').select('*'),
     sb.rpc('group_people'),
+    selectPersonalEvents(windowStart(now()).toISOString()),
   ]);
-  const error = g.error ?? m.error ?? j.error ?? sp.error ?? pr.error ?? p.error;
+  const error = g.error ?? m.error ?? j.error ?? sp.error ?? pr.error ?? p.error ?? pe.error;
   if (error) return fail(error);
   return {
     ok: true,
@@ -87,6 +94,7 @@ export async function fetchSnapshot(): Promise<ApiResult<RemoteSnapshot>> {
       patterns: (sp.data ?? []) as PatternRow[],
       patternRequests: (pr.data ?? []) as PatternRequestRow[],
       people: (p.data ?? []) as PersonRow[],
+      personalEvents: (pe.data ?? []) as PersonalEventRow[],
     },
   };
 }

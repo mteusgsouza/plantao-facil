@@ -55,15 +55,28 @@ export interface PersonRow {
   full_name: string | null;
   avatar_url: string | null;
 }
+/** Compromisso pessoal (`personal_events`); o RLS só devolve os do próprio usuário. */
+export interface PersonalEventRow {
+  id: string;
+  user_id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  all_day: boolean;
+  note: string | null;
+  source: 'manual' | 'google';
+}
 export interface RemoteSnapshot {
   groups: GroupRow[];
   members: MemberRow[];
   joinRequests: JoinRequestRow[];
-  /** Regras ativas e as desativadas dentro da janela de geração (`ended_at` desde `SEED_FROM`). */
+  /** Regras ativas e as desativadas dentro da janela de geração (`ended_at` desde o começo do mês anterior). */
   patterns: PatternRow[];
   /** Pedidos de mudança de escala (o próprio e, para o gerente, os do grupo). */
   patternRequests: PatternRequestRow[];
   people: PersonRow[];
+  /** Compromissos do próprio usuário que terminam desde o começo do mês anterior (A-12). Ausente = não buscados: os locais ficam como estão. */
+  personalEvents?: PersonalEventRow[];
 }
 export interface InviteMatch {
   id: string;

@@ -18,7 +18,7 @@ import {
   volunteersFor,
 } from './requestSelectors';
 import { monthlyStats } from './selectors';
-import { createSeedState, MOCK_NOW } from './seed';
+import { createSeedState, SEED_NOW } from './seed';
 
 const s = createSeedState();
 
@@ -90,9 +90,9 @@ describe('necessidade e oportunidades de extra', () => {
   });
 
   it('extraOpportunities lista só turnos livres e futuros, com necessidade e emenda', () => {
-    const ops = extraOpportunities(s, { userId: 'u1', groupId: 'g1', now: MOCK_NOW });
+    const ops = extraOpportunities(s, { userId: 'u1', groupId: 'g1', now: SEED_NOW });
     expect(ops.length).toBeGreaterThan(5);
-    expect(ops.every((o) => o.start > MOCK_NOW)).toBe(true);
+    expect(ops.every((o) => o.start > SEED_NOW)).toBe(true);
     // 03/12 diurno: u1 já escalado; 08/12 diurno já está numa oferta pendente dele
     expect(ops.find((o) => o.date === '2026-12-03' && o.period === 'day')).toBeUndefined();
     expect(ops.find((o) => o.date === '2026-12-08' && o.period === 'day')).toBeUndefined();
@@ -114,7 +114,7 @@ describe('necessidade e oportunidades de extra', () => {
     };
     const ops = extraOpportunities(
       { ...s, personalEvents: [...s.personalEvents, ev] },
-      { userId: 'u1', groupId: 'g1', now: MOCK_NOW },
+      { userId: 'u1', groupId: 'g1', now: SEED_NOW },
     );
     const night = ops.find((o) => o.date === '2026-12-08' && o.period === 'night');
     expect(night?.personal.map((e) => e.id)).toContain('pe-x');
@@ -122,7 +122,7 @@ describe('necessidade e oportunidades de extra', () => {
 
   it('uma oferta nova some das oportunidades', () => {
     const n = offerExtra(s, 'eoz', { groupId: 'g1', slots: [{ date: '2026-12-08', period: 'night' }] });
-    const ops = extraOpportunities(n, { userId: 'u1', groupId: 'g1', now: MOCK_NOW });
+    const ops = extraOpportunities(n, { userId: 'u1', groupId: 'g1', now: SEED_NOW });
     expect(ops.find((o) => o.date === '2026-12-08' && o.period === 'night')).toBeUndefined();
   });
 
@@ -135,10 +135,10 @@ describe('necessidade e oportunidades de extra', () => {
 
 describe('monthlyStats com folga', () => {
   it('daysOff conta folgas aprovadas e elas não entram em previstos/realizados/faltas', () => {
-    const nov = { userId: 'u1', month: new Date(2026, 10, 1), now: MOCK_NOW };
+    const nov = { userId: 'u1', month: new Date(2026, 10, 1), now: SEED_NOW };
     expect(monthlyStats(s, nov).daysOff).toBe(1);
     expect(monthlyStats(s, nov).absences).toBe(0);
-    const dec = { userId: 'u1', month: new Date(2026, 11, 1), now: MOCK_NOW };
+    const dec = { userId: 'u1', month: new Date(2026, 11, 1), now: SEED_NOW };
     const before = monthlyStats(s, dec);
     expect(before.daysOff).toBe(0);
     const n = decideLeave(s, 'lv1', { approve: true });
@@ -150,10 +150,10 @@ describe('monthlyStats com folga', () => {
 
   it('requestLeave pendente não altera as estatísticas', () => {
     const shiftId = s.shifts.find(
-      (x) => x.assignedUserId === 'u1' && new Date(x.startsAt) > MOCK_NOW && !hasPendingLeave(s, x.id),
+      (x) => x.assignedUserId === 'u1' && new Date(x.startsAt) > SEED_NOW && !hasPendingLeave(s, x.id),
     )!.id;
     const n = requestLeave(s, 'lvz', { shiftIds: [shiftId], reason: 'other' });
-    const q = { userId: 'u1', month: new Date(2026, 11, 1), now: MOCK_NOW };
+    const q = { userId: 'u1', month: new Date(2026, 11, 1), now: SEED_NOW };
     expect(monthlyStats(n, q).scheduled).toBe(monthlyStats(s, q).scheduled);
   });
 });

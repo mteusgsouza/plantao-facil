@@ -10,7 +10,7 @@ import {
   slotIsFree,
 } from './actions';
 import { quietNotif } from './actions/requestNotify';
-import { createSeedState, MOCK_NOW } from './seed';
+import { createSeedState, SEED_NOW } from './seed';
 
 const seed = () => createSeedState();
 const shiftOf = (s: ReturnType<typeof seed>, id: string) => s.shifts.find((x) => x.id === id)!;
@@ -35,13 +35,13 @@ describe('seed: pedidos', () => {
 });
 
 describe('folgas', () => {
-  const shiftsFor = (s: ReturnType<typeof seed>) => leavableShifts(s, 'u1', MOCK_NOW);
+  const shiftsFor = (s: ReturnType<typeof seed>) => leavableShifts(s, 'u1', SEED_NOW);
 
   it('leavableShifts exclui plantões já pedidos e passados', () => {
     const s = seed();
     const ids = shiftsFor(s).map((x) => x.id);
     for (const l of s.leaves) for (const id of l.shiftIds) expect(ids).not.toContain(id);
-    expect(shiftsFor(s).every((x) => new Date(x.startsAt) > MOCK_NOW)).toBe(true);
+    expect(shiftsFor(s).every((x) => new Date(x.startsAt) > SEED_NOW)).toBe(true);
   });
 
   it('requestLeave cria o pedido e avisa o gerente do grupo (não quem pediu)', () => {

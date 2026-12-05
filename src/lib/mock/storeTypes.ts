@@ -70,3 +70,16 @@ export interface MockStore {
   /** Carrega o seed completo (grupos, plantões e pedidos de exemplo) no lugar do estado atual. */
   loadExample: () => void;
 }
+
+/** Partes do `MockStore` que só o Provider fornece. */
+export type ProviderOnly = 'hydrated' | 'state' | 'now' | 'currentUserId' | 'viewAs' | 'activeGroupId' | 'remoteReady';
+/** Actions que, em grupo real, vão ao Supabase. */
+export type RemoteAware =
+  | 'requestPattern'
+  | 'cancelPatternRequest'
+  | 'createGroup'
+  | 'decidePattern'
+  | 'updateGroup'
+  | 'setMemberRole'
+  | 'setMyOnDuty'
+  | 'refreshRemote';

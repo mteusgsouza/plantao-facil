@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useSearchParams } from 'next/navigation';
 import { withProfile } from '@/lib/auth/profile';
 import { updateMyProfile, useAuthProfile } from '@/lib/auth/useAuthProfile';
+import { nowIso } from '@/lib/clock';
 import { userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { useBusy } from '@/lib/ui/useBusy';
@@ -87,8 +88,7 @@ export function useOnboarding() {
     back: () => setStep((s) => Math.max(0, s - 1)),
     /** Saindo do onboarding: marca o perfil para os próximos logins irem direto ao calendário. */
     finish: () => {
-      if (profile && !profile.onboarded_at)
-        void updateMyProfile(profile.id, { onboarded_at: new Date().toISOString() });
+      if (profile && !profile.onboarded_at) void updateMyProfile(profile.id, { onboarded_at: nowIso() });
     },
     confirmGroup: () => {
       if (form.mode !== 'create') return advance();

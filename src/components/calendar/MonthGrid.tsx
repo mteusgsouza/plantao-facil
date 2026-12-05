@@ -16,7 +16,7 @@ import { ptBR } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatMonth } from '@/lib/format';
-import { MOCK_NOW } from '@/lib/mock/seed';
+import { useMockStore } from '@/lib/mock/store';
 import { cn } from '@/lib/utils';
 
 /** `muted`: atividade apagada (ex.: plantão em folga aprovada). */
@@ -130,13 +130,15 @@ export function MonthGrid({
   selected,
   onSelectDay,
   renderDay,
-  today = MOCK_NOW,
+  today: todayProp,
   className,
   classNames,
   cellClassName,
   getDayMarks,
   ...props
 }: MonthGridProps) {
+  const { now } = useMockStore();
+  const today = todayProp ?? now;
   const [inner, setInner] = useState(() => startOfMonth(defaultMonth ?? today));
   const current = startOfMonth(month ?? inner);
   const go = (delta: number) => {

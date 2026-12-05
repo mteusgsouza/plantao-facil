@@ -1,4 +1,7 @@
+import { mergePersonalEvents } from '../agenda/personalEvents';
 import { hhmmFromTime } from '../auth/profile';
+import { now as clockNow } from '../clock';
+import { windowStart } from '../schedule/window';
 import { CURRENT_USER_ID } from '../mock/seed';
 import type { Group, GroupColor, GroupMember, MockState, PatternRequest, User } from '../types';
 import { toLocalUserId } from './ids';
@@ -81,7 +84,8 @@ function mergeUsers(users: User[], people: PersonRow[], authUserId: string): Use
  * Mescla o snapshot remoto (grupos, membros, pedidos, regras de escala e perfis) no estado do mock. Pura e
  * idempotente: primeiro remove o que veio da mesclagem anterior (grupos `remote`, seus membros, pedidos, regras e
  * plantões gerados), depois aplica. O usuário logado vira `CURRENT_USER_ID`. Os plantões são gerados das regras do
- * banco (`mergeSchedules`); trocas, faltas, folgas e extras locais são preservados.
+ * banco (`mergeSchedules`); trocas, faltas, folgas e extras locais são preservados. Os compromissos do usuário vêm do
+ * banco (`mergePersonalEvents`, A-13), com os locais ainda não enviados preservados.
  */
 export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: string, now?: Date): MockState {
   const oldRemote = new Set(state.groups.filter((g) => g.remote).map((g) => g.id));
@@ -116,6 +120,12 @@ export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: 
     groups,
     members,
     ...schedules,
+    personalEvents: mergePersonalEvents({
+      local: state.personalEvents,
+      rows: snap.personalEvents,
+      authUserId,
+      from: windowStart(now ?? clockNow()),
+    }),
     patternRequests: [...state.patternRequests.filter((r) => !isRemote(r.groupId)), ...joins, ...changes],
   };
 }

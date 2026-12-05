@@ -1,12 +1,11 @@
 import type { AppNotification, NotificationType } from '../../types';
-import { MOCK_NOW } from '../seed';
+import { now, nowIso as clockIso } from '../../clock';
 
 /** Funções puras (state -> state) usadas pelo store. Podem ser testadas sem React. */
 
-const LOAD_AT = Date.now();
-/** "Agora" do mock: 2026-12-01 09:00 + tempo real decorrido desde o carregamento. */
-export const nowDate = () => new Date(MOCK_NOW.getTime() + (Date.now() - LOAD_AT));
-export const nowIso = () => nowDate().toISOString();
+/** "Agora" das actions: o relógio central (`lib/clock`). */
+export const nowDate = now;
+export const nowIso = clockIso;
 export const newId = (prefix: string) =>
   `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 

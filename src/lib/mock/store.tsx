@@ -20,10 +20,12 @@ import { effectiveViewAs } from '../viewAs';
 import { readOwned, storageKeyFor } from './ownerStorage';
 import { createLocalMigration } from './localMigration';
 import { createMockFallbacks } from './mockFallbacks';
+import { createPersonalEventsSync } from './personalEventsSync';
 import { createRemoteActions } from './remoteActions';
-import type { MockStore } from './storeTypes';
+import type { MockStore, ProviderOnly, RemoteAware } from './storeTypes';
 import { roleIn } from './selectors';
-import { CURRENT_USER_ID, MOCK_NOW } from './seed';
+import { CURRENT_USER_ID } from './seed';
+import { useNow } from '../useNow';
 
 export type { ActionResult } from './persist';
 
@@ -95,13 +97,25 @@ const reapplyRemote = () => {
 /** Envia ao banco, uma única vez, a escala local de quem já tinha plantões num grupo real (A-11). */
 const migrate = createLocalMigration({ getState: () => current.state, getOwner: () => owner, refresh: refreshRemote });
 
+/** Compromissos pessoais (A-13): vão para a conta; os locais ainda não enviados sobem a cada sincronização. */
+const personalEvents = createPersonalEventsSync({
+  getState: () => current.state,
+  getOwner: () => owner,
+  getSession: () => remote,
+  update,
+  refresh: refreshRemote,
+});
+
 async function fetchRemoteOnce() {
   const r = await loadRemoteSession();
   if (r.ok) {
     switchOwner(r.session?.authUserId ?? null);
     remote = r.session;
     reapplyRemote();
-    if (r.session) void migrate(r.session);
+    if (r.session) {
+      void migrate(r.session);
+      void personalEvents.flush(r.session);
+    }
   } else if (r.authUserId !== undefined) {
     // Snapshot falhou mas a identidade é conhecida: mantém o estado local do dono (e o `remote`, se o dono é o mesmo).
     switchOwner(r.authUserId);
@@ -130,17 +144,6 @@ function decided(fn: (s: MockState) => MockState): ActionResult {
 }
 
 export type { MockStore } from './storeTypes';
-
-type ProviderOnly = 'hydrated' | 'state' | 'now' | 'currentUserId' | 'viewAs' | 'activeGroupId' | 'remoteReady';
-type RemoteAware =
-  | 'requestPattern'
-  | 'cancelPatternRequest'
-  | 'createGroup'
-  | 'decidePattern'
-  | 'updateGroup'
-  | 'setMemberRole'
-  | 'setMyOnDuty'
-  | 'refreshRemote';
 
 const mockFallbacks = createMockFallbacks({ getPersisted: () => current, update, commit, decided });
 
@@ -189,12 +192,8 @@ const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
     update((s) => A.markAbsence(s, id, input));
     return id;
   },
-  addPersonalEvent: (input) => {
-    const id = A.newId('pe');
-    update((s) => A.addPersonalEvent(s, id, input));
-    return id;
-  },
-  removePersonalEvent: (id) => update((s) => A.removePersonalEvent(s, id)),
+  addPersonalEvent: (input) => personalEvents.addPersonalEvent(input, () => A.newId('pe')),
+  removePersonalEvent: personalEvents.removePersonalEvent,
   createExtra: (input) => {
     const id = A.newId('x');
     update((s) => A.createExtra(s, id, input));
@@ -255,13 +254,15 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
     () => isRemoteReady,
     () => false,
   );
+  // O relógio real só vale depois de hidratar (antes, valor fixo do servidor): sem hydration mismatch.
+  const now = useNow(hydrated);
   useRemoteGroupsSync(refreshRemote);
   const activeGroupId = effectiveActiveGroupId(snap.state, CURRENT_USER_ID, snap.activeGroupId);
   const value = useMemo<MockStore>(
     () => ({
       hydrated,
       state: snap.state,
-      now: MOCK_NOW,
+      now,
       currentUserId: CURRENT_USER_ID,
       viewAs: effectiveViewAs({
         saved: snap.viewAs,
@@ -272,7 +273,7 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
       remoteReady,
       ...allActions,
     }),
-    [snap, hydrated, activeGroupId, remoteReady],
+    [snap, hydrated, activeGroupId, remoteReady, now],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

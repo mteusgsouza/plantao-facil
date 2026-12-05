@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSeedState, MOCK_NOW } from '../mock/seed';
+import { createSeedState, SEED_NOW } from '../mock/seed';
 import type { MockState, Shift, SwapRequest } from '../types';
 import {
   canRequestReturn,
@@ -111,101 +111,101 @@ describe('antecedência', () => {
   it('noticeOk exige MAIS que o mínimo; noticeLabel descreve o prazo', () => {
     expect(noticeHoursOf(seed(), 'g1')).toBe(48);
     expect(noticeHoursOf(seed(), 'nada')).toBe(48);
-    const at = (h: number) => new Date(MOCK_NOW.getTime() + h * 3_600_000).toISOString();
-    expect(hoursUntil(at(5), MOCK_NOW)).toBeCloseTo(5);
-    expect(noticeOk(at(48), MOCK_NOW, 48)).toBe(false);
-    expect(noticeOk(at(48.5), MOCK_NOW, 48)).toBe(true);
-    expect(noticeLabel(at(22), MOCK_NOW)).toBe('faltam 22h');
-    expect(noticeLabel(at(30), MOCK_NOW)).toBe('falta 1 dia');
-    expect(noticeLabel(at(24 * 5 + 2), MOCK_NOW)).toBe('faltam 5 dias');
-    expect(noticeLabel(at(-3), MOCK_NOW)).toBe('faltam 0h');
+    const at = (h: number) => new Date(SEED_NOW.getTime() + h * 3_600_000).toISOString();
+    expect(hoursUntil(at(5), SEED_NOW)).toBeCloseTo(5);
+    expect(noticeOk(at(48), SEED_NOW, 48)).toBe(false);
+    expect(noticeOk(at(48.5), SEED_NOW, 48)).toBe(true);
+    expect(noticeLabel(at(22), SEED_NOW)).toBe('faltam 22h');
+    expect(noticeLabel(at(30), SEED_NOW)).toBe('falta 1 dia');
+    expect(noticeLabel(at(24 * 5 + 2), SEED_NOW)).toBe('faltam 5 dias');
+    expect(noticeLabel(at(-3), SEED_NOW)).toBe('faltam 0h');
   });
 });
 
 describe('canUndo', () => {
   it('troca direta com antecedência: quem participou pode; quem não participou, não', () => {
     const s = seed();
-    expect(canUndo(s, 'sw2', 'u1', MOCK_NOW)).toEqual({ ok: true });
-    expect(canUndo(s, 'sw2', 'u6', MOCK_NOW)).toEqual({ ok: true });
-    expect(canUndo(s, 'sw2', 'u3', MOCK_NOW).reason).toBe('not_participant');
+    expect(canUndo(s, 'sw2', 'u1', SEED_NOW)).toEqual({ ok: true });
+    expect(canUndo(s, 'sw2', 'u6', SEED_NOW)).toEqual({ ok: true });
+    expect(canUndo(s, 'sw2', 'u3', SEED_NOW).reason).toBe('not_participant');
   });
 
   it('bloqueios: segundo salto, dentro do prazo, passada, pendente e troca não aceita', () => {
     const s = seed();
-    expect(canUndo(s, 'sw6', 'u1', MOCK_NOW).reason).toBe('moved');
-    expect(canUndo(s, 'sw8', 'u1', MOCK_NOW)).toMatchObject({ ok: false, reason: 'notice', minHours: 48 });
-    expect(canUndo(s, 'sw1', 'u3', MOCK_NOW).reason).toBe('started');
-    expect(canUndo(s, 'sw3', 'u1', MOCK_NOW).reason).toBe('not_accepted');
-    expect(canUndo(s, 'nada', 'u1', MOCK_NOW).reason).toBe('not_accepted');
+    expect(canUndo(s, 'sw6', 'u1', SEED_NOW).reason).toBe('moved');
+    expect(canUndo(s, 'sw8', 'u1', SEED_NOW)).toMatchObject({ ok: false, reason: 'notice', minHours: 48 });
+    expect(canUndo(s, 'sw1', 'u3', SEED_NOW).reason).toBe('started');
+    expect(canUndo(s, 'sw3', 'u1', SEED_NOW).reason).toBe('not_accepted');
+    expect(canUndo(s, 'nada', 'u1', SEED_NOW).reason).toBe('not_accepted');
     const pending = pendingOf(s, {
       kind: 'undo',
       undoOfSwapId: 'sw2',
       requesterShiftId: 'sh_p1_2026120907',
       offeredShiftIds: [DIRECT],
     });
-    expect(canUndo(pending, 'sw2', 'u1', MOCK_NOW).reason).toBe('pending');
+    expect(canUndo(pending, 'sw2', 'u1', SEED_NOW).reason).toBe('pending');
   });
 
   it('a antecedência segue a configuração do grupo', () => {
     const s = seed();
     const loose = { ...s, groups: s.groups.map((g) => ({ ...g, minChangeNoticeHours: 12 })) };
-    expect(canUndo(loose, 'sw8', 'u1', MOCK_NOW).ok).toBe(true);
+    expect(canUndo(loose, 'sw8', 'u1', SEED_NOW).ok).toBe(true);
     const strict = { ...s, groups: s.groups.map((g) => ({ ...g, minChangeNoticeHours: 24 * 30 })) };
-    expect(canUndo(strict, 'sw2', 'u1', MOCK_NOW).reason).toBe('notice');
+    expect(canUndo(strict, 'sw2', 'u1', SEED_NOW).reason).toBe('notice');
   });
 
   it('plantão que ficou inativo ou sumiu bloqueia', () => {
     const s = seed();
     const absent = { ...s, shifts: s.shifts.map((x) => (x.id === DIRECT ? { ...x, status: 'absent' as const } : x)) };
-    expect(canUndo(absent, 'sw2', 'u1', MOCK_NOW).reason).toBe('moved');
+    expect(canUndo(absent, 'sw2', 'u1', SEED_NOW).reason).toBe('moved');
     const gone = { ...s, shifts: s.shifts.filter((x) => x.id !== DIRECT) };
-    expect(canUndo(gone, 'sw2', 'u1', MOCK_NOW).reason).toBe('moved');
+    expect(canUndo(gone, 'sw2', 'u1', SEED_NOW).reason).toBe('moved');
   });
 });
 
 describe('canRequestReturn e transferOptions', () => {
   it('o dono original e quem está no meio da cadeia podem pedir de volta; o atual e estranhos, não', () => {
     const s = seed();
-    expect(canRequestReturn(s, CHAIN, 'u1', MOCK_NOW)).toEqual({ ok: true });
-    expect(canRequestReturn(s, CHAIN, 'u6', MOCK_NOW)).toEqual({ ok: true });
-    expect(canRequestReturn(s, CHAIN, 'u5', MOCK_NOW).reason).toBe('not_in_chain');
-    expect(canRequestReturn(s, CHAIN, 'u3', MOCK_NOW).reason).toBe('not_in_chain');
-    expect(canRequestReturn(s, 'nada', 'u1', MOCK_NOW).reason).toBe('not_in_chain');
+    expect(canRequestReturn(s, CHAIN, 'u1', SEED_NOW)).toEqual({ ok: true });
+    expect(canRequestReturn(s, CHAIN, 'u6', SEED_NOW)).toEqual({ ok: true });
+    expect(canRequestReturn(s, CHAIN, 'u5', SEED_NOW).reason).toBe('not_in_chain');
+    expect(canRequestReturn(s, CHAIN, 'u3', SEED_NOW).reason).toBe('not_in_chain');
+    expect(canRequestReturn(s, 'nada', 'u1', SEED_NOW).reason).toBe('not_in_chain');
   });
 
   it('bloqueia por antecedência, por plantão já iniciado e por pedido em aberto', () => {
     const s = seed();
-    expect(canRequestReturn(s, SOON, 'u1', MOCK_NOW)).toMatchObject({ ok: false, reason: 'notice', minHours: 48 });
+    expect(canRequestReturn(s, SOON, 'u1', SEED_NOW)).toMatchObject({ ok: false, reason: 'notice', minHours: 48 });
     expect(canRequestReturn(s, SOON, 'u1', new Date(2026, 11, 2, 8)).reason).toBe('started');
     const pending = pendingOf(s, {});
-    expect(canRequestReturn(pending, CHAIN, 'u1', MOCK_NOW).reason).toBe('pending');
-    expect(transferOptions(pending, shift(pending, CHAIN), 'u1', MOCK_NOW).pending?.id).toBe('p');
+    expect(canRequestReturn(pending, CHAIN, 'u1', SEED_NOW).reason).toBe('pending');
+    expect(transferOptions(pending, shift(pending, CHAIN), 'u1', SEED_NOW).pending?.id).toBe('p');
   });
 
   it('transferOptions: desfazer só na troca direta; pedir de volta no plantão que passou adiante', () => {
     const s = seed();
-    const direct = transferOptions(s, shift(s, DIRECT), 'u1', MOCK_NOW);
+    const direct = transferOptions(s, shift(s, DIRECT), 'u1', SEED_NOW);
     expect(direct.undo).toMatchObject({ swapId: 'sw2', otherId: 'u6' });
     expect(direct.ret).toBeUndefined(); // u1 já está com este plantão
-    const given = transferOptions(s, shift(s, 'sh_p1_2026120907'), 'u1', MOCK_NOW);
+    const given = transferOptions(s, shift(s, 'sh_p1_2026120907'), 'u1', SEED_NOW);
     expect(given.undo?.eligibility.ok).toBe(true);
     expect(given.ret?.eligibility.ok).toBe(true);
-    const chain = transferOptions(s, shift(s, CHAIN), 'u1', MOCK_NOW);
+    const chain = transferOptions(s, shift(s, CHAIN), 'u1', SEED_NOW);
     expect(chain.undo).toBeUndefined();
     expect(chain.ret).toMatchObject({ holderId: 'u5' });
-    const soon = transferOptions(s, shift(s, SOON), 'u1', MOCK_NOW);
+    const soon = transferOptions(s, shift(s, SOON), 'u1', SEED_NOW);
     expect(soon.undo?.eligibility.reason).toBe('notice');
     expect(soon.ret?.eligibility.reason).toBe('notice');
-    expect(transferOptions(s, shift(s, CHAIN), 'u3', MOCK_NOW)).toEqual({ pending: undefined });
+    expect(transferOptions(s, shift(s, CHAIN), 'u3', SEED_NOW)).toEqual({ pending: undefined });
   });
 
   it('returnCandidates: plantões do solicitante que quem está com o plantão consegue cobrir', () => {
     const s = seed();
-    const c = returnCandidates(s, CHAIN, 'u1', MOCK_NOW);
+    const c = returnCandidates(s, CHAIN, 'u1', SEED_NOW);
     expect(c.length).toBeGreaterThan(0);
     expect(c.every((x) => x.assignedUserId === 'u1' && x.status === 'scheduled')).toBe(true);
     expect(c.some((x) => x.id === CHAIN)).toBe(false);
-    expect(returnCandidates(s, 'nada', 'u1', MOCK_NOW)).toEqual([]);
+    expect(returnCandidates(s, 'nada', 'u1', SEED_NOW)).toEqual([]);
   });
 
   it('swapKind assume troca comum', () => {

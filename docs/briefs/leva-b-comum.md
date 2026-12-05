@@ -6,7 +6,7 @@ Projeto: mock navegável (só front-end, dados falsos) de um PWA de escalas de p
 
 ## Domínio
 
-Grupos de escala (UTI Adulto, Pronto-Socorro). Plantões 12h: diurno 07–19 (tom `day`, ícone sol), noturno 19–07 (tom `night`, ícone lua). Usuário atual `u1` (Mateus Lima) está nos dois grupos. Carla `u2` é gerente da UTI. "Hoje" = `now` do store (2026-12-01 09:00). Escala recorrente (ex. 12x36). Trocas: A oferece seu plantão a B e marca plantões de B que pode cobrir em troca; B aceita escolhendo uma data ou recusa; aceito → ambos `swapped`, `originalUserId` preservado ("trocado com …"). Falta/atestado. Agenda pessoal é privada (gerente nunca vê detalhes, só "indisponível"). Gerente vê lotação (escalados × mínimo: ok/warn/critical) e convoca plantão extra entre quem está de folga e disponível. O toggle "Ver como: Membro/Gerente" fica no header (`viewAs`).
+Grupos de escala (UTI Adulto, Pronto-Socorro). Plantões 12h: diurno 07–19 (tom `day`, ícone sol), noturno 19–07 (tom `night`, ícone lua). Usuário atual `u1` (Mateus Lima) está nos dois grupos. Carla `u2` é gerente da UTI. "Hoje" = `now` do store (relógio real; só os dados de exemplo e os testes usam 2026-12-01 09:00). Escala recorrente (ex. 12x36). Trocas: A oferece seu plantão a B e marca plantões de B que pode cobrir em troca; B aceita escolhendo uma data ou recusa; aceito → ambos `swapped`, `originalUserId` preservado ("trocado com …"). Falta/atestado. Agenda pessoal é privada (gerente nunca vê detalhes, só "indisponível"). Gerente vê lotação (escalados × mínimo: ok/warn/critical) e convoca plantão extra entre quem está de folga e disponível. O toggle "Ver como: Membro/Gerente" fica no header (`viewAs`).
 
 ## Regras de trabalho (obrigatórias)
 

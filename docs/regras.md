@@ -221,14 +221,14 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 
 - **A-01** Fase 0 (mock só front-end, `src/lib/mock/`) **aprovada pelo usuário em 2026-12-01** como primeira versão do
   layout. Fases 1 (Auth Google + perfil) e 2 (grupos, membros, papéis e convites no Supabase, A-10) concluídas.
-  Fase atual: **Fase 3** — escalas nos grupos reais (A-11); depois trocas/plantões materializados, `pg_cron`, Web Push VAPID e sync com Google Agenda. Os componentes do mock são a base: nada é jogado fora; telas trocam o mock por dados reais aos poucos.
+  Fase 3 (escalas nos grupos reais, A-11) concluída. Fase atual: **Fase 4** — agenda pessoal e conflitos (A-13); depois trocas/plantões materializados, `pg_cron`, Web Push VAPID e sync com Google Agenda. Os componentes do mock são a base: nada é jogado fora; telas trocam o mock por dados reais aos poucos.
 - **A-02** Telas validadas no mock antes do backend.
 - **A-03** Fluxo de trabalho: Opus planeja/revisa, subagentes Sonnet escrevem o código com briefs autocontidos;
   paralelismo só em pastas disjuntas.
 - **A-04** Persistência do mock em `localStorage` com versão (`escala-mock-vN`): mudou o formato do estado → suba a
   versão (hoje `escala-mock-v11`). **Uma chave por usuário logado** (`escala-mock-vN:<uuid>`, `ownerStorage.ts`): quem
   entra com outra conta no mesmo navegador não vê os dados da anterior, e sair **não apaga** nada (trocas, folgas, extras e
-  faltas ainda só existem no aparelho); ao voltar, a pessoa encontra os seus. O estado só é lido depois de saber quem está logado.
+  faltas ainda só existem no aparelho; compromissos pessoais ficam na conta, A-13); ao voltar, a pessoa encontra os seus. O estado só é lido depois de saber quem está logado.
   Falha de rede não conta como saída. Dados da antiga chave única ficam com a primeira conta que entrar.
 - **A-05** PWA: manifest + ícones; service worker/offline (serwist) fica para depois.
 - **A-06** Testes rodam sempre no fuso `America/Sao_Paulo` (fixado em `vitest.config.mts`), igual em qualquer
@@ -247,7 +247,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   por teste pgTAP em `supabase/tests/database/profiles_rls.test.sql`). O app usa só a chave publicável; a chave
   secreta/service role nunca vai para o código. "Sair" em Mais encerra a sessão e volta ao login.
 - **A-09** Migração gradual do mock: nome, e-mail e foto do usuário logado vêm do perfil real (`withProfile` em Mais
-  e no onboarding); grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); trocas, folgas, extras, faltas e os grupos de exemplo continuam em `src/lib/mock/` até as próximas etapas. **A
+  e no onboarding); grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13); trocas, folgas, extras, faltas e os grupos de exemplo continuam em `src/lib/mock/` até as próximas etapas. **A
   pessoa logada começa limpa**: sem grupos, escalas, plantões, pedidos, compromissos e notificações
   (`withoutUserData` em `cleanStart.ts`); os grupos e pessoas de exemplo continuam no mock para ela entrar por convite
   (só em ambiente local, G-08) ou criar o seu. Em Mais, "Começar do zero" volta a esse estado e "Carregar dados de exemplo" carrega o seed
@@ -271,7 +271,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   `decide_join_request` (aprovar cria a regra a partir da escala do pedido; escala inválida de pedido antigo não
   impede a entrada) e `set_my_on_duty` (G-09). O jsonb do `PatternDraft` (camelCase) é validado no banco; sem
   `anchorStart` vale o início de hoje em America/Sao_Paulo. **Cada aparelho gera os plantões** das regras ativas com
-  `generateShifts` (ids `sh_<regra>_<yyyyMMddHH>`, janela de `SEED_FROM` até hoje + 4 meses) em `mergeRemote`
+  `generateShifts` (ids `sh_<regra>_<yyyyMMddHH>`, janela do começo do mês anterior até hoje + 4 meses (A-12)) em `mergeRemote`
   (`src/lib/groups/mergeSchedules.ts`): todos do grupo veem os plantões de todos. Trocas, faltas, folgas e extras
   continuam locais; por isso a mesclagem preserva plantões com mudança (status ≠ `scheduled`, `history` ou
   `swapRequestId`) e os `extra`. Regra desativada (trocada, ou gerente que deixou de fazer plantão) guarda `ended_at`: o app busca também as inativas com `ended_at` na janela de geração e gera só os plantões que **começam antes** dele (os passados ficam, os futuros somem, P-02); plantões da regra nova que se sobreponham a esses passados não são gerados. Materializar os plantões fica para a fase de trocas. **Migração dos
@@ -279,6 +279,29 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   no banco, é enviada uma única vez por `request_pattern` (gerente aplica direto; membro vira pedido pendente) com
   aviso discreto; até o envio dar certo a regra local é preservada, e falha não é reenviada na mesma sessão.
   Testes: `schedules_rls.test.sql` (pgTAP) e `mergeSchedules`/`migrateLocal` (Vitest).
+- **A-12** **"Hoje" é o relógio real** (substitui o hoje fixo do mock): todo "agora" do código passa por `src/lib/clock.ts`
+  (`now()`; testes fixam com `setClock`, e `src/test/setup.ts` fixa em `SEED_NOW` = 2026-12-01 09:00). O `now` do store
+  (`useNow`, `src/lib/useNow.ts`) atualiza a cada minuto e ao voltar o foco; no servidor e na hidratação vale um valor fixo
+  (o Next 16 com `cacheComponents` proíbe `new Date()` ao pré-renderizar) e só passa ao relógio real quando `hydrated`;
+  telas que guardam mês/dia no estado inicial montam esse estado só depois de hidratar. Janela de geração dos plantões
+  (`schedule/window.ts`): início = começo do mês anterior ao de hoje; fim = max(hoje, âncora) + 4 meses. A consulta de
+  regras inativas usa `ended_at >= início da janela`. Os **dados de exemplo** (seed) continuam com datas fixas em torno de
+  `SEED_NOW` (nov/2026–fev/2027); depois dessa janela o exemplo fica velho, o que só afeta "Carregar dados de exemplo".
+- **A-13** Agenda pessoal na conta (Fase 4, `supabase/migrations/20261205020000_personal_events.sql`): `personal_events`
+  (`id`, `user_id` = quem criou, `title` ≤ 120, `starts_at`, `ends_at` > início, `all_day`, `note` ≤ 500, `source`
+  `manual`|`google`, pronta para a Fase 9) com RLS **só do dono** para ler, criar, editar e apagar (V-01): colega e gerente do
+  mesmo grupo não veem nada. O app só grava as colunas de conteúdo (grant por coluna): `user_id` é o do token e `source` é
+  sempre `manual`. Nenhuma função `security definer` lê a tabela, e `group_people` continua sem tocá-la. O snapshot traz os
+  compromissos que terminam desde o começo do mês anterior (janela de A-12; sem limite no futuro) e `mergeRemote`
+  (`src/lib/agenda/personalEvents.ts`) troca os do usuário logado pelos do banco, de forma pura e idempotente; ficam os de
+  outros usuários (exemplo), os de exemplo do seed (`pe1`…), os pendentes e os antigos ainda não enviados. Criar com sessão
+  guarda no aparelho como `pending` (id uuid) e envia na hora; falha não perde nada (fica local e pendente, aviso discreto,
+  nova tentativa na próxima sessão). Os compromissos antigos do aparelho (`pe_…`) sobem **uma única vez** com um uuid
+  determinístico (`migratedEventId`: reenviar é inofensivo e a mesclagem não duplica). Apagar tira do aparelho na hora e do
+  banco em seguida. Sem sessão tudo segue só local. V-04 não muda: compromisso só gera **aviso** ao próprio usuário
+  (`isAvailable` com `includePersonal`) sobre escalas de todos os grupos dele (P-04) e a sobreposição real entre plantões de
+  grupos diferentes continua bloqueando (P-05), agora com os dados mesclados (`mergeEvents.test.ts`). "Começar do zero" não
+  apaga o que já está na conta. Testes: `personal_events_rls.test.sql` (pgTAP) e Vitest.
 
 ---
 
@@ -302,21 +325,23 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 
 ## Decisões substituídas
 
-| Antes                                                                    | Agora                                                                  | Ref.      |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------- | --------- |
-| Nome "Escala", ícone de calendário genérico                              | "Meu Plantão" com logo dia/noite (M-01, M-02)                          | `da0ce6d` |
-| "Aceitar gera uma dobra de 24h (07h → 07h)"                              | Frase explicando a emenda com dia e hora (L-02, L-03)                  | `6e3026d` |
-| Gerente via "em dobra" / "disponível para dobra"                         | "24h seguidas" / "pode emendar com outro plantão" (D-04, L-02)         | —         |
-| Conceito de "turma" no cadastro de escala                                | "Hoje ou amanhã" no 12x36 / "próximo plantão" (P-03)                   | `da949b7` |
-| Selo de dobra sobreposto na célula                                       | Chip compacto "24h" (D-03)                                             | `714f290` |
-| Hoje como círculo no número                                              | Célula inteira contornada (C-02)                                       | `1f44df1` |
-| Checkbox/radio nativos                                                   | `SelectableRow` (C-05)                                                 | `19ca471` |
-| Evento pessoal bloqueava troca/extra; outros viam "indisponível"         | Só aviso ao próprio usuário; invisível aos outros (V-01, V-04)         | —         |
-| Google Agenda só exportava plantões (+ freebusy opcional)                | Mão dupla: exporta plantões e traz eventos do usuário (V-05)           | —         |
-| Usuário logado herdava os grupos e plantões do usuário de exemplo `u1`   | Começa limpo; exemplo só por "Carregar dados de exemplo" (A-09)        | —         |
-| "Dobra" permitido como termo de código/comentário                        | Termo banido do projeto inteiro (L-02)                                 | —         |
-| "Ver como: Membro/Gerente" visível para todos (G-02)                     | Só em ambiente local; em produção a visão segue o papel (G-02)         | —         |
-| Convite achava grupos de exemplo do mock em qualquer ambiente (G-08)     | Código procurado no Supabase; exemplo só em ambiente local             | —         |
-| Grupo real (Fase 2): mudança de escala aplicava direto e só local (G-05) | Pedido com aprovação do gerente no banco; gerente aplica direto (A-11) | —         |
-| Grupo real: cada pessoa só via os próprios plantões (A-10, provisório)   | Regras no banco; todos do grupo veem os plantões de todos (A-11)       | —         |
-| Aprovar entrada gerava a escala local no aparelho (`jr-<id>`)            | `decide_join_request` cria a regra no banco (A-11)                     | —         |
+| Antes                                                                                   | Agora                                                                  | Ref.      |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------- |
+| Nome "Escala", ícone de calendário genérico                                             | "Meu Plantão" com logo dia/noite (M-01, M-02)                          | `da0ce6d` |
+| "Aceitar gera uma dobra de 24h (07h → 07h)"                                             | Frase explicando a emenda com dia e hora (L-02, L-03)                  | `6e3026d` |
+| Gerente via "em dobra" / "disponível para dobra"                                        | "24h seguidas" / "pode emendar com outro plantão" (D-04, L-02)         | —         |
+| Conceito de "turma" no cadastro de escala                                               | "Hoje ou amanhã" no 12x36 / "próximo plantão" (P-03)                   | `da949b7` |
+| Selo de dobra sobreposto na célula                                                      | Chip compacto "24h" (D-03)                                             | `714f290` |
+| Hoje como círculo no número                                                             | Célula inteira contornada (C-02)                                       | `1f44df1` |
+| Checkbox/radio nativos                                                                  | `SelectableRow` (C-05)                                                 | `19ca471` |
+| Evento pessoal bloqueava troca/extra; outros viam "indisponível"                        | Só aviso ao próprio usuário; invisível aos outros (V-01, V-04)         | —         |
+| Google Agenda só exportava plantões (+ freebusy opcional)                               | Mão dupla: exporta plantões e traz eventos do usuário (V-05)           | —         |
+| Usuário logado herdava os grupos e plantões do usuário de exemplo `u1`                  | Começa limpo; exemplo só por "Carregar dados de exemplo" (A-09)        | —         |
+| "Dobra" permitido como termo de código/comentário                                       | Termo banido do projeto inteiro (L-02)                                 | —         |
+| "Ver como: Membro/Gerente" visível para todos (G-02)                                    | Só em ambiente local; em produção a visão segue o papel (G-02)         | —         |
+| Convite achava grupos de exemplo do mock em qualquer ambiente (G-08)                    | Código procurado no Supabase; exemplo só em ambiente local             | —         |
+| Grupo real (Fase 2): mudança de escala aplicava direto e só local (G-05)                | Pedido com aprovação do gerente no banco; gerente aplica direto (A-11) | —         |
+| Grupo real: cada pessoa só via os próprios plantões (A-10, provisório)                  | Regras no banco; todos do grupo veem os plantões de todos (A-11)       | —         |
+| Aprovar entrada gerava a escala local no aparelho (`jr-<id>`)                           | `decide_join_request` cria a regra no banco (A-11)                     | —         |
+| Compromissos pessoais só no `localStorage` do aparelho (A-04, A-09)                     | Guardados na conta (`personal_events`), só o dono vê (A-13)            | —         |
+| "Hoje" fixo do mock (2026-12-01 09:00) e janela de geração fixa (`SEED_FROM`/`SEED_TO`) | Relógio real e janela relativa a hoje (A-12)                           | —         |

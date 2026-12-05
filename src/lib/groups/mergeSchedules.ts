@@ -1,7 +1,7 @@
 import { hhmmFromTime } from '../auth/profile';
 import { generateShifts } from '../schedule/generate';
-import { patternWindow } from '../mock/actions/patterns';
-import { nowDate } from '../mock/actions/base';
+import { generationWindow } from '../schedule/window';
+import { now } from '../clock';
 import type { Group, MockState, SchedulePattern, Shift } from '../types';
 import { toLocalUserId } from './ids';
 import { localPatternsToMigrate } from './migrateLocal';
@@ -44,7 +44,7 @@ export interface MergeSchedulesInput {
  */
 export function mergeSchedules(i: MergeSchedulesInput): Pick<MockState, 'patterns' | 'shifts'> {
   const { state, snap, groups, oldRemote, authUserId } = i;
-  const nowD = i.now ?? nowDate();
+  const nowD = i.now ?? now();
   const isRemote = (groupId: string) => oldRemote.has(groupId) || groups.some((g) => g.id === groupId);
   const pending = localPatternsToMigrate(state, snap, authUserId);
   const pendingIds = new Set(pending.map((p) => p.id));
@@ -61,7 +61,7 @@ export function mergeSchedules(i: MergeSchedulesInput): Pick<MockState, 'pattern
   const generate = (pattern: SchedulePattern) => {
     const group = groups.find((g) => g.id === pattern.groupId);
     if (!group) return [];
-    const { from, to } = patternWindow(pattern.anchorStart, nowD);
+    const { from, to } = generationWindow(pattern.anchorStart, nowD);
     return generateShifts(pattern, group, from, to);
   };
   // Regra desativada (P-02): só ficam os plantões que começam antes de `ended_at`; os futuros somem.

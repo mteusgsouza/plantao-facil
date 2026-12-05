@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { acceptSwap, createPattern, respondExtra } from './actions';
 import { staffingForDay, swapCandidates, monthlyStats, freeMembersFor } from './selectors';
-import { createSeedState, MOCK_NOW } from './seed';
+import { createSeedState, SEED_NOW } from './seed';
 
 describe('seed + selectors', () => {
   const s = createSeedState();
@@ -15,7 +15,7 @@ describe('seed + selectors', () => {
     expect(levels).toEqual(new Set(['ok', 'warn', 'critical']));
   });
   it('u1 tem trocas recebidas/cedidas em dezembro', () => {
-    const st = monthlyStats(s, { userId: 'u1', month: new Date(2026, 11, 1), now: MOCK_NOW });
+    const st = monthlyStats(s, { userId: 'u1', month: new Date(2026, 11, 1), now: SEED_NOW });
     expect(st.swapsGiven).toBe(3); // sw2, sw6 (cadeia) e sw8
     expect(st.swapsReceived).toBe(2); // sw2 e sw6
     expect(st.scheduled).toBeGreaterThan(10);

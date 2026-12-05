@@ -13,7 +13,7 @@ import type {
   SwapRequest,
   User,
 } from '../types';
-import { MOCK_NOW } from './seed';
+import { now as clockNow } from '../clock';
 
 const t = (d: Date | string) => (typeof d === 'string' ? new Date(d) : d).getTime();
 const WORKING = new Set(['scheduled', 'swapped']);
@@ -171,11 +171,11 @@ export interface MonthlyStatsQuery {
   userId: string;
   groupId?: string;
   month: Date;
-  /** Padrão: MOCK_NOW. */
+  /** Padrão: o relógio central. */
   now?: Date;
 }
 export function monthlyStats(state: MockState, query: MonthlyStatsQuery): MonthlyStats {
-  const { userId, groupId, month, now = MOCK_NOW } = query;
+  const { userId, groupId, month, now = clockNow() } = query;
   const a = startOfMonth(month).getTime();
   const b = endOfMonth(month).getTime();
   const inMonth = (s: Shift) => t(s.startsAt) >= a && t(s.startsAt) <= b && (!groupId || s.groupId === groupId);
@@ -213,7 +213,7 @@ export function swapCandidates(
   state: MockState,
   requesterShiftId: string,
   targetUserId: string,
-  now: Date = MOCK_NOW,
+  now: Date = clockNow(),
 ): Shift[] {
   const mine = shiftById(state, requesterShiftId);
   if (!mine) return [];
@@ -248,5 +248,5 @@ export const personalEventsForUser = (state: MockState, userId: string, from: Da
 /** Trocas pendentes que exigem resposta do usuário (badge de "Trocas"). */
 export const pendingSwapsForUser = (state: MockState, userId: string): SwapRequest[] =>
   state.swaps.filter((s) => s.status === 'pending' && s.targetId === userId);
-export const unreadNotifications = (state: MockState, userId: string, now: Date = MOCK_NOW) =>
+export const unreadNotifications = (state: MockState, userId: string, now: Date = clockNow()) =>
   state.notifications.filter((n) => n.userId === userId && !n.read && t(n.sendAt) <= now.getTime());

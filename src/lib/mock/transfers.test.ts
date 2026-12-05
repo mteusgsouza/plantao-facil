@@ -13,14 +13,14 @@ import {
   respondExtra,
   swapOverlapError,
 } from './actions';
-import { createSeedState, MOCK_NOW } from './seed';
+import { createSeedState, SEED_NOW } from './seed';
 
 const seed = () => createSeedState();
 const sh = (s: MockState, id: string) => s.shifts.find((x) => x.id === id)!;
 const swapOf = (s: MockState, id: string) => s.swaps.find((x) => x.id === id)!;
 const lastOf = (s: MockState, id: string) => historyOf(sh(s, id)).at(-1)!;
 
-/** 02/12 e 03/12 UTI diurno: dentro/fora do prazo de 48h a partir de MOCK_NOW. */
+/** 02/12 e 03/12 UTI diurno: dentro/fora do prazo de 48h a partir de SEED_NOW. */
 const CHAIN = 'sh_p1_2026122107'; // u1 -> u6 (sw6) -> u5 (sw7)
 const COUNTER = 'sh_p6_2026122807'; // u6 -> u1 (sw6)
 const GIVEN = 'sh_p1_2026120907'; // u1 -> u6 (sw2)
@@ -267,8 +267,8 @@ describe('pedir de volta', () => {
     expect(swapOverlapError(clash, swapOf(clash, 'rt1'), c)).toMatch(/data escolhida/);
   });
 
-  it('o seed começa na MOCK_NOW com a cadeia pronta para pedir de volta', () => {
-    expect(MOCK_NOW.getDate()).toBe(1);
+  it('o seed começa na SEED_NOW com a cadeia pronta para pedir de volta', () => {
+    expect(SEED_NOW.getDate()).toBe(1);
     expect(transferChain(sh(seed(), CHAIN)).holders).toEqual(['u1', 'u6', 'u5']);
   });
 });

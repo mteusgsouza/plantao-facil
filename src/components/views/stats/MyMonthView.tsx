@@ -17,12 +17,16 @@ import { DayNightSplit } from './DayNightSplit';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { MonthStatsGrid } from './MonthStatsGrid';
 
+// `now` só é o relógio real depois de hidratar: o estado inicial (mês/dia) nasce no corpo, já hidratado.
 export function MyMonthView() {
-  const { state, now, currentUserId, hydrated } = useMockStore();
+  const { hydrated } = useMockStore();
+  return hydrated ? <MyMonthBody /> : <PageSkeleton rows={4} />;
+}
+
+function MyMonthBody() {
+  const { state, now, currentUserId } = useMockStore();
   const [month, setMonth] = useState(() => startOfMonth(now));
   const [groupId, setGroupId] = useState<string | undefined>(undefined);
-  if (!hydrated) return <PageSkeleton rows={4} />;
-
   const groups = groupsForUser(state, currentUserId);
   const stats = monthlyStats(state, { userId: currentUserId, groupId, month, now });
   const a = startOfMonth(month);

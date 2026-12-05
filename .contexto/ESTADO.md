@@ -60,7 +60,7 @@ usuário validar as telas; depois Fase 1+ com Supabase (Auth Google, RLS, pg_cro
 - Windows; dev server em `http://localhost:3111` (`.claude/launch.json` "web"). Se já houver um `next dev` na pasta,
   o Next recusa um segundo — use o existente.
 - `gh` não está instalado: status do CI só pela aba Actions do GitHub (`mteusgsouza/plantao-facil`).
-- Hoje do mock = 2026-12-01 09:00 (`MOCK_NOW`); usuário atual `u1`; `localStorage` `escala-mock-v11`.
+- Hoje = relógio real (`lib/clock`); seed e testes usam 2026-12-01 09:00 (`SEED_NOW`); usuário atual `u1`; `localStorage` `escala-mock-v11`.
 
 ## Já tentado, não funcionou
 
