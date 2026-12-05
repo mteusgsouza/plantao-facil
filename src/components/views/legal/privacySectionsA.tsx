@@ -93,9 +93,11 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
     body: (
       <>
         <p>
-          <strong>Com as pessoas dos seus grupos.</strong> Colegas veem seus plantões no grupo. Gerentes aprovam
-          entradas, mudanças de escala, folgas e extras. Se você participa de mais de um hospital, o gerente de um grupo
-          não vê os detalhes do outro: aparece só um aviso como “24h seguidas” ou “pode emendar com outro plantão”.
+          <strong>Com as pessoas dos seus grupos.</strong> Colegas veem seu nome, sua foto e seus plantões no grupo (seu
+          e-mail e seu horário de silêncio, não). Gerentes aprovam entradas, mudanças de escala, folgas e extras; ao
+          pedir para entrar num grupo, o gerente vê seu nome, sua foto e a escala que você informou. Se você participa
+          de mais de um hospital, o gerente de um grupo não vê os detalhes do outro: aparece só um aviso como “24h
+          seguidas” ou “pode emendar com outro plantão”.
         </p>
         <p>
           <strong>Com empresas que fazem o app funcionar (operadores):</strong>

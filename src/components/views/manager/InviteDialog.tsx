@@ -21,8 +21,9 @@ export interface InviteDialogProps {
   className?: string;
 }
 
-/** Link de convite de exemplo (o protótipo não gera links reais). */
-const inviteLink = (group: Group) => `https://escala.exemplo/convite/${group.inviteCode ?? group.id}`;
+/** Link real de convite: abre o onboarding já com o código preenchido. */
+const inviteLink = (group: Group) =>
+  `${typeof window === 'undefined' ? '' : window.location.origin}/onboarding?code=${encodeURIComponent(group.inviteCode ?? group.id)}`;
 
 export function InviteDialog({ group, className }: InviteDialogProps) {
   const link = inviteLink(group);
@@ -43,7 +44,13 @@ export function InviteDialog({ group, className }: InviteDialogProps) {
         <DialogHeader>
           <DialogTitle>Convidar para {group.name}</DialogTitle>
           <DialogDescription>
-            Quem abrir o link entra no grupo como membro. Este é um link de exemplo.
+            Quem abrir o link pede para entrar no grupo e você aprova depois de conferir a escala.{' '}
+            {group.inviteCode ? (
+              <>
+                {' '}
+                O código é <span className="font-medium num">{group.inviteCode}</span>.
+              </>
+            ) : null}
           </DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-2">

@@ -1,0 +1,56 @@
+import type { PatternDraft } from '../types';
+
+/** Linhas como chegam do Supabase (colunas snake_case; `time` como "HH:mm:ss"). */
+export interface GroupRow {
+  id: string;
+  name: string;
+  color: string;
+  invite_code: string;
+  timezone: string;
+  day_start: string;
+  night_start: string;
+  min_staff_day: number;
+  min_staff_night: number;
+  min_rest_hours: number;
+  min_change_notice_hours: number;
+}
+export interface MemberRow {
+  group_id: string;
+  user_id: string;
+  role: 'member' | 'manager';
+  on_duty: boolean;
+}
+export interface JoinRequestRow {
+  id: string;
+  group_id: string;
+  user_id: string;
+  pattern: PatternDraft;
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  note: string | null;
+  created_at: string;
+  decided_at: string | null;
+  decided_by: string | null;
+}
+export interface PersonRow {
+  id: string;
+  full_name: string | null;
+  avatar_url: string | null;
+}
+export interface RemoteSnapshot {
+  groups: GroupRow[];
+  members: MemberRow[];
+  joinRequests: JoinRequestRow[];
+  people: PersonRow[];
+}
+export interface InviteMatch {
+  id: string;
+  name: string;
+  color: string;
+  memberCount: number;
+  managerName: string | null;
+  /** 'HH:mm' */
+  dayStart: string;
+  /** 'HH:mm' */
+  nightStart: string;
+  timezone: string;
+}

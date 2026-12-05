@@ -116,7 +116,7 @@ function Wizard() {
         showBack={w.idx > 0}
         isReview={w.current === 'review'}
         wide={w.wide}
-        canContinue={w.canContinue}
+        canContinue={w.canContinue && !w.saving}
         onBack={w.back}
         onNext={w.next}
         onConfirm={w.save}

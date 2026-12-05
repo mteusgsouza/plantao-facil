@@ -9,7 +9,7 @@ import { ManagerGate } from '@/components/common/ManagerGate';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/button';
 import { formatMonth } from '@/lib/format';
-import { groupById, membersOfGroup, monthlyStats } from '@/lib/mock/selectors';
+import { dutyMembersOfGroup, groupById, monthlyStats } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { downloadCsv } from '@/lib/download';
 import { ReportCards } from './ReportCards';
@@ -30,7 +30,7 @@ function useReport(groupId: string) {
   const [sort, setSort] = useState<SortState>({ key: 'name', dir: 'asc' });
 
   const rows = useMemo(() => {
-    const list = membersOfGroup(state, groupId).map(({ user }): ReportRow => {
+    const list = dutyMembersOfGroup(state, groupId).map(({ user }): ReportRow => {
       const st = monthlyStats(state, { userId: user.id, groupId, month, now });
       return { ...st, id: user.id, name: user.name, swaps: st.swapsGiven + st.swapsReceived };
     });

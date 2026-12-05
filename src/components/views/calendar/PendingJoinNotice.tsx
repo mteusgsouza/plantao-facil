@@ -66,6 +66,8 @@ export function PendingJoinNotice({
 /** Um aviso para cada pedido de entrada pendente do usuário atual. */
 export function PendingJoinNotices({ className, ...props }: ComponentProps<'div'>) {
   const { state, currentUserId, decidePattern } = useMockStore();
+  // "Simular resposta" só existe para grupos de exemplo; nos grupos reais quem decide é o gerente de verdade.
+  const isDemo = (groupId: string) => !groupById(state, groupId)?.remote;
   const joins = state.patternRequests.filter(
     (r) => r.userId === currentUserId && r.kind === 'join' && r.status === 'pending',
   );
@@ -78,8 +80,8 @@ export function PendingJoinNotices({ className, ...props }: ComponentProps<'div'
           groupName={groupById(state, r.groupId)?.name ?? 'grupo'}
           managerName={managersOfGroup(state, r.groupId)[0]?.name}
           summary={patternSummary(r.pattern)}
-          onApprove={() => decidePattern(r.id, { decision: 'approved' })}
-          onReject={() => decidePattern(r.id, { decision: 'rejected' })}
+          onApprove={isDemo(r.groupId) ? () => void decidePattern(r.id, { decision: 'approved' }) : undefined}
+          onReject={isDemo(r.groupId) ? () => void decidePattern(r.id, { decision: 'rejected' }) : undefined}
         />
       ))}
     </div>

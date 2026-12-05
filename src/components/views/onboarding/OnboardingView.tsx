@@ -1,5 +1,6 @@
 'use client';
 
+import { Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { OnboardingFooter } from './OnboardingFooter';
 import { StepGroupSetup } from './StepGroupSetup';
@@ -23,16 +24,31 @@ function StepContent({ o }: { o: Onboarding }) {
     case 0:
       return <StepProfile me={o.me} name={o.shownName} onNameChange={o.setName} />;
     case 1:
-      return <StepGroupSetup form={o.form} onChange={o.patchForm} invite={o.invite} />;
+      return (
+        <StepGroupSetup
+          form={o.form}
+          onChange={o.patchForm}
+          invite={o.invite}
+          status={o.inviteStatus}
+          error={o.inviteError}
+        />
+      );
     case 2:
-      return <StepPermissions notif={o.notif} onNotif={o.setNotif} gcal={o.gcal} onGcal={o.setGcal} />;
+      return (
+        <StepPermissions
+          notif={o.notif}
+          onNotif={o.setNotif}
+          gcal={o.gcal}
+          onGcal={o.setGcal}
+          showGcal={!o.managerOnly}
+        />
+      );
     default:
-      return <StepReady name={o.shownName} join={o.form.mode === 'join'} />;
+      return <StepReady name={o.shownName} join={o.form.mode === 'join'} managerOnly={o.managerOnly} />;
   }
 }
 
-/** Onboarding em 4 passos (`/onboarding`): perfil, grupo, permissões e convite para cadastrar a escala. */
-export function OnboardingView() {
+function OnboardingContent() {
   const o = useOnboarding();
   const router = useRouter();
   if (!o.hydrated) return <OnboardingLoading />;
@@ -50,7 +66,17 @@ export function OnboardingView() {
         step={o.step}
         lastStep={ONBOARDING_STEPS.length - 1}
         groupReady={o.groupReady}
+        busy={o.creating}
         mode={o.form.mode}
+        managerOnly={o.managerOnly}
+        onInviteTeam={() => {
+          o.finish();
+          router.push('/gerente/membros');
+        }}
+        onGoPanel={() => {
+          o.finish();
+          router.push('/gerente');
+        }}
         onNext={o.next}
         onBack={o.back}
         onConfirmGroup={o.confirmGroup}
@@ -58,7 +84,7 @@ export function OnboardingView() {
           o.finish();
           router.push(
             o.form.mode === 'join'
-              ? `/escala/nova?from=onboarding&join=1&group=${o.invite?.groupId ?? ''}`
+              ? `/escala/nova?from=onboarding&join=1&group=${o.invite?.groupId ?? ''}&code=${encodeURIComponent(o.invite?.code ?? '')}`
               : `/escala/nova?from=onboarding&group=${o.createdGroupId ?? ''}`,
           );
         }}
@@ -68,5 +94,14 @@ export function OnboardingView() {
         }}
       />
     </main>
+  );
+}
+
+/** Onboarding em 4 passos (`/onboarding`): perfil, grupo, permissões e convite para cadastrar a escala. */
+export function OnboardingView() {
+  return (
+    <Suspense fallback={<OnboardingLoading />}>
+      <OnboardingContent />
+    </Suspense>
   );
 }

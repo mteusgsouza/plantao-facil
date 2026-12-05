@@ -9,7 +9,13 @@ export interface OnboardingFooterProps extends ComponentProps<'div'> {
   /** Último passo (0-based). */
   lastStep: number;
   groupReady: boolean;
+  /** Criando o grupo: desabilita o botão do passo do grupo. */
+  busy?: boolean;
   mode: 'join' | 'create';
+  /** Criou o grupo só para gerenciar (G-09): o último passo convida a equipe em vez de pedir a escala. */
+  managerOnly?: boolean;
+  onInviteTeam?: () => void;
+  onGoPanel?: () => void;
   onNext: () => void;
   onBack: () => void;
   onConfirmGroup: () => void;
@@ -21,13 +27,14 @@ const BIG = 'h-12 w-full text-base';
 
 type PrimaryActionProps = Pick<
   OnboardingFooterProps,
-  'step' | 'lastStep' | 'groupReady' | 'mode' | 'onNext' | 'onConfirmGroup' | 'onCreateSchedule'
+  'step' | 'lastStep' | 'groupReady' | 'busy' | 'mode' | 'onNext' | 'onConfirmGroup' | 'onCreateSchedule'
 >;
 
 function PrimaryAction({
   step,
   lastStep,
   groupReady,
+  busy,
   mode,
   onNext,
   onConfirmGroup,
@@ -42,8 +49,8 @@ function PrimaryAction({
   }
   if (step === 1) {
     return (
-      <Button size="lg" className={BIG} disabled={!groupReady} onClick={onConfirmGroup}>
-        {mode === 'join' ? 'Pedir para entrar' : 'Criar grupo'}
+      <Button size="lg" className={BIG} disabled={!groupReady || busy} onClick={onConfirmGroup}>
+        {mode === 'join' ? 'Pedir para entrar' : busy ? 'Criando…' : 'Criar grupo'}
       </Button>
     );
   }
@@ -59,7 +66,11 @@ export function OnboardingFooter({
   step,
   lastStep,
   groupReady,
+  busy,
   mode,
+  managerOnly,
+  onInviteTeam,
+  onGoPanel,
   onNext,
   onBack,
   onConfirmGroup,
@@ -68,12 +79,25 @@ export function OnboardingFooter({
   className,
   ...props
 }: OnboardingFooterProps) {
+  if (managerOnly && step === lastStep) {
+    return (
+      <div data-slot="onboarding-footer" {...props} className={cn('space-y-2', className)}>
+        <Button size="lg" className={BIG} onClick={onInviteTeam}>
+          Convidar a equipe
+        </Button>
+        <Button variant="ghost" size="lg" className={BIG} onClick={onGoPanel}>
+          Ir para o painel
+        </Button>
+      </div>
+    );
+  }
   return (
     <div data-slot="onboarding-footer" {...props} className={cn('space-y-2', className)}>
       <PrimaryAction
         step={step}
         lastStep={lastStep}
         groupReady={groupReady}
+        busy={busy}
         mode={mode}
         onNext={onNext}
         onConfirmGroup={onConfirmGroup}

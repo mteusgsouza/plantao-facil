@@ -1,6 +1,6 @@
 # Meu Plantão
 
-PWA de escalas de plantão (pt-BR). Fase 1 em andamento: login real com Google (Supabase Auth); o resto ainda usa dados falsos (`src/lib/mock/`). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
+PWA de escalas de plantão (pt-BR). Fase 2 em andamento: login real com Google (Supabase Auth) e grupos, membros e convites no Supabase; escalas, plantões e pedidos ainda usam dados falsos (`src/lib/mock/`). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
 
 ```
 npm run dev     # http://localhost:3000  (sem sessão vai para /login)
@@ -112,6 +112,13 @@ Supabase › Project Settings › API (Project URL e Publishable key). A chave s
 `America/Sao_Paulo`, silêncio 22:00–06:00, `onboarded_at`), o trigger que cria o perfil no primeiro login a partir dos
 dados do Google e o RLS. Aplicar: colar no SQL Editor do painel e rodar, ou pela CLI:
 `npx supabase login`, `npx supabase link --project-ref <ref>` e `npx supabase db push --remote` (sem `--remote` a CLI 3.5 manda para o banco local).
+
+**Grupos (Fase 2):** `supabase/migrations/20261202000000_groups.sql` cria `groups`, `group_members` e
+`group_join_requests` com RLS e as RPCs `create_group`, `find_group_by_invite`, `request_join`, `cancel_join_request`,
+`decide_join_request`, `set_member_role` e `group_people` (regra A-10). No cliente, `src/lib/groups/`: `rows.ts`
+(linhas), `api.ts` (wrappers finos, `groupPatchToRow`), `merge.ts` (`mergeRemote`, `groupFromInvite`, puros e
+testados), `ids.ts` (uuid do usuário logado ↔ `u1`) e `useRemoteGroupsSync.ts` (busca o snapshot e aplica no store).
+Contrato da fase em `docs/briefs/fase-2-grupos.md`.
 
 **Local:** `supabase/config.jsonc` (gerado por `supabase init`; a CLI 3.5 usa JSONC em vez de `config.toml`).
 `npx supabase start` (precisa de Docker) sobe banco e auth locais e aplica as migrations. Para o Google local, defina no ambiente

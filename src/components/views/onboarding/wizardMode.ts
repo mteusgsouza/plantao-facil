@@ -12,11 +12,9 @@ export interface WizardModeInput {
 /** Textos do assistente conforme o caso: cadastro, pedido de mudança ou mudança direta do gerente. */
 export function wizardMode({ join, isManager, hasCurrent }: WizardModeInput) {
   const direct = isManager && !join;
-  const title = direct
-    ? 'Mudar minha escala'
-    : hasCurrent && !join
-      ? 'Pedir mudança de escala'
-      : 'Cadastrar minha escala';
+  // Sem escala atual é sempre cadastro, inclusive para o gerente (primeiro acesso de quem criou o grupo).
+  const title =
+    !hasCurrent || join ? 'Cadastrar minha escala' : direct ? 'Mudar minha escala' : 'Pedir mudança de escala';
   return { direct, title, confirmLabel: direct ? 'Salvar escala' : 'Enviar pedido' };
 }
 

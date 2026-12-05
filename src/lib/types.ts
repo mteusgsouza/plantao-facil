@@ -25,6 +25,8 @@ export interface Group {
   minRestHours: number;
   /** Antecedência mínima (horas) para pedir desfazer troca / pedir de volta (padrão 48). */
   minChangeNoticeHours: number;
+  /** Grupo real (Supabase), mesclado no estado do mock; ausente = grupo de exemplo do mock. */
+  remote?: boolean;
 }
 export interface GroupMember {
   groupId: string;
@@ -32,6 +34,8 @@ export interface GroupMember {
   role: Role;
   /** 'pending': pediu para entrar e aguarda o gerente (não é membro ativo). Ausente = ativo. */
   status?: 'pending' | 'active';
+  /** Faz plantão neste grupo (G-09). Ausente = true; só gerente pode ser `false` ("Só gestão"). */
+  onDuty?: boolean;
 }
 export interface SchedulePattern {
   id: string;

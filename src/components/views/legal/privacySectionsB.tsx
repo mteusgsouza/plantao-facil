@@ -68,7 +68,10 @@ export const PRIVACY_SECTIONS_B: LegalSection[] = [
     body: (
       <p>
         Usamos apenas cookies essenciais, para manter você conectado, e o armazenamento local do navegador para guardar
-        preferências, como o tema claro ou escuro. Não usamos cookies de publicidade nem de análise de comportamento.
+        preferências, como o tema claro ou escuro, e, durante o beta, seus dados de escala, plantões, pedidos e
+        compromissos, separados por conta. Eles continuam no aparelho depois que você sai, para estarem lá quando você
+        voltar; para apagá-los, limpe os dados do site no navegador. Não usamos cookies de publicidade nem de análise de
+        comportamento.
       </p>
     ),
   },

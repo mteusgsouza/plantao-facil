@@ -20,6 +20,8 @@ export default defineConfig({
         // Provider React + useSyncExternalStore sobre localStorage: so cola. A logica pura mora em
         // mock/persist.ts e mock/actions/** (testadas); cobrir o provider exigiria jsdom + testing-library.
         'src/lib/mock/store.tsx',
+        // Costura entre o store e as actions puras (mesmas chamadas de antes, só que agrupadas).
+        'src/lib/mock/mockFallbacks.ts',
         // Provider do next-themes + efeito que sincroniza o <meta theme-color>: só cola, sem regra de negócio.
         'src/lib/ui/theme-provider.tsx',
         // Cola com o Supabase (clientes, cookies do proxy, hook de perfil e OAuth): depende de rede/navegador/Next.
@@ -28,6 +30,9 @@ export default defineConfig({
         'src/lib/supabase/server.ts',
         'src/lib/supabase/proxy.ts',
         'src/lib/auth/useAuthProfile.ts',
+        // Hooks React de cola (efeitos do navegador / estado de UI), sem regra de negócio.
+        'src/lib/groups/useRemoteGroupsSync.ts',
+        'src/lib/ui/useBusy.ts',
         '**/*.test.{ts,tsx}',
         '**/*.d.ts',
       ],

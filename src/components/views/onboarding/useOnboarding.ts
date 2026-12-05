@@ -2,11 +2,13 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { findGroupByInvite } from '@/lib/invite';
+import { useSearchParams } from 'next/navigation';
 import { withProfile } from '@/lib/auth/profile';
 import { updateMyProfile, useAuthProfile } from '@/lib/auth/useAuthProfile';
-import { membersOfGroup, userById } from '@/lib/mock/selectors';
+import { userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { useBusy } from '@/lib/ui/useBusy';
+import { useInviteLookup } from './useInviteLookup';
 
 export const ONBOARDING_STEPS = ['Você', 'Grupo', 'Permissões', 'Escala'];
 
@@ -18,6 +20,8 @@ export interface GroupForm {
   nightStart: string;
   minDay: number;
   minNight: number;
+  /** Criando: o criador também faz plantão? (G-09; padrão: não, só gerencia). */
+  onDuty: boolean;
 }
 
 const INITIAL_GROUP: GroupForm = {
@@ -28,26 +32,27 @@ const INITIAL_GROUP: GroupForm = {
   nightStart: '19:00',
   minDay: 3,
   minNight: 2,
+  onDuty: false,
 };
 
 const isGroupReady = (f: GroupForm, found: boolean) => (f.mode === 'join' ? found : f.name.trim().length > 0);
 
-/** Estado do onboarding (4 passos) e dados de exemplo do grupo que a pessoa "encontra" pelo convite. */
+/** Estado do onboarding (4 passos) e o grupo que a pessoa encontra pelo convite (`?code=` já vem preenchido). */
 export function useOnboarding() {
   const { state, hydrated, currentUserId, createGroup } = useMockStore();
   const [step, setStep] = useState(0);
   const [name, setName] = useState<string | null>(null);
-  const [form, setForm] = useState<GroupForm>(INITIAL_GROUP);
+  const params = useSearchParams();
+  const [form, setForm] = useState<GroupForm>(() => ({ ...INITIAL_GROUP, code: params.get('code') ?? '' }));
+  const { busy: creating, run } = useBusy();
   const [notif, setNotif] = useState(true);
   const [gcal, setGcal] = useState(false);
   const [createdGroupId, setCreatedGroupId] = useState<string | null>(null);
 
   const { profile } = useAuthProfile();
-  // Nome, e-mail e foto do Google (perfil real); o grupo de exemplo ainda vem do mock.
+  // Nome, e-mail e foto do Google (perfil real).
   const me = withProfile(userById(state, currentUserId), profile);
-  const found = findGroupByInvite(state.groups, form.code);
-  const foundMembers = found ? membersOfGroup(state, found.id) : [];
-  const manager = foundMembers.find((m) => m.role === 'manager')?.user;
+  const lookup = useInviteLookup(form.code);
 
   const advance = () => setStep((s) => Math.min(ONBOARDING_STEPS.length - 1, s + 1));
   /** No passo 1, grava no perfil o nome que a pessoa confirmou (se mudou). */
@@ -66,11 +71,14 @@ export function useOnboarding() {
     setName,
     form,
     patchForm: (patch: Partial<GroupForm>) => setForm((f) => ({ ...f, ...patch })),
-    groupReady: isGroupReady(form, !!found),
-    invite: found
-      ? { groupId: found.id, groupName: found.name, members: foundMembers.length, manager: manager?.name ?? '—' }
-      : null,
+    groupReady: isGroupReady(form, lookup.status === 'found'),
+    invite: lookup.invite,
+    inviteStatus: lookup.status,
+    inviteError: lookup.error,
+    creating,
     createdGroupId,
+    /** Criou o grupo só para gerenciar: sem Google Agenda nem cadastro de escala. */
+    managerOnly: form.mode === 'create' && !form.onDuty,
     notif,
     setNotif,
     gcal,
@@ -83,19 +91,25 @@ export function useOnboarding() {
         void updateMyProfile(profile.id, { onboarded_at: new Date().toISOString() });
     },
     confirmGroup: () => {
-      if (form.mode === 'create') {
-        const id = createGroup({
-          name: form.name,
-          dayStart: form.dayStart,
-          nightStart: form.nightStart,
-          minStaffDay: form.minDay,
-          minStaffNight: form.minNight,
-        });
-        if (!id) return;
-        setCreatedGroupId(id);
-        toast.success(`Grupo "${form.name.trim()}" criado`);
-      }
-      advance();
+      if (form.mode !== 'create') return advance();
+      void run(async () => {
+        try {
+          const id = await createGroup({
+            name: form.name,
+            dayStart: form.dayStart,
+            nightStart: form.nightStart,
+            minStaffDay: form.minDay,
+            minStaffNight: form.minNight,
+            onDuty: form.onDuty,
+          });
+          if (!id) return;
+          setCreatedGroupId(id);
+          toast.success(`Grupo "${form.name.trim()}" criado`);
+          advance();
+        } catch (e) {
+          toast.error(e instanceof Error ? e.message : 'Não foi possível criar o grupo.');
+        }
+      });
     },
   };
 }

@@ -10,10 +10,20 @@ export interface StepPermissionsProps extends ComponentProps<'div'> {
   onNotif: (v: boolean) => void;
   gcal: boolean;
   onGcal: (v: boolean) => void;
+  /** Esconde o Google Agenda (quem só gerencia o grupo não tem escala nem compromissos a cruzar). */
+  showGcal?: boolean;
 }
 
 /** Passo 3: notificações e Google Agenda. */
-export function StepPermissions({ notif, onNotif, gcal, onGcal, className, ...props }: StepPermissionsProps) {
+export function StepPermissions({
+  notif,
+  onNotif,
+  gcal,
+  onGcal,
+  showGcal = true,
+  className,
+  ...props
+}: StepPermissionsProps) {
   return (
     <div data-slot="step-permissions" {...props} className={cn('space-y-5', className)}>
       <div className="space-y-1">
@@ -28,14 +38,16 @@ export function StepPermissions({ notif, onNotif, gcal, onGcal, className, ...pr
         onCheckedChange={onNotif}
         description="Lembretes de plantão, trocas e convites. Os avisos respeitam seu sono: nada toca no seu horário de silêncio."
       />
-      <SettingSwitchRow
-        variant="card"
-        icon={<CalendarCheck className="size-5" />}
-        title="Google Agenda"
-        checked={gcal}
-        onCheckedChange={onGcal}
-        description="Compromissos pessoais viram horários indisponíveis, para evitar conflito com plantões. Seu gerente só vê “indisponível”."
-      />
+      {showGcal ? (
+        <SettingSwitchRow
+          variant="card"
+          icon={<CalendarCheck className="size-5" />}
+          title="Google Agenda"
+          checked={gcal}
+          onCheckedChange={onGcal}
+          description="Seus compromissos do Google aparecem só para você, para avisar quando baterem com um plantão. Ninguém do grupo vê."
+        />
+      ) : null}
     </div>
   );
 }
