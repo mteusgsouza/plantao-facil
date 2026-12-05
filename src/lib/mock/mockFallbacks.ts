@@ -1,6 +1,7 @@
 import * as A from './actions';
-import type { Persisted, ActionResult } from './persist';
+import { acceptSwapResult, type Persisted, type ActionResult } from './persist';
 import type { MockFallbacks } from './remoteActions';
+import type { SwapMockFallbacks } from './remoteSwapActions';
 import { CURRENT_USER_ID } from './seed';
 import type { MockState } from '../types';
 
@@ -13,8 +14,34 @@ export interface MockFallbackDeps {
 }
 
 /** Versões só-mock das ações que também existem remotas (alternativa para os grupos de exemplo). */
-export function createMockFallbacks({ getPersisted, update, commit, decided }: MockFallbackDeps): MockFallbacks {
+export function createMockFallbacks({
+  getPersisted,
+  update,
+  commit,
+  decided,
+}: MockFallbackDeps): MockFallbacks & SwapMockFallbacks {
+  /** Aplica a action e devolve o id, ou '' se ela não alterou o estado (pedido não permitido). */
+  const created = (prefix: string, fn: (s: MockState, id: string) => MockState): string => {
+    const id = A.newId(prefix);
+    const before = getPersisted().state;
+    update((s) => fn(s, id));
+    return getPersisted().state === before ? '' : id;
+  };
   return {
+    requestSwap: (input) => {
+      const id = A.newId('sw');
+      update((s) => A.requestSwap(s, id, input));
+      return id;
+    },
+    requestUndo: (input) => created('sw', (s, id) => A.requestUndo(s, id, { ...input, userId: CURRENT_USER_ID })),
+    requestReturn: (input) => created('sw', (s, id) => A.requestReturn(s, id, { ...input, userId: CURRENT_USER_ID })),
+    acceptSwap: (swapId, acceptedShiftId) => {
+      const before = getPersisted().state;
+      update((s) => A.acceptSwap(s, swapId, acceptedShiftId));
+      return acceptSwapResult(before, getPersisted().state !== before, swapId, acceptedShiftId);
+    },
+    rejectSwap: (swapId) => update((s) => A.rejectSwap(s, swapId)),
+    cancelSwap: (swapId) => update((s) => A.cancelSwap(s, swapId)),
     createGroup: (input) => {
       const id = A.newId('g');
       const state = A.createGroup(getPersisted().state, id, { ...input, userId: CURRENT_USER_ID });

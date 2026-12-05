@@ -102,13 +102,15 @@ export function SwapOfferStep({
         rows={3}
         value={message}
         onChange={(e) => onMessageChange(e.target.value)}
-        placeholder="Mensagem (opcional)"
+        placeholder="Mensagem para a pessoa (obrigatória)"
         aria-label="Mensagem"
       />
       <NegotiationNotice name={name} className="mt-3" />
       <div className="mt-3 rounded-xl border bg-muted/40 p-3">
         <div className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Resumo</div>
-        <p className="mt-1 text-sm">{canSend ? summary : 'Marque ao menos uma data ou escolha "Sem contrapartida".'}</p>
+        <p className="mt-1 text-sm">
+          {canSend ? summary : 'Marque ao menos uma data (ou "Sem contrapartida") e escreva uma mensagem.'}
+        </p>
       </div>
       <Button className="mt-3 h-11 w-full" disabled={!canSend} onClick={onSend}>
         <Send /> Enviar pedido

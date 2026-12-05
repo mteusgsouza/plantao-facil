@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { dayLabel, formatDateTime } from '@/lib/format';
 import { shiftById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { useBusy } from '@/lib/ui/useBusy';
 import type { Shift, SwapRequest } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { ShiftLine } from '@/components/shift/ShiftLine';
@@ -18,6 +19,7 @@ export interface SentSwapCardProps extends Omit<ComponentProps<'li'>, 'children'
 
 export function SentSwapCard({ swap, className, ...props }: SentSwapCardProps) {
   const { state, cancelSwap } = useMockStore();
+  const { busy, run } = useBusy();
   const target = userById(state, swap.targetId);
   const rs = shiftById(state, swap.requesterShiftId);
   const offered = swap.offeredShiftIds.map((id) => shiftById(state, id)).filter((s): s is Shift => !!s);
@@ -49,10 +51,14 @@ export function SentSwapCard({ swap, className, ...props }: SentSwapCardProps) {
       <Button
         variant="outline"
         className="mt-3 h-11 w-full"
-        onClick={() => {
-          cancelSwap(swap.id);
-          toast('Pedido cancelado');
-        }}
+        disabled={busy}
+        onClick={() =>
+          run(async () => {
+            const r = await cancelSwap(swap.id);
+            if (r.ok) toast('Pedido cancelado');
+            else toast.error(r.error ?? 'Não foi possível cancelar o pedido.');
+          })
+        }
       >
         Cancelar pedido
       </Button>

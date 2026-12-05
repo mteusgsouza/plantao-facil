@@ -2,6 +2,7 @@ import type { AbsenceType, ExtraInviteStatus, Group, MockState, NotificationPref
 import type * as A from './actions';
 import type { ActionResult } from './persist';
 import type { PatternRequestInput, PatternRequestResult } from './remoteActions';
+import type { SwapSendResult } from './remoteSwapActions';
 
 // ---- API pública do store ----
 export interface MockStore {
@@ -18,17 +19,16 @@ export interface MockStore {
 
   /** Gera a escala recorrente do usuário atual. Retorna o id do padrão. */
   createPattern: (input: A.CreatePatternInput) => string;
-  /** Retorna o id da troca. */
-  requestSwap: (input: A.RequestSwapInput) => string;
-  /** Pede para desfazer uma troca direta aceita (mensagem obrigatória). Retorna o id ('' se não for permitido: antecedência, plantão que mudou de mãos...). */
-  requestUndo: (input: Omit<A.RequestUndoInput, 'userId' | 'now'>) => string;
-  /** Pede de volta um plantão que passou adiante (mensagem obrigatória). Retorna o id ('' se não for permitido). */
-  requestReturn: (input: Omit<A.RequestReturnInput, 'userId' | 'now'>) => string;
-  /** Aceita troca, pedido de desfazer ou de devolução. Sem acceptedShiftId usa a primeira oferecida (se houver). */
-  /** Recusa (ok: false + error) se gerar plantões sobrepostos. */
-  acceptSwap: (swapId: string, acceptedShiftId?: string) => ActionResult;
-  rejectSwap: (swapId: string) => void;
-  cancelSwap: (swapId: string) => void;
+  /** Pede troca (mensagem obrigatória). Em grupo real vai ao Supabase. Retorna o id (`id` vazio + `error` se recusado). */
+  requestSwap: (input: A.RequestSwapInput) => Promise<SwapSendResult>;
+  /** Pede para desfazer uma troca direta aceita (mensagem obrigatória). `id` vazio + `error` se não for permitido (antecedência, plantão que mudou de mãos...). */
+  requestUndo: (input: Omit<A.RequestUndoInput, 'userId' | 'now'>) => Promise<SwapSendResult>;
+  /** Pede de volta um plantão que passou adiante (mensagem obrigatória). `id` vazio + `error` se não for permitido. */
+  requestReturn: (input: Omit<A.RequestReturnInput, 'userId' | 'now'>) => Promise<SwapSendResult>;
+  /** Aceita troca, pedido de desfazer ou de devolução. Sem acceptedShiftId usa a primeira oferecida (se houver). Em grupo real o aceite é uma transação no banco; ok: false + error se não valer mais (sobreposição, antecedência, plantão que mudou de mãos). */
+  acceptSwap: (swapId: string, acceptedShiftId?: string) => Promise<ActionResult>;
+  rejectSwap: (swapId: string) => Promise<ActionResult>;
+  cancelSwap: (swapId: string) => Promise<ActionResult>;
   markAbsence: (input: { shiftId: string; type: AbsenceType; note?: string; attachmentName?: string }) => string;
   addPersonalEvent: (input: A.AddPersonalEventInput) => string;
   removePersonalEvent: (id: string) => void;
@@ -82,4 +82,10 @@ export type RemoteAware =
   | 'updateGroup'
   | 'setMemberRole'
   | 'setMyOnDuty'
+  | 'requestSwap'
+  | 'requestUndo'
+  | 'requestReturn'
+  | 'acceptSwap'
+  | 'rejectSwap'
+  | 'cancelSwap'
   | 'refreshRemote';

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, type ComponentProps } from 'react';
-import { toast } from 'sonner';
 import { PersonalConflictNotice } from '@/components/common/PersonalConflictNotice';
 import { SwapStatusBadge } from '@/components/common/StatusBadge';
 import { UserAvatar } from '@/components/common/UserAvatar';
@@ -10,6 +9,7 @@ import { TransferTimeline } from '@/components/shift/TransferTimeline';
 import { Button } from '@/components/ui/button';
 import { firstName, formatDateTime } from '@/lib/format';
 import { shiftById, userById } from '@/lib/mock/selectors';
+import { isRemoteShiftId } from '@/lib/groups/mergeTransfers';
 import { useMockStore } from '@/lib/mock/store';
 import { historyOf, noticeLabel, swapKind } from '@/lib/schedule/transfers';
 import type { MockState, PersonalEvent, Shift, SwapRequest } from '@/lib/types';
@@ -17,6 +17,7 @@ import { SWAP_KIND_LABEL } from '@/lib/ui/transferLabels';
 import { cn } from '@/lib/utils';
 import { OfferedDates } from './OfferedDates';
 import { transferPersonalConflicts } from './swap-conflicts';
+import { useTransferResponses } from './useTransferResponses';
 
 export interface TransferRequestCardProps extends Omit<ComponentProps<'li'>, 'children'> {
   /** Pedido de desfazer troca (`undo`) ou de devolução (`return`). */
@@ -88,7 +89,8 @@ function ReturnOffer({
 
 /** Pedido de desfazer troca / devolução na aba Trocas: antecedência, mensagem, cadeia e (enviado) simulação do aceite. */
 export function TransferRequestCard({ swap, side, className, ...props }: TransferRequestCardProps) {
-  const { state, now, acceptSwap, rejectSwap, cancelSwap } = useMockStore();
+  const { state, now } = useMockStore();
+  const { busy, accept, reject, cancel } = useTransferResponses(swap);
   const [choice, setChoice] = useState('');
   const kind = swapKind(swap);
   const received = side === 'received';
@@ -97,16 +99,6 @@ export function TransferRequestCard({ swap, side, className, ...props }: Transfe
   const offered = kind === 'return' ? swap.offeredShiftIds.flatMap((id) => shiftById(state, id) ?? []) : [];
   const needsChoice = received && offered.length > 0;
   if (!rs) return null;
-
-  const accept = (shiftId?: string) => {
-    const r = acceptSwap(swap.id, shiftId);
-    if (r.ok) toast.success(kind === 'undo' ? 'Troca desfeita' : 'Plantão devolvido');
-    else toast.error(r.error ?? 'Não foi possível aceitar o pedido.');
-  };
-  const reject = (text: string) => {
-    rejectSwap(swap.id);
-    toast(text);
-  };
 
   return (
     <li
@@ -148,15 +140,16 @@ export function TransferRequestCard({ swap, side, className, ...props }: Transfe
         <ReceivedActions
           events={transferPersonalConflicts(state, swap, choice || undefined)}
           acceptDisabled={needsChoice && !choice}
+          busy={busy}
           onAccept={() => accept(choice || undefined)}
           onReject={() => reject('Pedido recusado')}
         />
       ) : (
         <SentActions
-          onCancel={() => {
-            cancelSwap(swap.id);
-            toast('Pedido cancelado');
-          }}
+          busy={busy}
+          /* A simulação da resposta só existe nos grupos de exemplo; em grupo real quem responde é a outra pessoa. */
+          demo={!isRemoteShiftId(swap.requesterShiftId)}
+          onCancel={cancel}
           onAccept={() => accept()}
           onReject={() => reject('Recusa simulada')}
           who={first(state, swap.targetId)}
@@ -173,11 +166,13 @@ export function TransferRequestCard({ swap, side, className, ...props }: Transfe
 function ReceivedActions({
   events,
   acceptDisabled,
+  busy,
   onAccept,
   onReject,
 }: {
   events: PersonalEvent[];
   acceptDisabled: boolean;
+  busy: boolean;
   onAccept: () => void;
   onReject: () => void;
 }) {
@@ -185,10 +180,10 @@ function ReceivedActions({
     <>
       <PersonalConflictNotice events={events} className="mt-3" />
       <div className="mt-3 flex gap-2">
-        <Button className="h-11 flex-1" disabled={acceptDisabled} onClick={onAccept}>
+        <Button className="h-11 flex-1" disabled={acceptDisabled || busy} onClick={onAccept}>
           Aceitar
         </Button>
-        <Button variant="outline" className="h-11 flex-1" onClick={onReject}>
+        <Button variant="outline" className="h-11 flex-1" disabled={busy} onClick={onReject}>
           Recusar
         </Button>
       </div>
@@ -207,11 +202,15 @@ function ChainBox({ shift, users, viewerId }: { shift: Shift; users: MockState['
 
 /** Enviado: cancelar + simulação da resposta da outra pessoa (só no protótipo, não dá para logar como ela). */
 function SentActions({
+  busy,
+  demo,
   onCancel,
   onAccept,
   onReject,
   who,
 }: {
+  busy: boolean;
+  demo: boolean;
   onCancel: () => void;
   onAccept: () => void;
   onReject: () => void;
@@ -219,20 +218,22 @@ function SentActions({
 }) {
   return (
     <div className="mt-3 space-y-2">
-      <Button variant="outline" className="h-11 w-full" onClick={onCancel}>
+      <Button variant="outline" className="h-11 w-full" disabled={busy} onClick={onCancel}>
         Cancelar pedido
       </Button>
-      <div data-slot="demo-actions" className="rounded-lg border border-dashed p-2">
-        <p className="mb-1.5 text-xs text-muted-foreground">Protótipo: simule a resposta de {who}.</p>
-        <div className="flex gap-2">
-          <Button variant="outline" className="h-11 flex-1 px-2 text-xs" onClick={onAccept}>
-            Simular aceite
-          </Button>
-          <Button variant="outline" className="h-11 flex-1 px-2 text-xs" onClick={onReject}>
-            Simular recusa
-          </Button>
+      {demo ? (
+        <div data-slot="demo-actions" className="rounded-lg border border-dashed p-2">
+          <p className="mb-1.5 text-xs text-muted-foreground">Protótipo: simule a resposta de {who}.</p>
+          <div className="flex gap-2">
+            <Button variant="outline" className="h-11 flex-1 px-2 text-xs" onClick={onAccept}>
+              Simular aceite
+            </Button>
+            <Button variant="outline" className="h-11 flex-1 px-2 text-xs" onClick={onReject}>
+              Simular recusa
+            </Button>
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

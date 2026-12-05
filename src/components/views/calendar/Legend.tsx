@@ -65,6 +65,13 @@ export function Legend({ className }: { className?: string }) {
               <li className="flex items-center gap-2">
                 <Moon className="size-3.5 shrink-0" aria-hidden /> Noturno (19h–07h)
               </li>
+              <li className="flex items-center gap-2">
+                <span
+                  className="size-3 shrink-0 rounded-full border border-dashed border-muted-foreground/60"
+                  aria-hidden
+                />
+                Passado adiante
+              </li>
               {MARKS.map((i) => (
                 <li key={i.tone} className="flex items-center gap-2">
                   <span className={cn('size-3 shrink-0 rounded-full', TONES[i.tone].dot)} aria-hidden />

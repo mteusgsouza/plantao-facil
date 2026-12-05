@@ -2,6 +2,7 @@
 
 import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { useMockStore } from '@/lib/mock/store';
+import type { GivenAway } from '@/lib/schedule/givenAway';
 import type { PersonalEvent, Shift } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { buildDayMarks, dayKey } from './myCalendarData';
@@ -14,6 +15,8 @@ export interface MyMonthSectionProps extends Omit<React.ComponentProps<'div'>, '
   onSelectDay: (d: Date) => void;
   shiftsByDay: Map<string, Shift[]>;
   eventsByDay: Map<string, PersonalEvent[]>;
+  /** Plantões que a pessoa passou adiante (só exibição). */
+  givenByDay?: Map<string, GivenAway[]>;
   /** Painel do dia ao lado da grade (desktop). */
   aside?: React.ReactNode;
 }
@@ -26,6 +29,7 @@ export function MyMonthSection({
   onSelectDay,
   shiftsByDay,
   eventsByDay,
+  givenByDay,
   aside,
   className,
   ...props
@@ -46,7 +50,12 @@ export function MyMonthSection({
         getDayMarks={(date) =>
           buildDayMarks(shiftsByDay.get(dayKey(date)) ?? [], !!eventsByDay.get(dayKey(date))?.length, groupOf)
         }
-        renderDay={(date) => <MyDayCell shifts={shiftsByDay.get(dayKey(date)) ?? []} />}
+        renderDay={(date) => (
+          <MyDayCell
+            shifts={shiftsByDay.get(dayKey(date)) ?? []}
+            given={(givenByDay?.get(dayKey(date)) ?? []).map((g) => g.shift)}
+          />
+        )}
       />
       {aside}
     </div>

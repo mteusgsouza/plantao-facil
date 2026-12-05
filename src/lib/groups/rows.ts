@@ -66,6 +66,45 @@ export interface PersonalEventRow {
   note: string | null;
   source: 'manual' | 'google';
 }
+/** Evento da cadeia de um plantão (`shift_transfers`); o RLS só entrega a cadeia a quem está nela e ao gerente (T-06). */
+export interface TransferRow {
+  seq: number;
+  type: 'swap' | 'cover' | 'undo' | 'return' | 'extra' | 'leave';
+  from_user_id: string;
+  to_user_id: string;
+  at: string;
+  request_id: string | null;
+}
+/** Plantão que mudou de mãos (`shift_overrides`); sem o dono original (só a cadeia o revela) e com a cadeia embutida. */
+export interface ShiftOverrideRow {
+  id: string;
+  group_id: string;
+  pattern_id: string;
+  assigned_user_id: string;
+  starts_at: string;
+  ends_at: string;
+  period: 'day' | 'night';
+  kind: 'regular';
+  status: 'scheduled' | 'swapped';
+  shift_transfers?: TransferRow[] | null;
+}
+/** Pedido de troca, de desfazer ou de devolução (`swap_requests`). */
+export interface SwapRequestRow {
+  id: string;
+  group_id: string;
+  kind: 'swap' | 'undo' | 'return';
+  requester_id: string;
+  target_id: string;
+  requester_shift_id: string;
+  offered_shift_ids: string[];
+  accepted_shift_id: string | null;
+  message: string;
+  status: 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'expired';
+  undo_of: string | null;
+  created_at: string;
+  responded_at: string | null;
+  expires_at: string;
+}
 export interface RemoteSnapshot {
   groups: GroupRow[];
   members: MemberRow[];
@@ -77,6 +116,10 @@ export interface RemoteSnapshot {
   people: PersonRow[];
   /** Compromissos do próprio usuário que terminam desde o começo do mês anterior (A-12). Ausente = não buscados: os locais ficam como estão. */
   personalEvents?: PersonalEventRow[];
+  /** Plantões que mudaram de mãos e terminam desde o começo do mês anterior, com a cadeia permitida (A-14). */
+  overrides?: ShiftOverrideRow[];
+  /** Pedidos de troca, desfazer e devolver (os pendentes e os recentes) em que a pessoa é parte ou gerente do grupo. */
+  swapRequests?: SwapRequestRow[];
 }
 export interface InviteMatch {
   id: string;

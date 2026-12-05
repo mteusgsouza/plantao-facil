@@ -14,7 +14,7 @@ import { groupColorVars } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 import { DayPanel } from './DayPanel';
 import { PendingActions } from './PendingActions';
-import { PendingJoinNotices } from './PendingJoinNotice';
+import { PendingJoinNotices } from '@/components/common/PendingJoinNotice';
 import { Legend } from './Legend';
 import { MissingPatternNotice } from './MissingPatternNotice';
 import { MyCalendarList } from './MyCalendarList';
@@ -49,13 +49,14 @@ function MyCalendarBody({ className, ...props }: React.ComponentProps<'div'>) {
       !state.patterns.some((p) => p.userId === currentUserId && p.groupId === g.id && p.active) &&
       !patternRequestForUser(state, currentUserId, g.id),
   );
-  const { shiftsByDay, eventsByDay, listItems } = useMyCalendarData(month, groupFilter);
+  const { shiftsByDay, eventsByDay, givenByDay, listItems } = useMyCalendarData(month, groupFilter);
 
   const panel = (
     <DayPanel
       date={selected}
       shifts={shiftsByDay.get(dayKey(selected)) ?? []}
       events={eventsByDay.get(dayKey(selected)) ?? []}
+      given={givenByDay.get(dayKey(selected)) ?? []}
     />
   );
 
@@ -105,6 +106,7 @@ function MyCalendarBody({ className, ...props }: React.ComponentProps<'div'>) {
             }}
             shiftsByDay={shiftsByDay}
             eventsByDay={eventsByDay}
+            givenByDay={givenByDay}
             aside={isDesktop ? <div className="rounded-xl border bg-card p-4">{panel}</div> : null}
           />
         ) : (

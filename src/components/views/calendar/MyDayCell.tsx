@@ -83,14 +83,35 @@ function CellChips({ shifts }: { shifts: Shift[] }) {
   return <SingleChip shifts={shifts} paired={!!day && !!night} />;
 }
 
+/** Chip apagado do plantão que a pessoa passou adiante (só quando ela não tem outro plantão no dia). */
+function GivenChip({ shift }: { shift: Shift }) {
+  const { state } = useMockStore();
+  const g = state.groups.find((x) => x.id === shift.groupId);
+  return (
+    <ShiftChip
+      shift={shift}
+      label="cell"
+      givenAway
+      defaultStart={shift.period === 'day' ? g?.dayStart : g?.nightStart}
+      className="w-fit"
+    />
+  );
+}
+
 /** Conteúdo de uma célula do mês no calendário pessoal: chip(s) + "+N". Emenda aparece como chip "24h". */
-export function MyDayCell({ shifts, className, ...props }: { shifts: Shift[] } & React.ComponentProps<'div'>) {
+export function MyDayCell({
+  shifts,
+  given = [],
+  className,
+  ...props
+}: { shifts: Shift[]; given?: Shift[] } & React.ComponentProps<'div'>) {
   const isPair = shifts.some((s) => s.period === 'day') && shifts.some((s) => s.period === 'night');
   const rest = isPair ? shifts.length - 2 : shifts.length - 1;
 
   return (
     <div data-slot="my-day-cell" {...props} className={cn('contents', className)}>
       <CellChips shifts={shifts} />
+      {shifts.length === 0 && given[0] ? <GivenChip shift={given[0]} /> : null}
       {rest > 0 ? <span className="text-[10px] text-muted-foreground num">+{rest}</span> : null}
     </div>
   );

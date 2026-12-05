@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { CalendarOff, HandHelping, Repeat, type LucideIcon } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
+import { PendingJoinNotices } from '@/components/common/PendingJoinNotice';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { buttonVariants } from '@/components/ui/button';
@@ -48,6 +49,8 @@ export function RequestsView({ swapsPanel, className, ...props }: RequestsViewPr
   return (
     <div data-slot="requests-view" {...props} className={cn('pb-6', className)}>
       <PageHeader title="Pedidos" subtitle="Trocas, folgas e plantões extras" />
+      {/* Pedidos de entrada e de mudança de escala também contam no badge de Pedidos: aparecem aqui. */}
+      <PendingJoinNotices includeChanges className="mb-4" />
       <div className="grid grid-cols-3 gap-2">
         {ACTIONS.map(({ href, label: text, icon: Icon }) => (
           <Link

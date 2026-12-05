@@ -1,14 +1,14 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { addDays, format, startOfWeek } from 'date-fns';
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
 import { firstName, shiftWhen } from '@/lib/format';
 import { hasPendingLeave } from '@/lib/mock/requestSelectors';
 import { freeMembersFor, groupById, shiftById, shiftsForUser, swapCandidates, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
-import type { Shift } from '@/lib/types';
+import { noticeAllowed } from '@/lib/schedule/transfers';
+import type { MockState, Shift } from '@/lib/types';
+import { useSwapSend } from './useSwapSend';
 
 /** Plantões futuros do usuário que ainda podem ser passados (sem pedido pendente). */
 function useTradableShifts() {
@@ -20,7 +20,8 @@ function useTradableShifts() {
         (s.status === 'scheduled' || s.status === 'swapped') &&
         !pendingIds.has(s.id) &&
         !hasPendingLeave(state, s.id) &&
-        new Date(s.startsAt) > now,
+        new Date(s.startsAt) > now &&
+        noticeAllowed(state, s, now),
     );
   }, [state, currentUserId, now]);
 }
@@ -48,10 +49,31 @@ function buildSummary(
   return `Você pede que ${firstName(targetName)} cubra seu plantão de ${shiftWhen(shift)} ${tail}`;
 }
 
+/** Datas do colega que quem pede consegue cobrir (e que cumprem a antecedência do grupo real). */
+function candidatesFor({
+  state,
+  shift,
+  targetId,
+  now,
+}: {
+  state: MockState;
+  shift?: Shift;
+  targetId: string | null;
+  now: Date;
+}) {
+  if (!shift || !targetId) return [];
+  return swapCandidates(state, shift.id, targetId, now).filter((c) => noticeAllowed(state, c, now));
+}
+
+/** Há plantão escolhido, ao menos uma data (ou "sem contrapartida") e a mensagem obrigatória (T-04)? */
+function hasOfferAndMessage(i: { shift?: Shift; noCounter: boolean; offered: string[]; message: string }) {
+  return !!i.shift && (i.noCounter || i.offered.length > 0) && i.message.trim().length > 0;
+}
+
 /** Estado e derivações do fluxo "Pedir troca" (3 passos). */
 export function useSwapComposer(shiftParam: string | null) {
-  const { state, now, currentUserId, hydrated, requestSwap } = useMockStore();
-  const router = useRouter();
+  const { state, now, currentUserId, hydrated } = useMockStore();
+  const { busy, send: sendSwap } = useSwapSend();
 
   const [pickedShiftId, setPickedShiftId] = useState<string | null>(null);
   const [cleared, setCleared] = useState(false);
@@ -76,13 +98,11 @@ export function useSwapComposer(shiftParam: string | null) {
   }, [state, shift, currentUserId]);
   const filtered = colleagues.filter((m) => m.user.name.toLowerCase().includes(query.trim().toLowerCase()));
 
-  const candidates = useMemo(
-    () => (shift && targetId ? swapCandidates(state, shift.id, targetId, now) : []),
-    [state, shift, targetId, now],
-  );
+  const candidates = useMemo(() => candidatesFor({ state, shift, targetId, now }), [state, shift, targetId, now]);
   const weeks = useMemo(() => groupByWeek(candidates), [candidates]);
   const target = targetId ? userById(state, targetId) : undefined;
-  const canSend = !!shift && !!target && (noCounter || offered.length > 0);
+  // Mensagem obrigatória (T-04): a pessoa precisa saber por que está recebendo o pedido.
+  const canSend = !busy && !!target && hasOfferAndMessage({ shift, noCounter, offered, message });
 
   const chooseShift = (id: string | null) => {
     setPickedShiftId(id);
@@ -105,17 +125,7 @@ export function useSwapComposer(shiftParam: string | null) {
     if (on) setOffered([]);
   };
 
-  const send = () => {
-    if (!shift || !target) return;
-    requestSwap({
-      requesterShiftId: shift.id,
-      targetId: target.id,
-      offeredShiftIds: noCounter ? [] : offered,
-      message: message.trim() || undefined,
-    });
-    toast.success(`Pedido enviado para ${firstName(target.name)}`);
-    router.push('/pedidos?tab=trocas&sub=enviadas');
-  };
+  const send = () => shift && target && sendSwap({ shift, target, offered: noCounter ? [] : offered, message });
 
   const summary =
     shift && target

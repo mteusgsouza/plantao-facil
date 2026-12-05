@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { firstName } from '@/lib/format';
 import { groupById, shiftById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { useBusy } from '@/lib/ui/useBusy';
 import type { Shift, SwapRequest } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { AcceptSwapDialog } from './AcceptSwapDialog';
@@ -20,6 +21,7 @@ export interface ReceivedSwapCardProps extends Omit<ComponentProps<'li'>, 'child
 
 export function ReceivedSwapCard({ swap, className, ...props }: ReceivedSwapCardProps) {
   const { state, rejectSwap } = useMockStore();
+  const { busy, run } = useBusy();
   const requester = userById(state, swap.requesterId);
   const rs = shiftById(state, swap.requesterShiftId);
   const offeredShifts = swap.offeredShiftIds.map((id) => shiftById(state, id)).filter((s): s is Shift => !!s);
@@ -63,10 +65,14 @@ export function ReceivedSwapCard({ swap, className, ...props }: ReceivedSwapCard
         <Button
           variant="outline"
           className="h-11 flex-1"
-          onClick={() => {
-            rejectSwap(swap.id);
-            toast('Pedido recusado');
-          }}
+          disabled={busy}
+          onClick={() =>
+            run(async () => {
+              const r = await rejectSwap(swap.id);
+              if (r.ok) toast('Pedido recusado');
+              else toast.error(r.error ?? 'Não foi possível recusar o pedido.');
+            })
+          }
         >
           Recusar
         </Button>
