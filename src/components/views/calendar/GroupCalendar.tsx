@@ -21,15 +21,19 @@ import { WeekList } from './WeekList';
 
 type View = 'day' | 'week' | 'month';
 
-export function GroupCalendar({ className, ...props }: React.ComponentProps<'div'>) {
-  const { hydrated, state, now, currentUserId, viewAs, activeGroupId, setActiveGroupId } = useMockStore();
+// `now` só é o relógio real depois de hidratar: o estado inicial (mês/dia) nasce no corpo, já hidratado.
+export function GroupCalendar(props: React.ComponentProps<'div'>) {
+  const { hydrated } = useMockStore();
+  return hydrated ? <GroupCalendarBody {...props} /> : <ViewSkeleton rows={4} />;
+}
+
+function GroupCalendarBody({ className, ...props }: React.ComponentProps<'div'>) {
+  const { state, now, currentUserId, viewAs, activeGroupId, setActiveGroupId } = useMockStore();
   const [view, setView] = useState<View>('week');
   const [weekStart, setWeekStart] = useState(() => startOfWeek(now, { weekStartsOn: 1 }));
   const [month, setMonth] = useState(() => startOfMonth(now));
   const [selected, setSelected] = useState<Date>(() => now);
   const [sheetOpen, setSheetOpen] = useState(false);
-
-  if (!hydrated) return <ViewSkeleton rows={4} />;
 
   const groups = groupsForUser(state, currentUserId);
   const group = groupById(state, activeGroupId) ?? groups[0];

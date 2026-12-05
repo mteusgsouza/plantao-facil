@@ -1,7 +1,7 @@
 import { isSameDay, parseISO, startOfDay } from 'date-fns';
 import type { ComponentProps, ReactNode } from 'react';
 import { formatDayLong } from '@/lib/format';
-import { MOCK_NOW } from '@/lib/mock/seed';
+import { useMockStore } from '@/lib/mock/store';
 import { cn } from '@/lib/utils';
 
 export interface AgendaListProps<T> extends Omit<ComponentProps<'div'>, 'children'> {
@@ -38,11 +38,13 @@ export function AgendaList<T>({
   getKey,
   renderItem,
   empty,
-  today = MOCK_NOW,
+  today: todayProp,
   className,
   classNames,
   ...props
 }: AgendaListProps<T>) {
+  const { now } = useMockStore();
+  const today = todayProp ?? now;
   const groups = groupByDay(items, getDate);
   if (!groups.length) return empty ?? null;
   return (

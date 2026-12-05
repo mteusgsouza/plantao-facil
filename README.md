@@ -1,6 +1,6 @@
 # Meu Plantão
 
-PWA de escalas de plantão (pt-BR). Fase 2 em andamento: login real com Google (Supabase Auth) e grupos, membros e convites no Supabase; escalas, plantões e pedidos ainda usam dados falsos (`src/lib/mock/`). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
+PWA de escalas de plantão (pt-BR). Fase 4 em andamento: login real com Google (Supabase Auth), grupos, membros e convites, as regras de escala (com aprovação do gerente) e a agenda pessoal (compromissos) no Supabase; trocas, folgas, extras, faltas e notificações ainda são locais (`src/lib/mock/`). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
 
 ```
 npm run dev     # http://localhost:3000  (sem sessão vai para /login)
@@ -8,7 +8,7 @@ npm run build
 npm test        # vitest
 ```
 
-"Hoje" do mock = **2026-12-01 09:00** (`MOCK_NOW`). Usuário atual = `u1` Mateus Lima (membro em UTI Adulto `g1` e Pronto-Socorro `g2`); `u2` Carla Souza é gerente da UTI, `u9` Helena é gerente do PS. O toggle "Ver como: Membro/Gerente" no header só aparece em ambiente local (`isLocalDev`) e só muda a navegação/visão (`viewAs`), não o usuário; em produção a visão segue o papel no grupo ativo (`effectiveViewAs`).
+"Hoje" = o relógio real (`src/lib/clock.ts`; `now` do store, que se atualiza a cada minuto e ao voltar o foco). Os **dados de exemplo** (seed) têm datas fixas em torno de **2026-12-01 09:00** (`SEED_NOW`), que também é o relógio fixo dos testes. Usuário atual = `u1` Mateus Lima (membro em UTI Adulto `g1` e Pronto-Socorro `g2`); `u2` Carla Souza é gerente da UTI, `u9` Helena é gerente do PS. O toggle "Ver como: Membro/Gerente" no header só aparece em ambiente local (`isLocalDev`) e só muda a navegação/visão (`viewAs`), não o usuário; em produção a visão segue o papel no grupo ativo (`effectiveViewAs`).
 
 ## Estrutura
 
@@ -19,7 +19,7 @@ npm test        # vitest
 - `src/lib/notifications/computeSendAt.ts` `computeShiftReminder(shift, prefs, userShifts, { tz?, now? }?)`, `computeEventSendAt(createdAt, prefs, userShifts, { urgent?, tz? }?)`, `zonedTime({ y, m, d }, minutesOfDay, tz?)`.
 - `src/lib/format.ts` formatadores pt-BR: `formatDayShort` ("seg, 02/12"), `formatHour` ("07h"), `formatRange` ("07h–19h"), `formatMonth` ("dezembro 2026"), `formatDayLong`, `formatShiftWhen`, `formatRelative`, `firstName`, `initials`...
 - `src/lib/ui/colors.ts` `TONES[tone]` (`soft`, `solid`, `text`, `bg`, `border`, `dot`), `PERIOD_TONE`, `LEVEL_TONE`, `STATUS_TONE`, rótulos. Tons: `day night swapped absent medical extra personal ok warn critical`. Em `globals.css` cada tom tem vars `--tone-X`, `-soft`, `-fg`, `-border` (claro/escuro via `prefers-color-scheme`), cores Tailwind (`bg-day-soft text-day-fg border-day-border bg-day`) e utilitários `.tone-day`, `.tone-day-solid`...
-- `src/lib/mock/seed.ts` `createSeedState()`, `MOCK_NOW`, `CURRENT_USER_ID`, `SEED_FROM/SEED_TO` (nov/2026–fev/2027). Seed: trocas `sw1`(aceita, passada) `sw2`(aceita, u1↔u6, 09–10/12) `sw3`(pendente recebida pelo u1, de u5) `sw4`(pendente enviada pelo u1 a u6) `sw5`(recusada); falta `ab1` (u5, 04/12 diurno) e atestado `ab2` (u6, 02/12, com `attachmentName`); extra `x1` (UTI, 04/12 diurno, 2 vagas, u3 já aceitou); 4 eventos pessoais do u1 (1 `google`); 10 notificações (algumas com `sendAt` futuro: filtre por `sendAt <= now`). Dezembro na UTI tem dias ok, warn e critical. Grupos do seed e códigos de convite (G-08): `g1` UTI Adulto `UTI-4821`, `g2` Pronto-Socorro `PS-3170`, `g3` Maternidade Odete Valadares (MOV) `MOV-2026` (gerente u14 Renata Quintela; u15–u19; só escalas, sem trocas/extras de exemplo; sem o `u1`). `src/lib/invite.ts` `findGroupByInvite`/`generateInviteCode`.
+- `src/lib/mock/seed.ts` `createSeedState()`, `SEED_NOW`, `CURRENT_USER_ID` (escalas de exemplo geradas de nov/2026 a fev/2027). Seed: trocas `sw1`(aceita, passada) `sw2`(aceita, u1↔u6, 09–10/12) `sw3`(pendente recebida pelo u1, de u5) `sw4`(pendente enviada pelo u1 a u6) `sw5`(recusada); falta `ab1` (u5, 04/12 diurno) e atestado `ab2` (u6, 02/12, com `attachmentName`); extra `x1` (UTI, 04/12 diurno, 2 vagas, u3 já aceitou); 4 eventos pessoais do u1 (1 `google`); 10 notificações (algumas com `sendAt` futuro: filtre por `sendAt <= now`). Dezembro na UTI tem dias ok, warn e critical. Grupos do seed e códigos de convite (G-08): `g1` UTI Adulto `UTI-4821`, `g2` Pronto-Socorro `PS-3170`, `g3` Maternidade Odete Valadares (MOV) `MOV-2026` (gerente u14 Renata Quintela; u15–u19; só escalas, sem trocas/extras de exemplo; sem o `u1`). `src/lib/invite.ts` `findGroupByInvite`/`generateInviteCode`.
 - `src/lib/mock/actions/` transições puras `(state, ...) => state` (testáveis sem React), por assunto e reexportadas em `actions/index.ts`: `patterns` (createPattern), `swaps`, `absences`, `events` (eventos pessoais), `extras`, `settings` (notificações lidas, prefs, grupo, papel), `base` (`nowDate`, `newId`, `notif({ userId, type, title, body, link? })`).
 - `src/lib/mock/persist.ts` lógica pura do store: `parsePersisted`, `initialPersisted`, `acceptSwapResult`, `respondExtraResult` (o provider em `store.tsx` fica só com a cola React e fora da cobertura).
 - `src/lib/ui/theme.ts` `THEME_COLORS` e `MANIFEST_BACKGROUND`: únicas cores literais (themeColor/manifest). O resto usa tokens (`--on-solid` = texto sobre fundo sólido de tom, classe `text-on-solid`).
@@ -119,6 +119,26 @@ dados do Google e o RLS. Aplicar: colar no SQL Editor do painel e rodar, ou pela
 (linhas), `api.ts` (wrappers finos, `groupPatchToRow`), `merge.ts` (`mergeRemote`, `groupFromInvite`, puros e
 testados), `ids.ts` (uuid do usuário logado ↔ `u1`) e `useRemoteGroupsSync.ts` (busca o snapshot e aplica no store).
 Contrato da fase em `docs/briefs/fase-2-grupos.md`.
+
+**Escalas (Fase 3):** `supabase/migrations/20261205000000_schedules.sql` cria `schedule_patterns` (a **regra** da escala de
+cada pessoa por grupo, uma ativa por pessoa/grupo) e `pattern_requests` (pedidos de mudança de quem já é membro), com RLS
+(membro ativo lê as regras do grupo; pedidos só o dono e o gerente) e as RPCs `request_pattern` (gerente que faz plantão
+aplica direto; membro cria pedido), `decide_pattern_request`, `cancel_pattern_request`; `decide_join_request` (aprovar
+cria a regra do pedido de entrada) e `set_my_on_duty(false)` (desativa a regra) foram atualizadas. O jsonb do
+`PatternDraft` é validado no banco (`pattern_fields`). **Plantões não são gravados**: cada cliente gera os plantões das
+regras (as ativas e as desativadas, só até `ended_at`) com `generateShifts` (ids `sh_<patternId>_<yyyyMMddHH>`) em `src/lib/groups/mergeSchedules.ts`, preservando
+plantões com troca/falta/folga e extras locais. `migrateLocal.ts` envia uma única vez ao banco a escala local de quem já
+tinha plantões num grupo real (store avisa com toast). Testes: `supabase/tests/database/schedules_rls.test.sql`. Regra A-11.
+
+**Agenda pessoal (Fase 4):** `supabase/migrations/20261205020000_personal_events.sql` cria `personal_events` (título ≤ 120, `starts_at`,
+`ends_at > starts_at`, `all_day`, `note` ≤ 500, `source` `manual`|`google` para a Fase 9) com RLS **só do dono** (ler, criar,
+editar, apagar; `user_id` sempre o do token e `source` sempre `manual` pelo app, por grant de colunas). Nenhuma função
+`security definer` lê a tabela e `group_people` não a toca: nem o gerente vê. O snapshot (`fetchSnapshot`) traz os compromissos
+que terminam desde o começo do mês anterior e `mergeRemote` (`src/lib/agenda/personalEvents.ts`) substitui os do usuário pelos do
+banco, mantendo os locais ainda não enviados. Criar com sessão guarda local `pending` com uuid e envia
+(`createPersonalEventsSync` em `src/lib/mock/personalEventsSync.ts`); os antigos `pe_…` do aparelho sobem uma vez com uuid
+determinístico (`migratedEventId`), reenvio inofensivo, falha não perde nada. Testes: `personal_events_rls.test.sql` (pgTAP),
+`personalEvents.test.ts`, `personalEventsSync.test.ts`, `mergeEvents.test.ts`. Regra A-13.
 
 **Local:** `supabase/config.jsonc` (gerado por `supabase init`; a CLI 3.5 usa JSONC em vez de `config.toml`).
 `npx supabase start` (precisa de Docker) sobe banco e auth locais e aplica as migrations. Para o Google local, defina no ambiente

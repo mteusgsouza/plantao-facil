@@ -9,6 +9,8 @@ process.env.TZ = 'America/Sao_Paulo';
 export default defineConfig({
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
   test: {
+    // Fixa o relógio central (`lib/clock`) em SEED_NOW: testes não dependem do dia em que rodam.
+    setupFiles: ['./src/test/setup.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],

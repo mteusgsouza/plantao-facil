@@ -15,7 +15,6 @@ function setup(state: Partial<MockState>, authUserId: string | null = AUTH) {
   const mock: MockFallbacks = {
     createGroup: vi.fn(() => 'mock-g'),
     requestPattern: vi.fn(() => ({ id: 'mock-pr', applied: false })),
-    createPattern: vi.fn(() => 'mock-p'),
     cancelPatternRequest: vi.fn(),
     decidePattern: vi.fn(() => ({ ok: true })),
     updateGroup: vi.fn(),
@@ -85,17 +84,39 @@ describe('requestPattern', () => {
     expect(r).toEqual({ id: '', applied: false, error: 'Você já participa deste grupo.' });
   });
 
-  it('change em grupo remoto aplica direto; em grupo do mock usa o fluxo antigo', async () => {
-    const { actions, mock } = setup({ groups: [group('r1', true), group('g1', false)] });
+  it('change em grupo remoto vai ao banco (aplica direto ou vira pedido); em grupo do mock usa o fluxo local', async () => {
+    mocked.requestPatternRemote.mockResolvedValue(ok({ applied: true, id: 'p-1' }));
+    const { actions, mock, refresh } = setup({ groups: [group('r1', true), group('g1', false)] });
     expect(await actions.requestPattern({ groupId: 'r1', kind: 'change', pattern: draft })).toEqual({
-      id: 'mock-p',
+      id: 'p-1',
       applied: true,
     });
-    expect(mock.createPattern).toHaveBeenCalledWith({ ...draft, groupId: 'r1' });
+    expect(mocked.requestPatternRemote).toHaveBeenCalledWith('r1', draft);
+    expect(refresh).toHaveBeenCalled();
+    mocked.requestPatternRemote.mockResolvedValue(ok({ applied: false, id: 'pr-9' }));
+    expect(await actions.requestPattern({ groupId: 'r1', kind: 'change', pattern: draft })).toEqual({
+      id: 'pr-9',
+      applied: false,
+    });
     expect(await actions.requestPattern({ groupId: 'g1', kind: 'join', pattern: draft })).toEqual({
       id: 'mock-pr',
       applied: false,
     });
+    expect(mock.requestPattern).toHaveBeenCalledTimes(1);
+  });
+
+  it('change em grupo remoto com erro do banco devolve error e não recarrega', async () => {
+    mocked.requestPatternRemote.mockResolvedValue({
+      ok: false,
+      error: 'Quem só gerencia o grupo não tem escala de plantão.',
+    });
+    const { actions, refresh } = setup({ groups: [group('r1', true)] });
+    expect(await actions.requestPattern({ groupId: 'r1', kind: 'change', pattern: draft })).toEqual({
+      id: '',
+      applied: false,
+      error: 'Quem só gerencia o grupo não tem escala de plantão.',
+    });
+    expect(refresh).not.toHaveBeenCalled();
   });
 });
 
@@ -103,8 +124,9 @@ describe('pedidos e grupo', () => {
   const state = {
     groups: [group('r1', true), group('g1', false)],
     patternRequests: [
-      { id: 'rr', groupId: 'r1' },
-      { id: 'mr', groupId: 'g1' },
+      { id: 'rr', groupId: 'r1', kind: 'join' },
+      { id: 'rc', groupId: 'r1', kind: 'change' },
+      { id: 'mr', groupId: 'g1', kind: 'join' },
     ],
   } as unknown as Partial<MockState>;
 
@@ -121,6 +143,18 @@ describe('pedidos e grupo', () => {
     expect(mock.cancelPatternRequest).toHaveBeenCalledWith('mr');
     expect(await actions.decidePattern('mr', { decision: 'rejected' })).toEqual({ ok: true });
     expect(mock.decidePattern).toHaveBeenCalled();
+  });
+
+  it('pedido de mudança remoto usa as RPCs de escala', async () => {
+    mocked.cancelPatternRemote.mockResolvedValue(ok(null));
+    mocked.decidePatternRemote.mockResolvedValue(ok(null));
+    const { actions, refresh } = setup(state);
+    expect(await actions.cancelPatternRequest('rc')).toEqual({ ok: true });
+    expect(mocked.cancelPatternRemote).toHaveBeenCalledWith('rc');
+    expect(await actions.decidePattern('rc', { decision: 'rejected', note: 'Falta gente' })).toEqual({ ok: true });
+    expect(mocked.decidePatternRemote).toHaveBeenCalledWith('rc', false, 'Falta gente');
+    expect(mocked.cancelJoinRemote).not.toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 
   it('faço plantão: grupo real vai ao banco e aplica só a parte local; grupo de exemplo usa o mock', async () => {

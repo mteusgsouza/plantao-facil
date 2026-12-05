@@ -79,7 +79,7 @@ export function NewEventDialog({ open, onOpenChange, defaultDate, className }: N
       <DialogContent data-slot="new-event-dialog" className={className}>
         <DialogHeader>
           <DialogTitle>Novo compromisso</DialogTitle>
-          <DialogDescription>Só você vê os detalhes. O gerente vê apenas &ldquo;indisponível&rdquo;.</DialogDescription>
+          <DialogDescription>Só você vê, nem o gerente. Fica guardado na sua conta.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <FormField

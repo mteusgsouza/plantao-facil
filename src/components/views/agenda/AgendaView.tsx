@@ -44,11 +44,16 @@ function GoogleImportCard() {
   );
 }
 
+// `now` só é o relógio real depois de hidratar: o estado inicial (mês/dia) nasce no corpo, já hidratado.
 export function AgendaView() {
-  const { state, now, currentUserId, hydrated, removePersonalEvent } = useMockStore();
+  const { hydrated } = useMockStore();
+  return hydrated ? <AgendaBody /> : <PageSkeleton />;
+}
+
+function AgendaBody() {
+  const { state, now, currentUserId, removePersonalEvent } = useMockStore();
   const [month, setMonth] = useState(() => startOfMonth(now));
   const [open, setOpen] = useState(false);
-  if (!hydrated) return <PageSkeleton />;
 
   const events = personalEventsForUser(state, currentUserId, startOfMonth(month), endOfMonth(month));
   const days = groupEventsByDay(events);
@@ -73,7 +78,10 @@ export function AgendaView() {
 
       <div className={cn('mb-4 flex items-start gap-2 rounded-xl border p-3 text-sm', TONES.personal.soft)}>
         <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <p>Só você vê seus compromissos. O gerente vê apenas que você está indisponível.</p>
+        <p>
+          Só você vê seus compromissos, nem o gerente. Eles ficam guardados na sua conta e nunca bloqueiam nada: o app
+          só avisa você.
+        </p>
       </div>
 
       <MonthSwitcher month={month} onChange={setMonth} />
@@ -84,7 +92,7 @@ export function AgendaView() {
             <EmptyState
               icon={CalendarOff}
               title="Nenhum compromisso neste mês"
-              description="Adicione consultas, cursos ou folgas para o app evitar sugerir trocas nesses horários."
+              description="Adicione consultas, cursos ou folgas: o app avisa você se algo cair no mesmo horário de uma troca ou extra."
               action={<Button onClick={() => setOpen(true)}>Novo compromisso</Button>}
             />
           ) : (

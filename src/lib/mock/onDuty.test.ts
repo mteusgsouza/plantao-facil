@@ -3,7 +3,7 @@ import { createGroup, createPattern, setMemberRole, setMyOnDuty } from './action
 import { withoutUserData } from './cleanStart';
 import { freeMembersForState } from './internal';
 import { scheduleOverview } from './scheduleSelectors';
-import { CURRENT_USER_ID, createSeedState, MOCK_NOW } from './seed';
+import { CURRENT_USER_ID, createSeedState, SEED_NOW } from './seed';
 import {
   dutyGroupsForUser,
   dutyMembersOfGroup,
@@ -65,8 +65,8 @@ describe('G-09: quem só gerencia', () => {
   it('desligar desativa a escala e remove só os plantões futuros sem troca; passados e trocados ficam', () => {
     const base = createPattern(createSeedState(), 'px', { ...draft, userId: 'u2', groupId: 'g1' });
     const mine = base.shifts.filter((x) => x.scheduleId === 'px');
-    const future = mine.filter((x) => new Date(x.startsAt) >= MOCK_NOW);
-    const past = mine.filter((x) => new Date(x.startsAt) < MOCK_NOW);
+    const future = mine.filter((x) => new Date(x.startsAt) >= SEED_NOW);
+    const past = mine.filter((x) => new Date(x.startsAt) < SEED_NOW);
     expect(future.length).toBeGreaterThan(0);
     const traded = future[0]!;
     const s = setMyOnDuty(

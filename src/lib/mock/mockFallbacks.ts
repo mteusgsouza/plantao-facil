@@ -34,11 +34,6 @@ export function createMockFallbacks({ getPersisted, update, commit, decided }: M
       });
       return { id: outId, applied };
     },
-    createPattern: (input) => {
-      const id = A.newId('p');
-      update((s) => A.createPattern(s, id, { ...input, userId: CURRENT_USER_ID }));
-      return id;
-    },
     cancelPatternRequest: (id) => update((s) => A.cancelPatternRequest(s, id)),
     decidePattern: (id, input) => decided((s) => A.decidePattern(s, id, input)),
     updateGroup: (groupId, patch) => update((s) => A.updateGroup(s, groupId, patch)),

@@ -42,7 +42,7 @@ export interface MockStore {
   /** Gerente do grupo aprova (plantões viram folga) ou recusa. ok: false se o pedido não estiver pendente. */
   decideLeave: (id: string, input: A.DecideLeaveInput) => ActionResult;
   /** Pede (ou, sendo gerente do grupo, aplica) a escala do usuário atual. `applied: true` = salva direto; `id` vazio = nada mudou. */
-  /** Em grupo remoto, `join` vai ao Supabase (`inviteCode` do convite) e `change` aplica direto. `error` = falha do banco. */
+  /** Em grupo remoto, `join` e `change` vão ao Supabase (`join` com o `inviteCode` do convite; `change` do gerente que faz plantão aplica direto, G-05). `error` = falha do banco. */
   requestPattern: (input: PatternRequestInput) => Promise<PatternRequestResult>;
   cancelPatternRequest: (id: string) => Promise<ActionResult>;
   /** Com sessão cria o grupo no Supabase (lança `Error` com a mensagem do banco se falhar) e o torna ativo. Retorna o id ('' se o nome for vazio). */
@@ -70,3 +70,16 @@ export interface MockStore {
   /** Carrega o seed completo (grupos, plantões e pedidos de exemplo) no lugar do estado atual. */
   loadExample: () => void;
 }
+
+/** Partes do `MockStore` que só o Provider fornece. */
+export type ProviderOnly = 'hydrated' | 'state' | 'now' | 'currentUserId' | 'viewAs' | 'activeGroupId' | 'remoteReady';
+/** Actions que, em grupo real, vão ao Supabase. */
+export type RemoteAware =
+  | 'requestPattern'
+  | 'cancelPatternRequest'
+  | 'createGroup'
+  | 'decidePattern'
+  | 'updateGroup'
+  | 'setMemberRole'
+  | 'setMyOnDuty'
+  | 'refreshRemote';

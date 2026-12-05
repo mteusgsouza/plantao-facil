@@ -26,8 +26,14 @@ import { useIsDesktop, ViewSkeleton } from './shared';
 
 type View = 'month' | 'list';
 
-export function MyCalendar({ className, ...props }: React.ComponentProps<'div'>) {
-  const { hydrated, state, now, currentUserId } = useMockStore();
+// `now` só é o relógio real depois de hidratar: o estado inicial (mês/dia) nasce no corpo, já hidratado.
+export function MyCalendar(props: React.ComponentProps<'div'>) {
+  const { hydrated } = useMockStore();
+  return hydrated ? <MyCalendarBody {...props} /> : <ViewSkeleton />;
+}
+
+function MyCalendarBody({ className, ...props }: React.ComponentProps<'div'>) {
+  const { state, now, currentUserId } = useMockStore();
   const isDesktop = useIsDesktop();
   const [view, setView] = useState<View>('month');
   const [filter, setFilter] = useState<string>('all');
@@ -44,8 +50,6 @@ export function MyCalendar({ className, ...props }: React.ComponentProps<'div'>)
       !patternRequestForUser(state, currentUserId, g.id),
   );
   const { shiftsByDay, eventsByDay, listItems } = useMyCalendarData(month, groupFilter);
-
-  if (!hydrated) return <ViewSkeleton />;
 
   const panel = (
     <DayPanel

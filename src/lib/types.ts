@@ -130,6 +130,10 @@ export interface PersonalEvent {
   endsAt: string;
   allDay: boolean;
   source: 'manual' | 'google';
+  /** Observação opcional (até 500 caracteres); ainda sem campo na tela. */
+  note?: string;
+  /** Só local: criado neste aparelho e ainda não guardado na conta (A-13); a próxima sincronização envia. */
+  pending?: boolean;
 }
 export type ExtraInviteStatus = 'pending' | 'accepted' | 'declined';
 export interface ExtraRequest {

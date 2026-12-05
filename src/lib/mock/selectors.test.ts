@@ -17,7 +17,7 @@ import {
   userById,
 } from './selectors';
 import type { Shift } from '../types';
-import { createSeedState, MOCK_NOW } from './seed';
+import { createSeedState, SEED_NOW } from './seed';
 
 const s = createSeedState();
 const dec = { from: new Date(2026, 11, 1), to: new Date(2027, 0, 1) };
@@ -64,10 +64,10 @@ describe('selectors: shifts', () => {
 });
 
 describe('selectors: monthlyStats', () => {
-  it('filtra por grupo e usa MOCK_NOW por padrão', () => {
+  it('filtra por grupo e usa SEED_NOW por padrão', () => {
     const month = new Date(2026, 11, 1);
     const all = monthlyStats(s, { userId: 'u1', month });
-    const withNow = monthlyStats(s, { userId: 'u1', month, now: MOCK_NOW });
+    const withNow = monthlyStats(s, { userId: 'u1', month, now: SEED_NOW });
     expect(all).toEqual(withNow);
     const g1 = monthlyStats(s, { userId: 'u1', groupId: 'g1', month });
     expect(g1.scheduled).toBeLessThanOrEqual(all.scheduled);
@@ -107,7 +107,7 @@ describe('selectors: pessoais e notificações', () => {
     for (const sw of pending) expect(pendingSwapsForUser(s, sw.targetId).map((x) => x.id)).toContain(sw.id);
     expect(pendingSwapsForUser(s, 'nada')).toEqual([]);
     const un = unreadNotifications(s, 'u1');
-    expect(un.every((n) => n.userId === 'u1' && !n.read && new Date(n.sendAt) <= MOCK_NOW)).toBe(true);
+    expect(un.every((n) => n.userId === 'u1' && !n.read && new Date(n.sendAt) <= SEED_NOW)).toBe(true);
     expect(unreadNotifications(s, 'u1', new Date(2000, 0, 1))).toEqual([]);
   });
 });

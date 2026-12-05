@@ -6,6 +6,7 @@ export interface AddPersonalEventInput {
   startsAt: string;
   endsAt: string;
   allDay?: boolean;
+  note?: string;
   source?: 'manual' | 'google';
 }
 export function addPersonalEvent(s: MockState, id: string, input: AddPersonalEventInput): MockState {
@@ -17,6 +18,7 @@ export function addPersonalEvent(s: MockState, id: string, input: AddPersonalEve
     endsAt: input.endsAt,
     allDay: input.allDay ?? false,
     source: input.source ?? 'manual',
+    ...(input.note ? { note: input.note } : {}),
   };
   return { ...s, personalEvents: [...s.personalEvents, ev] };
 }

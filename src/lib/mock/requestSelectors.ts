@@ -13,7 +13,7 @@ import type {
   User,
 } from '../types';
 import { groupById, staffingForDay, staffingLevel, swapById, type StaffingSlot } from './selectors';
-import { MOCK_NOW } from './seed';
+import { now as clockNow } from '../clock';
 
 const byRecent = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
 
@@ -123,7 +123,7 @@ export function extraOpportunities(
   s: MockState,
   q: { userId: string; groupId: string; now?: Date; days?: number },
 ): ExtraOpportunity[] {
-  const { userId, groupId, now = MOCK_NOW, days = 30 } = q;
+  const { userId, groupId, now = clockNow(), days = 30 } = q;
   const group = groupById(s, groupId);
   if (!group) return [];
   const offered = s.extraOffers

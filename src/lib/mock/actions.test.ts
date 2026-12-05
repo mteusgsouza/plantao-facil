@@ -21,13 +21,13 @@ import {
   updateGroup,
   updatePrefs,
 } from './actions';
-import { CURRENT_USER_ID, createSeedState, MOCK_NOW } from './seed';
+import { CURRENT_USER_ID, createSeedState, SEED_NOW } from './seed';
 
 const seed = () => createSeedState();
 
 describe('actions/base', () => {
-  it('nowDate parte de MOCK_NOW e nowIso é ISO', () => {
-    expect(nowDate().getTime()).toBeGreaterThanOrEqual(MOCK_NOW.getTime());
+  it('nowDate segue o relógio central (fixo em SEED_NOW nos testes) e nowIso é ISO', () => {
+    expect(nowDate().getTime()).toBe(SEED_NOW.getTime());
     expect(nowIso()).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
   it('newId usa prefixo e é único', () => {
