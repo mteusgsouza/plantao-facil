@@ -1,6 +1,6 @@
 # Meu Plantão
 
-PWA de escalas de plantão (pt-BR). Fase 4 em andamento: login real com Google (Supabase Auth), grupos, membros e convites, as regras de escala (com aprovação do gerente) e a agenda pessoal (compromissos) no Supabase; trocas, folgas, extras, faltas e notificações ainda são locais (`src/lib/mock/`). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
+PWA de escalas de plantão (pt-BR). Fase 5 em andamento: login real com Google (Supabase Auth), grupos, membros e convites, as regras de escala (com aprovação do gerente), a agenda pessoal (compromissos) e as trocas entre colegas (trocar, desfazer, pedir de volta, com aceite transacional) no Supabase; folgas, extras, faltas e notificações ainda são locais (`src/lib/mock/`). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
 
 ```
 npm run dev     # http://localhost:3000  (sem sessão vai para /login)
@@ -32,8 +32,8 @@ npm test        # vitest
 Estado: `state` (`users groups members patterns shifts swaps absences personalEvents extras notifications prefs`), `now`, `hydrated`, `currentUserId`, `viewAs`/`setViewAs`, `activeGroupId`/`setActiveGroupId`. Ações:
 
 `createPattern({groupId, anchorStart, dutyHours, cycleHours, label}) -> id` (gera plantões; desativa padrão anterior do mesmo grupo e remove seus plantões futuros) ·
-`requestSwap({requesterShiftId, targetId, offeredShiftIds, message?}) -> id` ·
-`acceptSwap(swapId, acceptedShiftId?)` (inverte `assignedUserId` dos dois plantões, `status: 'swapped'`, mantém `originalUserId`; sem `acceptedShiftId` usa a 1ª oferecida) · `rejectSwap` · `cancelSwap` ·
+`requestSwap({requesterShiftId, targetId, offeredShiftIds, message}) -> Promise<{id, error?}>` (mensagem obrigatória; em grupo real vai ao banco) ·
+`acceptSwap(swapId, acceptedShiftId?) -> Promise<ActionResult>` (inverte `assignedUserId` dos dois plantões, `status: 'swapped'`, mantém `originalUserId`; sem `acceptedShiftId` usa a 1ª oferecida; em grupo real é a transação `accept_swap`) · `rejectSwap` · `cancelSwap` (também assíncronas, `Promise<ActionResult>`) ·
 `markAbsence({shiftId, type, note?, attachmentName?}) -> id` (status do plantão vira `absent`/`medical_leave`; notifica gerentes) ·
 `addPersonalEvent({title, startsAt, endsAt, allDay?, source?}) -> id` · `removePersonalEvent(id)` ·
 `createExtra({groupId, startsAt, endsAt, period, slots, note?, inviteUserIds?}) -> id` (sem `inviteUserIds` convida todos os livres) ·
@@ -48,7 +48,7 @@ Estado: `state` (`users groups members patterns shifts swaps absences personalEv
 
 - `MonthGrid {month?, defaultMonth?, onMonthChange?, selected?, onSelectDay?, renderDay?(date), getDayMarks?(date) -> {key,color,label}[] (barra de 3px no rodapé, um segmento por atividade), today?, cellClassName?}`
 - `AgendaList<T> {items, getDate, getKey, renderItem, empty?}`
-- `ShiftChip {shift | period/status/kind, label?: 'letter'|'time'|'icon'|'cell', colorBy?: 'period'|'group', groupColor?}` (cor = grupo, ícone sol/lua = turno, no calendário pessoal; `Group.color` + tokens `--grp-<c>[-soft|-fg]`, `groupColorVars` em colors.ts) · `ShiftCard {shift, showGroup?, showCoworkers?, href?, footer?}` (não coloque botões em `footer` junto com `href`)
+- `ShiftChip {shift | period/status/kind, label?: 'letter'|'time'|'icon'|'cell', colorBy?: 'period'|'group', groupColor?}` (cor = grupo, ícone sol/lua = turno, no calendário pessoal; `Group.color` + tokens `--grp-<c>[-soft|-fg]`, `groupColorVars` em colors.ts) · `givenAway?` (chip apagado de plantão passado adiante, C-10) · `GivenAwayCard {given}` · `ShiftCard {shift, showGroup?, showCoworkers?, href?, footer?}` (não coloque botões em `footer` junto com `href`)
 - `UserAvatar {user, size?}` · `StatusBadge {tone}` / `ShiftStatusBadge` / `SwapStatusBadge` / `LevelBadge` · `PageHeader {title, subtitle?, action?, back?: string|boolean}` · `EmptyState {icon?, title, description?, action?}` · `StatTile {label, value, hint?, tone?, icon?}`
 
 ### Componentes compartilhados (promovidos de `views/`)
@@ -140,6 +140,22 @@ banco, mantendo os locais ainda não enviados. Criar com sessão guarda local `p
 determinístico (`migratedEventId`), reenvio inofensivo, falha não perde nada. Testes: `personal_events_rls.test.sql` (pgTAP),
 `personalEvents.test.ts`, `personalEventsSync.test.ts`, `mergeEvents.test.ts`. Regra A-13.
 
+**Trocas (Fase 5):** `supabase/migrations/20261206000000_swaps.sql` cria `shift_overrides` (só o plantão que mudou de mãos, id = o id
+determinístico `sh_<regra>_<yyyyMMddHH>`; leitura por membros do grupo, **sem** o dono original), `shift_transfers` (a cadeia, só para
+quem está nela e o gerente, T-06) e `swap_requests` (`swap`/`undo`/`return`; visíveis ao solicitante, ao alvo e aos gerentes). Escrita só
+pelas RPCs `request_swap`, `request_undo`, `request_return`, `accept_swap`, `reject_swap`, `cancel_swap` e `expire_swap_requests`
+(`security definer`, `search_path ''`, sem `execute` para `anon`). O banco **valida que o plantão existe**: `pattern_starts` e
+`generated_shift` são o porte em SQL de `generateShifts` (ciclo, paridade e dias da semana no fuso do grupo; regra inativa só vale
+antes de `ended_at`), ou o plantão já tem override. O **aceite é uma transação**: trava pedido e plantões, revalida dono atual,
+antecedência (T-05), regras de desfazer/devolver e a sobreposição de quem recebe cada plantão em QUALQUER grupo
+(`user_shifts_between`/`has_shift_overlap`), grava overrides + cadeia e invalida os outros pedidos pendentes dos mesmos plantões.
+Pedido pendente cujo plantão começou expira (`expire_swap_requests`; a Fase 8 pode agendá-la no `pg_cron`). No cliente:
+`src/lib/groups/swapsApi.ts` (leituras e RPCs), `rpc.ts` (`callRpc`), `mergeTransfers.ts` (puro: `toOverrideShift`, `toSwapRequest`,
+`markPendingSwaps`, `keepLocalStatus`) e `mock/remoteSwapActions.ts` (grupo real vai ao banco, exemplo segue o mock). O snapshot
+traz overrides (com a cadeia que o RLS permite) e pedidos; `mergeRemote` aplica (override vence o gerado, descarta trocas locais
+de grupo real, reaplica falta/folga locais). Testes: `swaps_rls.test.sql` (pgTAP), `mergeTransfers.test.ts`, `remoteSwapActions.test.ts`.
+Regra A-14.
+
 **Local:** `supabase/config.jsonc` (gerado por `supabase init`; a CLI 3.5 usa JSONC em vez de `config.toml`).
 `npx supabase start` (precisa de Docker) sobe banco e auth locais e aplica as migrations. Para o Google local, defina no ambiente
 `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` e `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`. Os testes de RLS ficam em
@@ -166,9 +182,10 @@ Antes de commitar/enviar rode `npm run check` (typecheck, lint, format:check, te
 
 - `Shift.history?: ShiftTransfer[]` (`types.ts`): `{ type: 'swap'|'cover'|'undo'|'return'|'extra'|'leave', fromUserId, toUserId, at, requestId? }`. `originalUserId` nunca muda; `assignedUserId` = quem está com o plantão. `acceptSwap`, extra (convite/oferta) e folga aprovada registram entradas; a contrapartida da troca também (`swap`). Sem `history`, `historyOf` sintetiza uma troca se original != atribuído.
 - `lib/schedule/transfers.ts` (puro): `transferChain`, `chainPath`, `transferSummary` ("Trocado com X" / "Original de X · com Y (2 trocas)"), `canSeeChain` (quem está na cadeia ou gerente do grupo), `noticeOk`/`noticeLabel`/`noticeHoursOf`, `canUndo`, `canRequestReturn`, `transferOptions`, `returnCandidates`, `transferShift`.
+- Em grupo real, `history` vem de `shift_transfers` (só quem está na cadeia e o gerente recebem; para os demais o plantão chega sem `history` e com `originalUserId` = quem está com ele) e `swaps` vem de `swap_requests` (A-14).
 - `SwapRequest.kind?: 'swap'|'undo'|'return'` (ausente = swap), no mesmo fluxo/aba Trocas de `/pedidos`. `undo`: `undoOfSwapId`, só troca direta aceita cujo último evento, nos dois plantões, é ela; aceitar reverte os dois (entradas `undo`). `return`: `requesterShiftId` é o plantão com quem está hoje (`targetId`), `offeredShiftIds` são plantões do solicitante dados em contrapartida; aceitar devolve só esse plantão (`return`). Mensagem obrigatória; `requestUndo`/`requestReturn` e `acceptSwap` (despacha por tipo) em `mock/actions/transfers.ts`; notificações via `quietNotif` (silêncio).
 - `Group.minChangeNoticeHours` (padrão 48, editável em `/gerente/membros`): só dá para pedir se faltar MAIS que isso; passado/iniciado nunca. Botões desabilitados com explicação; `NegotiationNotice` (common) aparece antes de enviar (troca, desfazer, devolver).
-- UI: `shift/TransferTimeline` (linha do tempo com fotos), `views/calendar/{TransferActions,TransferRequestDialog}`, `views/swaps/TransferRequestCard` (recebidos/enviados, com "Simular aceite/recusa" só no protótipo), `views/swaps/OfferedDates`.
+- UI: `shift/TransferTimeline` (linha do tempo com fotos), `views/calendar/{TransferActions,TransferRequestDialog}`, `views/swaps/TransferRequestCard` (recebidos/enviados, com "Simular aceite/recusa" só nos grupos de exemplo), `views/swaps/OfferedDates`.
 
 ## Folgas e ofertas de extra
 

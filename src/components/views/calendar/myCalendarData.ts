@@ -2,10 +2,12 @@ import { addDays, endOfDay, endOfMonth, endOfWeek, parseISO, startOfWeek } from 
 import { useMemo } from 'react';
 import { personalEventsForUser, shiftsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { givenAwayShifts, type GivenAway } from '@/lib/schedule/givenAway';
 import type { PersonalEvent, Shift } from '@/lib/types';
 import { groupColorVars, PERSONAL_COLOR } from '@/lib/ui/colors';
 
-export type CalendarItem = { kind: 'shift'; shift: Shift } | { kind: 'event'; event: PersonalEvent };
+export type CalendarItem =
+  { kind: 'shift'; shift: Shift } | { kind: 'given'; given: GivenAway } | { kind: 'event'; event: PersonalEvent };
 
 export const dayKey = (d: Date | string) => {
   const x = typeof d === 'string' ? parseISO(d) : d;
@@ -26,12 +28,17 @@ export function useMyCalendarData(month: Date, groupFilter: string) {
   const { state, now, currentUserId } = useMockStore();
   const groupId = groupFilter === 'all' ? undefined : groupFilter;
 
-  const { shiftsByDay, eventsByDay } = useMemo(() => {
+  const { shiftsByDay, eventsByDay, givenByDay } = useMemo(() => {
     const from = startOfWeek(month, { weekStartsOn: 1 });
     const to = endOfWeek(endOfMonth(month), { weekStartsOn: 1 });
     return {
       shiftsByDay: groupByDay(shiftsForUser(state, currentUserId, { from, to, groupId }), (s) => s.startsAt),
       eventsByDay: groupByDay(personalEventsForUser(state, currentUserId, from, to), (e) => e.startsAt),
+      // Só exibição (C-10): plantões que a pessoa passou adiante.
+      givenByDay: groupByDay(
+        givenAwayShifts(state.shifts, currentUserId, { from, to, groupId }),
+        (g) => g.shift.startsAt,
+      ),
     };
   }, [state, currentUserId, month, groupId]);
 
@@ -45,10 +52,14 @@ export function useMyCalendarData(month: Date, groupFilter: string) {
       kind: 'event',
       event,
     }));
-    return [...shifts, ...events];
+    const given = givenAwayShifts(state.shifts, currentUserId, { from: now, to, groupId }).map<CalendarItem>((g) => ({
+      kind: 'given',
+      given: g,
+    }));
+    return [...shifts, ...given, ...events];
   }, [state, currentUserId, now, groupId]);
 
-  return { shiftsByDay, eventsByDay, listItems };
+  return { shiftsByDay, eventsByDay, givenByDay, listItems };
 }
 
 export interface DayMark {

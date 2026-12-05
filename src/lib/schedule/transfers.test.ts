@@ -8,6 +8,7 @@ import {
   chainPath,
   historyOf,
   hoursUntil,
+  noticeAllowed,
   noticeHoursOf,
   noticeLabel,
   noticeOk,
@@ -119,6 +120,25 @@ describe('antecedência', () => {
     expect(noticeLabel(at(30), SEED_NOW)).toBe('falta 1 dia');
     expect(noticeLabel(at(24 * 5 + 2), SEED_NOW)).toBe('faltam 5 dias');
     expect(noticeLabel(at(-3), SEED_NOW)).toBe('faltam 0h');
+  });
+});
+
+describe('noticeAllowed', () => {
+  const at = (h: number) => new Date(SEED_NOW.getTime() + h * 3_600_000).toISOString();
+  const real = (s: MockState): MockState => ({
+    ...s,
+    groups: s.groups.map((g) => (g.id === 'g1' ? { ...g, remote: true } : g)),
+  });
+
+  it('grupo real exige a antecedência do grupo (mais que o mínimo); o exemplo não exige', () => {
+    expect(noticeAllowed(seed(), { groupId: 'g1', startsAt: at(5) }, SEED_NOW)).toBe(true);
+    expect(noticeAllowed(real(seed()), { groupId: 'g1', startsAt: at(5) }, SEED_NOW)).toBe(false);
+    expect(noticeAllowed(real(seed()), { groupId: 'g1', startsAt: at(48) }, SEED_NOW)).toBe(false);
+    expect(noticeAllowed(real(seed()), { groupId: 'g1', startsAt: at(49) }, SEED_NOW)).toBe(true);
+  });
+
+  it('grupo desconhecido segue o padrão do exemplo (sem exigência)', () => {
+    expect(noticeAllowed(seed(), { groupId: 'nada', startsAt: at(1) }, SEED_NOW)).toBe(true);
   });
 });
 

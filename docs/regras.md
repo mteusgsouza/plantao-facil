@@ -67,14 +67,17 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **P-02** Escala = regra recorrente (`anchorStart`, `dutyHours`, `cycleHours`, ou dias fixos); os plantões são
   instâncias geradas a partir da regra. Nada é gerado antes da âncora. Trocar a regra desativa a anterior e remove só
   os plantões futuros dela. Quando a troca vem de um pedido (G-05), a regra só é aplicada na **aprovação** do
-  gerente. Nos grupos reais (A-11) o banco guarda só a regra e cada aparelho gera os plantões; no mock (grupos de
-  exemplo) os plantões continuam materializados no estado local.
+  gerente. Nos grupos reais (A-11) o banco guarda só a regra e cada aparelho gera os plantões; só o plantão que **mudou
+  de mãos** é gravado (`shift_overrides`, A-14), vence o gerado e **continua existindo mesmo se a regra mudar depois**
+  (trocar a regra remove só os futuros que nunca tiveram troca). No mock (grupos de exemplo) os plantões continuam
+  materializados no estado local.
 - **P-03** Cadastro de escala: no 12x36 pergunta "Você trabalha hoje ou amanhã?"; ciclos > 48h perguntam "Quando é
   seu próximo plantão?". O conceito de "turma" foi removido.
 - **P-04** Usuário pode estar em vários grupos; calendário pessoal unifica todos, e conflito/disponibilidade cruza
   todos os grupos.
 - **P-05** Conflito = sobreposição real de horário (não "mesmo dia"). Descanso mínimo (`minRestHours`) só gera aviso,
-  não bloqueia.
+  não bloqueia. Em grupo real o **banco** confere a sobreposição ao aceitar uma troca, olhando as regras da pessoa
+  em TODOS os grupos (mais os plantões trocados); o cliente só antecipa o aviso.
 - **P-06** `originalUserId` nunca muda; `assignedUserId` é quem está com o plantão. Toda transferência fica em
   `Shift.history` (`swap`, `cover`, `undo`, `return`, `extra`, `leave`).
 - **P-07** Status contam para lotação/agenda só se `scheduled` ou `swapped`. Falta → `absent`, atestado →
@@ -99,16 +102,35 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 ## Trocas, desfazer e pedir de volta
 
 - **T-01** Fluxo de troca: A escolhe o plantão e o colega B; o app lista os plantões de B em que A está disponível; A
-  marca as datas que aceita cobrir; B aceita escolhendo uma data, ou recusa. Aceita → os dois viram `swapped`.
+  marca as datas que aceita cobrir; B aceita escolhendo uma data, ou recusa. Aceita → os dois viram `swapped`. Em grupo
+  real o pedido existe no banco (`swap_requests`): B o vê na caixa de trocas ao sincronizar (notificações ainda são
+  locais até a Fase 8) e **o aceite é uma única transação** (T-07).
 - **T-02** Desfazer (`undo`): só troca direta aceita cujo último evento, nos dois plantões, é ela. Aceitar reverte os
   dois.
 - **T-03** Pedir de volta (`return`): pede a quem está hoje com o plantão, oferecendo contrapartida; aceitar devolve
   só esse plantão.
-- **T-04** Todo pedido (troca, desfazer, devolver) precisa de aceite do outro lado e de mensagem. `NegotiationNotice`
-  aparece antes de enviar.
+- **T-04** Todo pedido (troca, desfazer, devolver) precisa de aceite do outro lado e de **mensagem obrigatória** (a
+  troca comum também: antes era opcional; o banco recusa pedido sem mensagem). `NegotiationNotice` aparece antes de
+  enviar.
 - **T-05** Antecedência mínima `Group.minChangeNoticeHours` (padrão 48h, editável pelo gerente): só dá para pedir
-  se faltar **mais** que isso. Plantão passado ou já iniciado nunca. Botão desabilitado sempre com explicação.
-- **T-06** A cadeia de transferências é visível só para quem está nela e para o gerente do grupo.
+  se faltar **mais** que isso. Plantão passado ou já iniciado nunca. Botão desabilitado sempre com explicação. Em grupo
+  real o banco exige isso **também no pedido de troca comum** e **de novo no aceite** (vale para todos os plantões
+  que mudam de mãos); a tela já esconde os plantões e datas que não passam. No grupo de exemplo o mock continua
+  não exigindo antecedência na troca comum.
+- **T-06** A cadeia de transferências é visível só para quem está nela e para o gerente do grupo. No banco isso é
+  RLS: `shift_transfers` só entrega a cadeia a quem aparece nela (e ao gerente); `shift_overrides` é legível pelos
+  membros do grupo (a lotação precisa de quem está com o plantão) mas **sem o dono original**. Quem está fora da
+  cadeia vê o plantão como se sempre tivesse sido de quem está com ele (sem histórico).
+- **T-07** Aceite transacional (grupos reais, `accept_swap`): trava o pedido e os plantões, revalida o dono **atual**
+  de cada plantão, a antecedência (T-05), as regras de desfazer (T-02) e devolver (T-03), a sobreposição real da pessoa
+  que recebe cada plantão em qualquer grupo (P-05) e só então grava os plantões alterados e os eventos da cadeia. Se
+  qualquer verificação falha, nada é gravado. Aceitar invalida os outros pedidos pendentes que envolvam os mesmos
+  plantões (viram `expired`). Pedido pendente cujo plantão já começou também expira (`expire_swap_requests`, chamada
+  por toda RPC e a cada sincronização; a Fase 8 pode agendá-la no `pg_cron`). Em desfazer e devolver, quem recebe o
+  pedido é a outra pessoa da troca / quem está com o plantão hoje. Erros do banco chegam em pt-BR e aparecem em aviso.
+- **T-08** Dados locais antigos: trocas, pedidos e alterações de plantão feitos **localmente em grupo real** nunca
+  foram vistos pelo colega e não são migrados; ao sincronizar, o app os descarta (o banco manda). Faltas, atestados
+  e folgas locais continuam no aparelho (Fases 6 e 7) e são reaplicados ao plantão vindo do banco.
 
 ## Pedidos de folga e extra
 
@@ -126,7 +148,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **G-03** Relatório com contadores por pessoa e exportação CSV.
 - **G-04** Entrar num grupo exige informar a escala e a **aprovação do gerente**. Enquanto pendente a pessoa não é
   membro ativo (`GroupMember.status = 'pending'`): sem plantões, fora das listas de membros/lotação, e vê
-  "Aguardando aprovação" no calendário. Recusar remove o pedido de entrada. No protótipo o aviso traz "Simular
+  "Entrada aguardando aprovação" no calendário e em Pedidos (que também mostra a mudança de escala pendente,
+  pois os dois contam no badge de Pedidos). Recusar remove o pedido de entrada. No protótipo o aviso traz "Simular
   aprovação" e "Simular recusa" (decide como o gerente do grupo), **só para grupos de exemplo do mock**. Em grupo
   real (A-10) o pedido fica em `group_join_requests` com a escala desejada (`jsonb`); o gerente decide em
   `/gerente/pedidos?tab=escalas` (`decide_join_request`) e, aprovado, o banco já cria a regra de escala da pessoa
@@ -216,19 +239,26 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   44px de toque). Troca abre `/pedidos` ("Responder"), porque exige escolher data; extra aceita/recusa ali mesmo.
 - **C-09** Plantão já começado: "Você está de plantão · até 19h · faltam 4h20". Nunca "em andamento" nem
   "Próximo plantão" para um plantão em curso (`lib/schedule/shiftHeadline`).
+- **C-10** Plantão que a pessoa **passou adiante** (troca, cobertura, devolução ou troca desfeita; ela está na cadeia
+  entregando o plantão e hoje ele é de outra pessoa) continua aparecendo no calendário pessoal, **só para exibir**:
+  chip apagado (tracejado, cinza, ícone do turno + mini-ícone de troca, `data-state="given-away"`) na grade e na
+  lista, e no painel do dia o cartão discreto "Trocado com Ana" / "Coberto por Ana" / "Devolvido para Ana" (sem
+  ações). Não entra em horas, "Meu mês", próximo plantão, disponibilidade, sobreposição, lotação nem em listas de
+  plantões negociáveis. Se a pessoa tem outro plantão no mesmo dia, a célula mostra só o dela (o apagado fica no
+  painel). Privacidade (T-06): só aparece o que passa pela própria cadeia da pessoa (`lib/schedule/givenAway`).
 
 ## Arquitetura e processo
 
 - **A-01** Fase 0 (mock só front-end, `src/lib/mock/`) **aprovada pelo usuário em 2026-12-01** como primeira versão do
   layout. Fases 1 (Auth Google + perfil) e 2 (grupos, membros, papéis e convites no Supabase, A-10) concluídas.
-  Fase 3 (escalas nos grupos reais, A-11) concluída. Fase atual: **Fase 4** — agenda pessoal e conflitos (A-13); depois trocas/plantões materializados, `pg_cron`, Web Push VAPID e sync com Google Agenda. Os componentes do mock são a base: nada é jogado fora; telas trocam o mock por dados reais aos poucos.
+  Fase 3 (escalas nos grupos reais, A-11), Fase 4 (agenda pessoal, A-13) e Fase 5 (trocas, A-14) concluídas. Próximas: faltas, folgas e extras no banco, `pg_cron` e notificações (Web Push VAPID) e sync com Google Agenda. Os componentes do mock são a base: nada é jogado fora; telas trocam o mock por dados reais aos poucos.
 - **A-02** Telas validadas no mock antes do backend.
 - **A-03** Fluxo de trabalho: Opus planeja/revisa, subagentes Sonnet escrevem o código com briefs autocontidos;
   paralelismo só em pastas disjuntas.
 - **A-04** Persistência do mock em `localStorage` com versão (`escala-mock-vN`): mudou o formato do estado → suba a
   versão (hoje `escala-mock-v11`). **Uma chave por usuário logado** (`escala-mock-vN:<uuid>`, `ownerStorage.ts`): quem
-  entra com outra conta no mesmo navegador não vê os dados da anterior, e sair **não apaga** nada (trocas, folgas, extras e
-  faltas ainda só existem no aparelho; compromissos pessoais ficam na conta, A-13); ao voltar, a pessoa encontra os seus. O estado só é lido depois de saber quem está logado.
+  entra com outra conta no mesmo navegador não vê os dados da anterior, e sair **não apaga** nada (folgas, extras e
+  faltas ainda só existem no aparelho; trocas de grupo real e compromissos pessoais ficam na conta, A-13 e A-14); ao voltar, a pessoa encontra os seus. O estado só é lido depois de saber quem está logado.
   Falha de rede não conta como saída. Dados da antiga chave única ficam com a primeira conta que entrar.
 - **A-05** PWA: manifest + ícones; service worker/offline (serwist) fica para depois.
 - **A-06** Testes rodam sempre no fuso `America/Sao_Paulo` (fixado em `vitest.config.mts`), igual em qualquer
@@ -247,7 +277,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   por teste pgTAP em `supabase/tests/database/profiles_rls.test.sql`). O app usa só a chave publicável; a chave
   secreta/service role nunca vai para o código. "Sair" em Mais encerra a sessão e volta ao login.
 - **A-09** Migração gradual do mock: nome, e-mail e foto do usuário logado vêm do perfil real (`withProfile` em Mais
-  e no onboarding); grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13); trocas, folgas, extras, faltas e os grupos de exemplo continuam em `src/lib/mock/` até as próximas etapas. **A
+  e no onboarding); grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13); folgas, extras, faltas, notificações e os grupos de exemplo (com as trocas deles) continuam em `src/lib/mock/` até as próximas etapas; trocas de grupo real vêm do banco (A-14). **A
   pessoa logada começa limpa**: sem grupos, escalas, plantões, pedidos, compromissos e notificações
   (`withoutUserData` em `cleanStart.ts`); os grupos e pessoas de exemplo continuam no mock para ela entrar por convite
   (só em ambiente local, G-08) ou criar o seu. Em Mais, "Começar do zero" volta a esse estado e "Carregar dados de exemplo" carrega o seed
@@ -260,8 +290,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   `cancel_join_request`, `decide_join_request`, `set_member_role`). Nome e foto dos colegas vêm de `group_people()`;
   o RLS de `profiles` continua só-dono (e-mail e silêncio são privados). O store do mock continua sendo a fonte da UI:
   `src/lib/groups/` busca o snapshot remoto (ao abrir, ao voltar o foco e a cada 60 s) e o mescla por função pura
-  (`mergeRemote`); grupo real tem `Group.remote`, e o usuário logado vira `u1` dentro do mock. Trocas,
-  pedidos de folga/extra, faltas e notificações continuam locais. "Começar do zero" e "Carregar dados de exemplo" não apagam os grupos reais. Testes pgTAP
+  (`mergeRemote`); grupo real tem `Group.remote`, e o usuário logado vira `u1` dentro do mock. Pedidos
+  de folga/extra, faltas e notificações continuam locais (as trocas passaram a vir do banco na Fase 5, A-14). "Começar do zero" e "Carregar dados de exemplo" não apagam os grupos reais. Testes pgTAP
   em `supabase/tests/database/groups_rls.test.sql`.
 - **A-11** Escalas reais (Fase 3, `supabase/migrations/20261205000000_schedules.sql`): o banco guarda a **regra**, não os
   plantões. `schedule_patterns` (uma regra ativa por pessoa e grupo; a anterior fica inativa) e `pattern_requests`
@@ -272,9 +302,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   impede a entrada) e `set_my_on_duty` (G-09). O jsonb do `PatternDraft` (camelCase) é validado no banco; sem
   `anchorStart` vale o início de hoje em America/Sao_Paulo. **Cada aparelho gera os plantões** das regras ativas com
   `generateShifts` (ids `sh_<regra>_<yyyyMMddHH>`, janela do começo do mês anterior até hoje + 4 meses (A-12)) em `mergeRemote`
-  (`src/lib/groups/mergeSchedules.ts`): todos do grupo veem os plantões de todos. Trocas, faltas, folgas e extras
-  continuam locais; por isso a mesclagem preserva plantões com mudança (status ≠ `scheduled`, `history` ou
-  `swapRequestId`) e os `extra`. Regra desativada (trocada, ou gerente que deixou de fazer plantão) guarda `ended_at`: o app busca também as inativas com `ended_at` na janela de geração e gera só os plantões que **começam antes** dele (os passados ficam, os futuros somem, P-02); plantões da regra nova que se sobreponham a esses passados não são gerados. Materializar os plantões fica para a fase de trocas. **Migração dos
+  (`src/lib/groups/mergeSchedules.ts`): todos do grupo veem os plantões de todos. Faltas, folgas e extras
+  continuam locais (a mesclagem reaplica o status local e preserva os `extra`); trocas vêm do banco (A-14). Regra desativada (trocada, ou gerente que deixou de fazer plantão) guarda `ended_at`: o app busca também as inativas com `ended_at` na janela de geração e gera só os plantões que **começam antes** dele (os passados ficam, os futuros somem, P-02); plantões da regra nova que se sobreponham a esses passados não são gerados. Os plantões só são gravados quando mudam de mãos (A-14). **Migração dos
   dados locais:** na primeira mesclagem, a regra ativa local de quem faz plantão num grupo real, sem regra nem pedido
   no banco, é enviada uma única vez por `request_pattern` (gerente aplica direto; membro vira pedido pendente) com
   aviso discreto; até o envio dar certo a regra local é preservada, e falha não é reenviada na mesma sessão.
@@ -302,6 +331,26 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   (`isAvailable` com `includePersonal`) sobre escalas de todos os grupos dele (P-04) e a sobreposição real entre plantões de
   grupos diferentes continua bloqueando (P-05), agora com os dados mesclados (`mergeEvents.test.ts`). "Começar do zero" não
   apaga o que já está na conta. Testes: `personal_events_rls.test.sql` (pgTAP) e Vitest.
+- **A-14** Trocas reais (Fase 5, `supabase/migrations/20261206000000_swaps.sql`): **materialização mínima**. Os plantões
+  continuam gerados pelos aparelhos a partir das regras (A-11); só o plantão que mudou de mãos ganha uma linha em
+  `shift_overrides` (id = o id determinístico `sh_<regra>_<yyyyMMddHH>`, dono atual, horário, turno, status
+  `scheduled`/`swapped`; o dono original fica numa coluna que o app não lê). A cadeia (P-06) é `shift_transfers`
+  (T-06, RLS própria) e os pedidos são `swap_requests` (`swap`, `undo`, `return`; visíveis ao solicitante, ao alvo e aos
+  gerentes do grupo). Escrita só pelas RPCs `security definer` (`search_path ''`, sem `execute` para `anon`):
+  `request_swap`, `request_undo`, `request_return`, `accept_swap`, `reject_swap`, `cancel_swap` e `expire_swap_requests`.
+  **Existência do plantão:** o servidor só aceita um id que uma regra gera, porte fiel de `generateShifts`
+  (`pattern_starts`/`generated_shift`: ciclo a partir da âncora, paridade do dia do mês e dias da semana no fuso do
+  grupo; regra ativa, ou inativa só para plantões que começam antes de `ended_at`), ou que já tenha override (P-02).
+  Como o id leva só a hora (`yyyyMMddHH`), o servidor o lê no fuso do grupo; um aparelho em outro fuso gera ids
+  diferentes e seus pedidos são recusados ("Plantão não encontrado"). Sobreposição (P-05): `user_shifts_between` gera as
+  ocorrências das regras da pessoa em todos os grupos numa janela curta e junta os overrides. O app (`mergeRemote`,
+  `mergeTransfers.ts`) traz overrides, a cadeia permitida e os pedidos no snapshot; override vence o gerado; quem está
+  fora da cadeia recebe o plantão sem histórico. Ações do store (`requestSwap`, `requestUndo`, `requestReturn`,
+  `acceptSwap`, `rejectSwap`, `cancelSwap`) viram assíncronas e vão ao banco quando o plantão/pedido é de grupo real
+  (`remoteSwapActions.ts`); nos grupos de exemplo seguem o mock, com "Simular aceite/recusa" só neles. V-04 não muda
+  (compromisso só avisa). Notificações do pedido continuam locais (Fase 8): o colega o vê na caixa de trocas ao
+  sincronizar (a cada 60 s ou ao voltar o foco). Testes: `swaps_rls.test.sql` (pgTAP), `mergeTransfers.test.ts`,
+  `remoteSwapActions.test.ts`, `swapsApi.test.ts`.
 
 ---
 
@@ -325,23 +374,26 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 
 ## Decisões substituídas
 
-| Antes                                                                                   | Agora                                                                  | Ref.      |
-| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------- |
-| Nome "Escala", ícone de calendário genérico                                             | "Meu Plantão" com logo dia/noite (M-01, M-02)                          | `da0ce6d` |
-| "Aceitar gera uma dobra de 24h (07h → 07h)"                                             | Frase explicando a emenda com dia e hora (L-02, L-03)                  | `6e3026d` |
-| Gerente via "em dobra" / "disponível para dobra"                                        | "24h seguidas" / "pode emendar com outro plantão" (D-04, L-02)         | —         |
-| Conceito de "turma" no cadastro de escala                                               | "Hoje ou amanhã" no 12x36 / "próximo plantão" (P-03)                   | `da949b7` |
-| Selo de dobra sobreposto na célula                                                      | Chip compacto "24h" (D-03)                                             | `714f290` |
-| Hoje como círculo no número                                                             | Célula inteira contornada (C-02)                                       | `1f44df1` |
-| Checkbox/radio nativos                                                                  | `SelectableRow` (C-05)                                                 | `19ca471` |
-| Evento pessoal bloqueava troca/extra; outros viam "indisponível"                        | Só aviso ao próprio usuário; invisível aos outros (V-01, V-04)         | —         |
-| Google Agenda só exportava plantões (+ freebusy opcional)                               | Mão dupla: exporta plantões e traz eventos do usuário (V-05)           | —         |
-| Usuário logado herdava os grupos e plantões do usuário de exemplo `u1`                  | Começa limpo; exemplo só por "Carregar dados de exemplo" (A-09)        | —         |
-| "Dobra" permitido como termo de código/comentário                                       | Termo banido do projeto inteiro (L-02)                                 | —         |
-| "Ver como: Membro/Gerente" visível para todos (G-02)                                    | Só em ambiente local; em produção a visão segue o papel (G-02)         | —         |
-| Convite achava grupos de exemplo do mock em qualquer ambiente (G-08)                    | Código procurado no Supabase; exemplo só em ambiente local             | —         |
-| Grupo real (Fase 2): mudança de escala aplicava direto e só local (G-05)                | Pedido com aprovação do gerente no banco; gerente aplica direto (A-11) | —         |
-| Grupo real: cada pessoa só via os próprios plantões (A-10, provisório)                  | Regras no banco; todos do grupo veem os plantões de todos (A-11)       | —         |
-| Aprovar entrada gerava a escala local no aparelho (`jr-<id>`)                           | `decide_join_request` cria a regra no banco (A-11)                     | —         |
-| Compromissos pessoais só no `localStorage` do aparelho (A-04, A-09)                     | Guardados na conta (`personal_events`), só o dono vê (A-13)            | —         |
-| "Hoje" fixo do mock (2026-12-01 09:00) e janela de geração fixa (`SEED_FROM`/`SEED_TO`) | Relógio real e janela relativa a hoje (A-12)                           | —         |
+| Antes                                                                                   | Agora                                                                         | Ref.      |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------- |
+| Nome "Escala", ícone de calendário genérico                                             | "Meu Plantão" com logo dia/noite (M-01, M-02)                                 | `da0ce6d` |
+| "Aceitar gera uma dobra de 24h (07h → 07h)"                                             | Frase explicando a emenda com dia e hora (L-02, L-03)                         | `6e3026d` |
+| Gerente via "em dobra" / "disponível para dobra"                                        | "24h seguidas" / "pode emendar com outro plantão" (D-04, L-02)                | —         |
+| Conceito de "turma" no cadastro de escala                                               | "Hoje ou amanhã" no 12x36 / "próximo plantão" (P-03)                          | `da949b7` |
+| Selo de dobra sobreposto na célula                                                      | Chip compacto "24h" (D-03)                                                    | `714f290` |
+| Hoje como círculo no número                                                             | Célula inteira contornada (C-02)                                              | `1f44df1` |
+| Checkbox/radio nativos                                                                  | `SelectableRow` (C-05)                                                        | `19ca471` |
+| Evento pessoal bloqueava troca/extra; outros viam "indisponível"                        | Só aviso ao próprio usuário; invisível aos outros (V-01, V-04)                | —         |
+| Google Agenda só exportava plantões (+ freebusy opcional)                               | Mão dupla: exporta plantões e traz eventos do usuário (V-05)                  | —         |
+| Usuário logado herdava os grupos e plantões do usuário de exemplo `u1`                  | Começa limpo; exemplo só por "Carregar dados de exemplo" (A-09)               | —         |
+| "Dobra" permitido como termo de código/comentário                                       | Termo banido do projeto inteiro (L-02)                                        | —         |
+| "Ver como: Membro/Gerente" visível para todos (G-02)                                    | Só em ambiente local; em produção a visão segue o papel (G-02)                | —         |
+| Convite achava grupos de exemplo do mock em qualquer ambiente (G-08)                    | Código procurado no Supabase; exemplo só em ambiente local                    | —         |
+| Grupo real (Fase 2): mudança de escala aplicava direto e só local (G-05)                | Pedido com aprovação do gerente no banco; gerente aplica direto (A-11)        | —         |
+| Grupo real: cada pessoa só via os próprios plantões (A-10, provisório)                  | Regras no banco; todos do grupo veem os plantões de todos (A-11)              | —         |
+| Aprovar entrada gerava a escala local no aparelho (`jr-<id>`)                           | `decide_join_request` cria a regra no banco (A-11)                            | —         |
+| Compromissos pessoais só no `localStorage` do aparelho (A-04, A-09)                     | Guardados na conta (`personal_events`), só o dono vê (A-13)                   | —         |
+| "Hoje" fixo do mock (2026-12-01 09:00) e janela de geração fixa (`SEED_FROM`/`SEED_TO`) | Relógio real e janela relativa a hoje (A-12)                                  | —         |
+| Trocas, desfazer e pedir de volta só locais (o colega nunca via o pedido)               | Pedidos, plantões trocados e cadeia no banco; aceite transacional (A-14)      | —         |
+| Mensagem opcional na troca comum (T-04) e antecedência só em desfazer/devolver (T-05)   | Mensagem obrigatória e antecedência em todo pedido de grupo real (T-04, T-05) | —         |
+| Mesclagem preservava plantões com troca local de grupo real (A-11)                      | Trocas locais de grupo real descartadas; o banco decide (T-08, A-14)          | —         |

@@ -7,7 +7,6 @@ import { useRemoteGroupsSync } from '../groups/useRemoteGroupsSync';
 import type { MockState } from '../types';
 import * as A from './actions';
 import {
-  acceptSwapResult,
   effectiveActiveGroupId,
   examplePersisted,
   initialPersisted as initial,
@@ -22,6 +21,7 @@ import { createLocalMigration } from './localMigration';
 import { createMockFallbacks } from './mockFallbacks';
 import { createPersonalEventsSync } from './personalEventsSync';
 import { createRemoteActions } from './remoteActions';
+import { createRemoteSwapActions } from './remoteSwapActions';
 import type { MockStore, ProviderOnly, RemoteAware } from './storeTypes';
 import { roleIn } from './selectors';
 import { CURRENT_USER_ID } from './seed';
@@ -155,6 +155,13 @@ const remoteActions = createRemoteActions({
   mock: mockFallbacks,
 });
 
+const remoteSwapActions = createRemoteSwapActions({
+  getState: () => current.state,
+  getAuthUserId: () => owner ?? null,
+  refresh: refreshRemote,
+  mock: mockFallbacks,
+});
+
 const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
   setViewAs: (viewAs) => commit({ ...current, viewAs }),
   setActiveGroupId: (activeGroupId) => commit({ ...current, activeGroupId }),
@@ -163,30 +170,6 @@ const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
     update((s) => A.createPattern(s, id, input));
     return id;
   },
-  requestSwap: (input) => {
-    const id = A.newId('sw');
-    update((s) => A.requestSwap(s, id, input));
-    return id;
-  },
-  requestUndo: (input) => {
-    const id = A.newId('sw');
-    const before = current.state;
-    update((s) => A.requestUndo(s, id, { ...input, userId: CURRENT_USER_ID }));
-    return current.state === before ? '' : id;
-  },
-  requestReturn: (input) => {
-    const id = A.newId('sw');
-    const before = current.state;
-    update((s) => A.requestReturn(s, id, { ...input, userId: CURRENT_USER_ID }));
-    return current.state === before ? '' : id;
-  },
-  acceptSwap: (swapId, acceptedShiftId) => {
-    const before = current.state;
-    update((s) => A.acceptSwap(s, swapId, acceptedShiftId));
-    return acceptSwapResult(before, current.state !== before, swapId, acceptedShiftId);
-  },
-  rejectSwap: (swapId) => update((s) => A.rejectSwap(s, swapId)),
-  cancelSwap: (swapId) => update((s) => A.cancelSwap(s, swapId)),
   markAbsence: (input) => {
     const id = A.newId('ab');
     update((s) => A.markAbsence(s, id, input));
@@ -238,7 +221,7 @@ const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
   },
 };
 
-const allActions: Omit<MockStore, ProviderOnly> = { ...actions, ...remoteActions, refreshRemote };
+const allActions: Omit<MockStore, ProviderOnly> = { ...actions, ...remoteActions, ...remoteSwapActions, refreshRemote };
 
 const Ctx = createContext<MockStore | null>(null);
 

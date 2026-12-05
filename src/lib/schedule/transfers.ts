@@ -108,6 +108,15 @@ export const hoursUntil = (startsAt: string, now: Date): number =>
 export const noticeOk = (startsAt: string, now: Date, minHours: number): boolean =>
   hoursUntil(startsAt, now) > minHours;
 
+/**
+ * O plantão cumpre a antecedência do grupo para entrar num pedido de troca? Em grupo real o banco exige a antecedência
+ * (T-05) em todo pedido e no aceite, então a tela já esconde o que não passa; nos grupos de exemplo o mock não exige.
+ */
+export function noticeAllowed(state: Pick<MockState, 'groups'>, shift: Pick<Shift, 'groupId' | 'startsAt'>, now: Date) {
+  const group = state.groups.find((g) => g.id === shift.groupId);
+  return !group?.remote || noticeOk(shift.startsAt, now, noticeHoursOf(state, shift.groupId));
+}
+
 /** "faltam 5 dias", "falta 1 dia" ou "faltam 22h". */
 export function noticeLabel(startsAt: string, now: Date): string {
   const h = Math.max(0, hoursUntil(startsAt, now));

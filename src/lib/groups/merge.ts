@@ -6,6 +6,7 @@ import { CURRENT_USER_ID } from '../mock/seed';
 import type { Group, GroupColor, GroupMember, MockState, PatternRequest, User } from '../types';
 import { toLocalUserId } from './ids';
 import { mergeSchedules } from './mergeSchedules';
+import { isRemoteShiftId, markPendingSwaps, toSwapRequest } from './mergeTransfers';
 import type { GroupRow, InviteMatch, JoinRequestRow, PersonRow, RemoteSnapshot } from './rows';
 
 const COLORS: GroupColor[] = ['teal', 'rose', 'violet', 'sky', 'lime', 'orange'];
@@ -84,7 +85,8 @@ function mergeUsers(users: User[], people: PersonRow[], authUserId: string): Use
  * Mescla o snapshot remoto (grupos, membros, pedidos, regras de escala e perfis) no estado do mock. Pura e
  * idempotente: primeiro remove o que veio da mesclagem anterior (grupos `remote`, seus membros, pedidos, regras e
  * plantões gerados), depois aplica. O usuário logado vira `CURRENT_USER_ID`. Os plantões são gerados das regras do
- * banco (`mergeSchedules`); trocas, faltas, folgas e extras locais são preservados. Os compromissos do usuário vêm do
+ * banco (`mergeSchedules`) e os plantões trocados e os pedidos de troca também (A-14); faltas, folgas e extras locais
+ * são preservados e trocas locais de grupo real são descartadas. Os compromissos do usuário vêm do
  * banco (`mergePersonalEvents`, A-13), com os locais ainda não enviados preservados.
  */
 export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: string, now?: Date): MockState {
@@ -114,12 +116,19 @@ export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: 
     authUserId,
     now,
   });
+  // Pedidos de troca de grupo real vêm do banco; os locais desses plantões (nunca vistos pelo colega) saem.
+  const swaps = [
+    ...state.swaps.filter((w) => !isRemoteShiftId(w.requesterShiftId)),
+    ...(snap.swapRequests ?? []).map((r) => toSwapRequest(r, authUserId, now ?? clockNow())),
+  ];
   return {
     ...state,
     users: mergeUsers(state.users, snap.people, authUserId),
     groups,
     members,
-    ...schedules,
+    patterns: schedules.patterns,
+    shifts: markPendingSwaps(schedules.shifts, swaps),
+    swaps,
     personalEvents: mergePersonalEvents({
       local: state.personalEvents,
       rows: snap.personalEvents,

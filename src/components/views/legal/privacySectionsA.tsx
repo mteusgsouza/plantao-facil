@@ -100,6 +100,12 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           “24h seguidas” ou “pode emendar com outro plantão”.
         </p>
         <p>
+          <strong>Trocas de plantão.</strong> Quando você pede ou responde a uma troca, a outra pessoa e o gerente do
+          grupo veem o pedido, a sua mensagem e os plantões envolvidos. O caminho que um plantão fez entre as pessoas só
+          aparece para quem passou por ele e para o gerente do grupo; os demais colegas veem apenas quem está com o
+          plantão.
+        </p>
+        <p>
           <strong>Com empresas que fazem o app funcionar (operadores):</strong>
         </p>
         <ul>

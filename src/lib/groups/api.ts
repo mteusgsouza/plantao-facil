@@ -4,6 +4,8 @@ import { now } from '../clock';
 import { windowStart } from '../schedule/window';
 import { supabaseBrowser } from '../supabase/client';
 import type { Group, PatternDraft, Role } from '../types';
+import { callRpc, fail, type ApiResult } from './rpc';
+import { expireSwapRequestsRemote, selectShiftOverrides, selectSwapRequests } from './swapsApi';
 import type {
   GroupRow,
   InviteMatch,
@@ -14,14 +16,11 @@ import type {
   PersonRow,
   PersonalEventRow,
   RemoteSnapshot,
+  ShiftOverrideRow,
+  SwapRequestRow,
 } from './rows';
 
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string };
-
-const fail = (error: { message: string } | null): { ok: false; error: string } => ({
-  ok: false,
-  error: error?.message ?? 'Erro desconhecido.',
-});
+export type { ApiResult } from './rpc';
 
 export interface CreateGroupInput {
   name: string;
@@ -68,33 +67,40 @@ export function groupPatchToRow(patch: GroupPatch): Record<string, string | numb
   return row;
 }
 
-/** Busca grupos, membros, pedidos de entrada, regras e pedidos de escala, perfis visíveis e compromissos pessoais (em paralelo). */
+/**
+ * Busca grupos, membros, pedidos de entrada, regras e pedidos de escala, perfis visíveis, compromissos pessoais,
+ * plantões trocados (com a cadeia permitida) e pedidos de troca (em paralelo).
+ */
 export async function fetchSnapshot(): Promise<ApiResult<RemoteSnapshot>> {
   const sb = supabaseBrowser();
-  const [g, m, j, sp, pr, p, pe] = await Promise.all([
+  const since = windowStart(now()).toISOString();
+  void expireSwapRequestsRemote();
+  const [g, m, j, sp, pr, p, pe, ov, sw] = await Promise.all([
     sb.from('groups').select('*'),
     sb.from('group_members').select('group_id, user_id, role, on_duty'),
     sb.from('group_join_requests').select('*'),
-    sb
-      .from('schedule_patterns')
-      .select('*')
-      .or(`active.eq.true,ended_at.gte.${windowStart(now()).toISOString()}`),
+    sb.from('schedule_patterns').select('*').or(`active.eq.true,ended_at.gte.${since}`),
     sb.from('pattern_requests').select('*'),
     sb.rpc('group_people'),
-    selectPersonalEvents(windowStart(now()).toISOString()),
+    selectPersonalEvents(since),
+    selectShiftOverrides(since),
+    selectSwapRequests(since),
   ]);
-  const error = g.error ?? m.error ?? j.error ?? sp.error ?? pr.error ?? p.error ?? pe.error;
-  if (error) return fail(error);
+  const failed = [g, m, j, sp, pr, p, pe, ov, sw].find((r) => r.error);
+  if (failed) return fail(failed.error);
+  const rows = <T>(r: { data: unknown }) => (r.data ?? []) as T[];
   return {
     ok: true,
     data: {
-      groups: (g.data ?? []) as GroupRow[],
-      members: (m.data ?? []) as MemberRow[],
-      joinRequests: (j.data ?? []) as JoinRequestRow[],
-      patterns: (sp.data ?? []) as PatternRow[],
-      patternRequests: (pr.data ?? []) as PatternRequestRow[],
-      people: (p.data ?? []) as PersonRow[],
-      personalEvents: (pe.data ?? []) as PersonalEventRow[],
+      groups: rows<GroupRow>(g),
+      members: rows<MemberRow>(m),
+      joinRequests: rows<JoinRequestRow>(j),
+      patterns: rows<PatternRow>(sp),
+      patternRequests: rows<PatternRequestRow>(pr),
+      people: rows<PersonRow>(p),
+      personalEvents: rows<PersonalEventRow>(pe),
+      overrides: rows<ShiftOverrideRow>(ov),
+      swapRequests: rows<SwapRequestRow>(sw),
     },
   };
 }
@@ -128,11 +134,6 @@ export async function findGroupByInviteRemote(code: string): Promise<ApiResult<I
       timezone: r.timezone,
     },
   };
-}
-
-async function callRpc<T>(fn: string, args: Record<string, unknown>): Promise<ApiResult<T>> {
-  const { data, error } = await supabaseBrowser().rpc(fn, args);
-  return error ? fail(error) : { ok: true, data: data as T };
 }
 
 export const createGroupRemote = (input: CreateGroupInput) =>

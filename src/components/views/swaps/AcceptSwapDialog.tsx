@@ -15,6 +15,7 @@ import {
 import { doubleWarning, previewDouble } from '@/lib/schedule/doubles';
 import { firstName, formatRange } from '@/lib/format';
 import { userById } from '@/lib/mock/selectors';
+import { useBusy } from '@/lib/ui/useBusy';
 import { useMockStore } from '@/lib/mock/store';
 import type { Shift, SwapRequest } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -41,6 +42,7 @@ export function AcceptSwapDialog({
   className,
 }: AcceptSwapDialogProps) {
   const { state, acceptSwap } = useMockStore();
+  const { busy, run } = useBusy();
   const name = firstName(userById(state, swap.requesterId)?.name ?? 'A pessoa');
   const issues = open ? swapConflicts(state, swap, chosen) : [];
   const personal = open ? swapPersonalConflicts(state, swap, chosen) : [];
@@ -58,15 +60,16 @@ export function AcceptSwapDialog({
       )
     : undefined;
 
-  const confirm = () => {
-    const r = acceptSwap(swap.id, chosen?.id);
-    if (!r.ok) {
-      toast.error(r.error ?? 'Não foi possível aceitar a troca.');
-      return;
-    }
-    onOpenChange(false);
-    toast.success('Troca aceita');
-  };
+  const confirm = () =>
+    run(async () => {
+      const r = await acceptSwap(swap.id, chosen?.id);
+      if (!r.ok) {
+        toast.error(r.error ?? 'Não foi possível aceitar a troca.');
+        return;
+      }
+      onOpenChange(false);
+      toast.success('Troca aceita');
+    });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -105,7 +108,7 @@ export function AcceptSwapDialog({
           <Button variant="outline" className="h-11" onClick={() => onOpenChange(false)}>
             Voltar
           </Button>
-          <Button className="h-11" onClick={confirm}>
+          <Button className="h-11" disabled={busy} onClick={confirm}>
             {issues.length || personal.length ? 'Aceitar mesmo assim' : 'Confirmar'}
           </Button>
         </DialogFooter>
