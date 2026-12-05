@@ -9,6 +9,16 @@ export interface CreatePatternInput extends PatternDraft {
   userId?: string;
   groupId: string;
 }
+/** Janela de geração dos plantões de uma regra: de min(SEED_FROM, âncora) até max(SEED_TO, âncora + 4 meses, hoje + 4 meses). */
+export function patternWindow(anchorStart: string, nowD: Date): { from: Date; to: Date } {
+  const anchor = new Date(anchorStart);
+  const today = startOfDay(nowD);
+  return {
+    from: new Date(Math.min(SEED_FROM.getTime(), anchor.getTime())),
+    to: new Date(Math.max(SEED_TO.getTime(), addMonths(anchor, 4).getTime(), addMonths(today, 4).getTime())),
+  };
+}
+
 /** Cria o padrao e gera os plantoes ate SEED_TO. Desativa padroes anteriores do mesmo usuario/grupo e remove seus plantoes futuros ainda agendados. */
 export function createPattern(s: MockState, id: string, input: CreatePatternInput): MockState {
   const group = s.groups.find((g) => g.id === input.groupId);
@@ -35,9 +45,7 @@ export function createPattern(s: MockState, id: string, input: CreatePatternInpu
     s.patterns.filter((p) => p.userId === userId && p.groupId === input.groupId && p.active).map((p) => p.id),
   );
   const now = nowD.getTime();
-  const anchor = new Date(anchorStart);
-  const to = new Date(Math.max(SEED_TO.getTime(), addMonths(anchor, 4).getTime(), addMonths(today, 4).getTime()));
-  const from = new Date(Math.min(SEED_FROM.getTime(), anchor.getTime()));
+  const { from, to } = patternWindow(anchorStart, nowD);
   const kept = s.shifts.filter(
     (x) =>
       !(x.scheduleId && old.has(x.scheduleId) && x.status === 'scheduled' && new Date(x.startsAt).getTime() >= now),

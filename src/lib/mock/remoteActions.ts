@@ -1,15 +1,18 @@
 import {
   cancelJoinRemote,
+  cancelPatternRemote,
   createGroupRemote,
   decideJoinRemote,
+  decidePatternRemote,
   requestJoinRemote,
+  requestPatternRemote,
   setMemberRoleRemote,
   setMyOnDutyRemote,
   updateGroupRemote,
   type ApiResult,
 } from '../groups/api';
 import { toRemoteUserId } from '../groups/ids';
-import type { Group, MockState, PatternDraft, Role } from '../types';
+import type { Group, MockState, Role } from '../types';
 import { nextColor, type CreateGroupInput, type DecidePatternInput, type RequestPatternInput } from './actions';
 import type { ActionResult } from './persist';
 
@@ -24,8 +27,6 @@ export interface PatternRequestResult {
 export interface MockFallbacks {
   createGroup: (input: Omit<CreateGroupInput, 'userId'>) => string;
   requestPattern: (input: Omit<RequestPatternInput, 'userId'>) => { id: string; applied: boolean };
-  /** Aplica a escala do usuário atual direto (gera os plantões). */
-  createPattern: (input: PatternDraft & { groupId: string }) => string;
   cancelPatternRequest: (id: string) => void;
   decidePattern: (id: string, input: DecidePatternInput) => ActionResult;
   updateGroup: (groupId: string, patch: Partial<Omit<Group, 'id'>>) => void;
@@ -52,6 +53,7 @@ export function createRemoteActions(d: RemoteActionsDeps) {
     const r = d.getState().patternRequests.find((x) => x.id === id);
     return !!r && isRemoteGroup(r.groupId);
   };
+  const isJoin = (id: string) => d.getState().patternRequests.find((x) => x.id === id)?.kind === 'join';
   /** Espera o Supabase, recarrega o snapshot se deu certo e converte para `ActionResult`. */
   const settle = async (call: Promise<ApiResult<unknown>>): Promise<ActionResult> => {
     const r = await call;
@@ -83,21 +85,27 @@ export function createRemoteActions(d: RemoteActionsDeps) {
         await d.refresh();
         return { id: r.data, applied: false };
       }
-      if (rest.kind === 'change' && group?.remote) {
-        return { id: d.mock.createPattern({ ...rest.pattern, groupId: rest.groupId }), applied: true };
+      if (rest.kind === 'change' && group?.remote && d.getAuthUserId()) {
+        const r = await requestPatternRemote(rest.groupId, rest.pattern);
+        if (!r.ok) return { id: '', applied: false, error: r.error };
+        await d.refresh();
+        return r.data;
       }
       return d.mock.requestPattern(rest);
     },
 
     cancelPatternRequest: async (id: string): Promise<ActionResult> => {
-      if (isRemoteRequest(id)) return settle(cancelJoinRemote(id));
+      if (isRemoteRequest(id)) return settle(isJoin(id) ? cancelJoinRemote(id) : cancelPatternRemote(id));
       d.mock.cancelPatternRequest(id);
       return OK;
     },
 
     decidePattern: async (id: string, input: DecidePatternInput): Promise<ActionResult> => {
       if (!isRemoteRequest(id)) return d.mock.decidePattern(id, input);
-      return settle(decideJoinRemote(id, input.decision === 'approved', input.note));
+      const approve = input.decision === 'approved';
+      return settle(
+        isJoin(id) ? decideJoinRemote(id, approve, input.note) : decidePatternRemote(id, approve, input.note),
+      );
     },
 
     setMemberRole: async (groupId: string, userId: string, role: Role): Promise<ActionResult> => {

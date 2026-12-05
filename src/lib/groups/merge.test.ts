@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createSeedState } from '../mock/seed';
-import type { InviteMatch, JoinRequestRow, RemoteSnapshot } from './rows';
+import type { SchedulePattern } from '../types';
+import type { InviteMatch, JoinRequestRow, PatternRow, RemoteSnapshot } from './rows';
 import { groupFromInvite, mergeRemote } from './merge';
 
 const ME = '11111111-1111-1111-1111-111111111111';
@@ -18,6 +19,24 @@ const request = (over: Partial<JoinRequestRow>): JoinRequestRow => ({
   created_at: '2026-12-01T10:00:00Z',
   decided_at: null,
   decided_by: null,
+  ...over,
+});
+
+const NOW = new Date(2026, 11, 1, 9, 0);
+const rule = (over: Partial<PatternRow> = {}): PatternRow => ({
+  id: 'pat-1',
+  group_id: G,
+  user_id: OTHER,
+  kind: 'cycle',
+  parity: null,
+  weekdays: null,
+  start_time: '07:00:00',
+  anchor_start: '2026-12-01T10:00:00Z',
+  duty_hours: 12,
+  cycle_hours: 48,
+  label: '12x36',
+  active: true,
+  ended_at: null,
   ...over,
 });
 
@@ -42,6 +61,8 @@ const snap = (over: Partial<RemoteSnapshot> = {}): RemoteSnapshot => ({
     { group_id: G, user_id: OTHER, role: 'member', on_duty: true },
   ],
   joinRequests: [],
+  patterns: [],
+  patternRequests: [],
   people: [
     { id: ME, full_name: 'Eu', avatar_url: 'http://x/me.png' },
     { id: OTHER, full_name: null, avatar_url: null },
@@ -51,7 +72,7 @@ const snap = (over: Partial<RemoteSnapshot> = {}): RemoteSnapshot => ({
 
 describe('mergeRemote', () => {
   it('traz grupos remotos com HH:mm, membros e usuários', () => {
-    const s = mergeRemote(createSeedState(), snap(), ME);
+    const s = mergeRemote(createSeedState(), snap(), ME, NOW);
     const g = s.groups.find((x) => x.id === G);
     expect(g).toMatchObject({
       remote: true,
@@ -91,31 +112,29 @@ describe('mergeRemote', () => {
     });
   });
 
-  it('pedido aprovado do próprio usuário gera padrão e plantões uma só vez', () => {
+  it('pedido de entrada aprovado não gera escala local: a regra vem do banco', () => {
     const approved = request({ status: 'approved', decided_at: '2026-12-01T11:00:00Z', decided_by: ME, note: 'ok' });
-    const s1 = mergeRemote(createSeedState(), snap({ joinRequests: [approved] }), ME);
-    const p = s1.patterns.find((x) => x.id === 'jr-r1');
-    expect(p).toMatchObject({ userId: 'u1', groupId: G });
-    expect(s1.shifts.some((x) => x.scheduleId === 'jr-r1')).toBe(true);
-    expect(s1.patternRequests.find((r) => r.id === 'r1')).toMatchObject({ decidedBy: 'u1', note: 'ok' });
-    const s2 = mergeRemote(s1, snap({ joinRequests: [approved] }), ME);
-    expect(s2.patterns.filter((x) => x.id === 'jr-r1')).toHaveLength(1);
-    expect(s2.shifts.length).toBe(s1.shifts.length);
+    const s = mergeRemote(createSeedState(), snap({ joinRequests: [approved] }), ME, NOW);
+    expect(s.patterns.some((x) => x.groupId === G)).toBe(false);
+    expect(s.shifts.some((x) => x.groupId === G)).toBe(false);
+    expect(s.patternRequests.find((r) => r.id === 'r1')).toMatchObject({ decidedBy: 'u1', note: 'ok' });
   });
 
-  it('aprovado de outra pessoa não gera padrão', () => {
-    const s = mergeRemote(
-      createSeedState(),
-      snap({ joinRequests: [request({ user_id: OTHER, status: 'approved' })] }),
-      ME,
-    );
-    expect(s.patterns.some((x) => x.id === 'jr-r1')).toBe(false);
+  it('pedido de mudança vira patternRequest change, sem membro pendente', () => {
+    const change = request({ id: 'c1', user_id: OTHER });
+    const s = mergeRemote(createSeedState(), snap({ patternRequests: [change] }), ME, NOW);
+    expect(s.patternRequests.find((r) => r.id === 'c1')).toMatchObject({ kind: 'change', userId: OTHER });
+    expect(s.members.filter((m) => m.groupId === G && m.status === 'pending')).toHaveLength(0);
   });
 
   it('remove grupo remoto que sumiu e mantém os do mock', () => {
     const seed = createSeedState();
     const withReq = mergeRemote(seed, snap({ joinRequests: [request({})] }), ME);
-    const s = mergeRemote(withReq, snap({ groups: [], members: [], joinRequests: [], people: [] }), ME);
+    const s = mergeRemote(
+      withReq,
+      snap({ groups: [], members: [], joinRequests: [], patterns: [], patternRequests: [], people: [] }),
+      ME,
+    );
     expect(s.groups.some((x) => x.remote)).toBe(false);
     expect(s.members.some((m) => m.groupId === G)).toBe(false);
     expect(s.patternRequests.some((r) => r.id === 'r1')).toBe(false);
@@ -127,6 +146,128 @@ describe('mergeRemote', () => {
     const sn = snap({ joinRequests: [request({}), request({ id: 'r2', user_id: OTHER, status: 'rejected' })] });
     const a = mergeRemote(createSeedState(), sn, ME);
     expect(mergeRemote(a, sn, ME)).toEqual(a);
+  });
+});
+
+describe('mergeRemote: escalas', () => {
+  const withRule = (over: Partial<PatternRow> = {}) => snap({ patterns: [rule(over)] });
+  const shiftsOf = (s: ReturnType<typeof mergeRemote>, user: string) =>
+    s.shifts.filter((x) => x.groupId === G && x.assignedUserId === user);
+
+  it('gera os plantões de todos do grupo a partir das regras do banco (ids determinísticos)', () => {
+    const sn = snap({ patterns: [rule(), rule({ id: 'pat-2', user_id: ME, anchor_start: '2026-12-01T22:00:00Z' })] });
+    const s = mergeRemote(createSeedState(), sn, ME, NOW);
+    expect(s.patterns.filter((p) => p.groupId === G).map((p) => [p.id, p.userId])).toEqual([
+      ['pat-1', OTHER],
+      ['pat-2', 'u1'],
+    ]);
+    const other = shiftsOf(s, OTHER);
+    expect(other.length).toBeGreaterThan(40);
+    expect(other[0]).toMatchObject({ scheduleId: 'pat-1', kind: 'regular', status: 'scheduled', period: 'day' });
+    expect(other[0].id).toMatch(/^sh_pat-1_\d{10}$/);
+    expect(shiftsOf(s, 'u1')[0]).toMatchObject({ period: 'night' });
+    // nada antes da âncora, e a janela vai até hoje + 4 meses
+    expect(new Date(other[0].startsAt).getTime()).toBeGreaterThanOrEqual(new Date('2026-12-01T10:00:00Z').getTime());
+    expect(new Date(other[other.length - 1].startsAt).getTime()).toBeGreaterThan(
+      new Date(2027, 3, 1).getTime() - 5 * 864e5,
+    );
+  });
+
+  it('é idempotente e troca a regra ao mudar no banco (sem sobras do plantão antigo)', () => {
+    const a = mergeRemote(createSeedState(), withRule(), ME, NOW);
+    expect(mergeRemote(a, withRule(), ME, NOW)).toEqual(a);
+    const b = mergeRemote(a, withRule({ id: 'pat-9', anchor_start: '2026-12-01T22:00:00Z' }), ME, NOW);
+    expect(b.shifts.some((x) => x.scheduleId === 'pat-1')).toBe(false);
+    expect(shiftsOf(b, OTHER)[0]).toMatchObject({ scheduleId: 'pat-9', period: 'night' });
+  });
+
+  it('preserva plantões com mudança local e extras; descarta os regulares sem mudança', () => {
+    const a = mergeRemote(createSeedState(), withRule(), ME, NOW);
+    const [first, second, third] = shiftsOf(a, OTHER);
+    const extra = { ...third, id: 'x-extra', kind: 'extra' as const, scheduleId: undefined };
+    const edited = {
+      ...a,
+      shifts: a.shifts.map((x) =>
+        x.id === first.id
+          ? { ...x, status: 'absent' as const }
+          : x.id === second.id
+            ? { ...x, assignedUserId: ME, history: [{ type: 'swap' as const }] as never }
+            : x,
+      ),
+    };
+    const s = mergeRemote({ ...edited, shifts: [...edited.shifts, extra] }, withRule({ id: 'pat-9' }), ME, NOW);
+    expect(s.shifts.find((x) => x.id === first.id)?.status).toBe('absent');
+    expect(s.shifts.find((x) => x.id === second.id)?.history).toHaveLength(1);
+    expect(s.shifts.some((x) => x.id === 'x-extra')).toBe(true);
+    expect(s.shifts.some((x) => x.id === third.id)).toBe(false);
+  });
+
+  it('não mexe em plantões e regras de grupos de exemplo e some com os do grupo que saiu', () => {
+    const seed = createSeedState();
+    const a = mergeRemote(seed, withRule(), ME, NOW);
+    expect(a.shifts.filter((x) => x.groupId !== G)).toEqual(seed.shifts);
+    const b = mergeRemote(a, snap({ groups: [], members: [], people: [] }), ME, NOW);
+    expect(b.shifts.filter((x) => x.groupId === G)).toEqual([]);
+    expect(b.patterns).toEqual(seed.patterns);
+  });
+
+  it('regra local ainda não enviada ao banco continua valendo até o envio', () => {
+    const local: SchedulePattern = {
+      id: 'p_local',
+      userId: 'u1',
+      groupId: G,
+      kind: 'cycle',
+      startTime: '07:00',
+      anchorStart: '2026-12-01T10:00:00.000Z',
+      dutyHours: 12,
+      cycleHours: 48,
+      label: '12x36',
+      active: true,
+    };
+    const members = [{ group_id: G, user_id: ME, role: 'member' as const, on_duty: true }];
+    const snap0 = snap({ members });
+    const base = mergeRemote(createSeedState(), snap0, ME, NOW);
+    const seeded = { ...base, patterns: [...base.patterns, local] };
+    const s = mergeRemote(seeded, snap0, ME, NOW);
+    expect(s.patterns.some((p) => p.id === 'p_local')).toBe(true);
+    // depois que o banco tem a regra do usuário, a local sai
+    const after = mergeRemote(s, snap({ members, patterns: [rule({ id: 'db-1', user_id: ME })] }), ME, NOW);
+    expect(after.patterns.filter((p) => p.groupId === G).map((p) => p.id)).toEqual(['db-1']);
+  });
+});
+
+describe('mergeRemote: regra desativada (P-02)', () => {
+  // ciclo 12x36 a partir de 2026-12-01 07h (SP); "hoje" do teste é 2026-12-01 09h
+  const ENDED = '2026-12-10T15:00:00Z'; // 12h em SP
+  const old = rule({ active: false, ended_at: ENDED });
+  const next = rule({ id: 'pat-2', anchor_start: '2026-12-10T22:00:00Z' });
+  const mine = (s: ReturnType<typeof mergeRemote>, id: string) => s.shifts.filter((x) => x.scheduleId === id);
+
+  it('regra trocada mantém os plantões que começam antes de ended_at e perde os futuros', () => {
+    const s = mergeRemote(createSeedState(), snap({ patterns: [old, next] }), ME, NOW);
+    const before = mine(s, 'pat-1');
+    expect(before.length).toBeGreaterThan(3);
+    expect(before.every((x) => new Date(x.startsAt).getTime() < new Date(ENDED).getTime())).toBe(true);
+    expect(mine(s, 'pat-2')[0].startsAt).toBe('2026-12-10T22:00:00.000Z');
+    expect(s.patterns.find((p) => p.id === 'pat-1')?.active).toBe(false);
+    expect(mergeRemote(s, snap({ patterns: [old, next] }), ME, NOW)).toEqual(s);
+  });
+
+  it('on_duty false (só a regra inativa): passados ficam, futuros somem', () => {
+    const s = mergeRemote(createSeedState(), snap({ patterns: [old] }), ME, NOW);
+    const all = mine(s, 'pat-1');
+    expect(all.length).toBeGreaterThan(3);
+    expect(all.some((x) => new Date(x.startsAt).getTime() >= new Date(ENDED).getTime())).toBe(false);
+    expect(s.shifts.some((x) => x.groupId === G && x.scheduleId !== 'pat-1')).toBe(false);
+  });
+
+  it('plantão da regra nova que se sobrepõe a um passado da antiga não é gerado', () => {
+    const early = rule({ id: 'pat-3', anchor_start: '2026-12-09T10:00:00Z' });
+    const s = mergeRemote(createSeedState(), snap({ patterns: [old, early] }), ME, NOW);
+    const overlap = mine(s, 'pat-3').filter((x) =>
+      mine(s, 'pat-1').some((y) => y.startsAt < x.endsAt && y.endsAt > x.startsAt),
+    );
+    expect(overlap).toEqual([]);
   });
 });
 

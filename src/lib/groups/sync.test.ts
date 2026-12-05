@@ -4,7 +4,7 @@ import { currentAuthUserId, loadRemoteSession } from './sync';
 const getSession = vi.fn();
 vi.mock('../supabase/client', () => ({ supabaseBrowser: () => ({ auth: { getSession } }) }));
 
-const snapshot = { groups: [], members: [], joinRequests: [], people: [] };
+const snapshot = { groups: [], members: [], joinRequests: [], patterns: [], patternRequests: [], people: [] };
 
 describe('loadRemoteSession', () => {
   it('sem sessão devolve session null e não busca', async () => {

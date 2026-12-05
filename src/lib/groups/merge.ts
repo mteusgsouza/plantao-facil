@@ -1,8 +1,8 @@
 import { hhmmFromTime } from '../auth/profile';
-import { createPattern } from '../mock/actions/patterns';
 import { CURRENT_USER_ID } from '../mock/seed';
 import type { Group, GroupColor, GroupMember, MockState, PatternRequest, User } from '../types';
 import { toLocalUserId } from './ids';
+import { mergeSchedules } from './mergeSchedules';
 import type { GroupRow, InviteMatch, JoinRequestRow, PersonRow, RemoteSnapshot } from './rows';
 
 const COLORS: GroupColor[] = ['teal', 'rose', 'violet', 'sky', 'lime', 'orange'];
@@ -43,12 +43,12 @@ function toGroup(r: GroupRow): Group {
   };
 }
 
-function toRequest(r: JoinRequestRow, authUserId: string): PatternRequest {
+function toRequest(r: JoinRequestRow, kind: PatternRequest['kind'], authUserId: string): PatternRequest {
   return {
     id: r.id,
     userId: toLocalUserId(r.user_id, authUserId),
     groupId: r.group_id,
-    kind: 'join',
+    kind,
     pattern: r.pattern,
     status: r.status,
     createdAt: r.created_at,
@@ -78,14 +78,17 @@ function mergeUsers(users: User[], people: PersonRow[], authUserId: string): Use
 }
 
 /**
- * Mescla o snapshot remoto (grupos, membros, pedidos de entrada e perfis) no estado do mock. Pura e idempotente:
- * primeiro remove o que veio da mesclagem anterior (grupos `remote`, seus membros e pedidos `join`), depois aplica.
- * O usuário logado vira `CURRENT_USER_ID`. Pedido aprovado do próprio usuário gera a escala local (`jr-<id>`).
+ * Mescla o snapshot remoto (grupos, membros, pedidos, regras de escala e perfis) no estado do mock. Pura e
+ * idempotente: primeiro remove o que veio da mesclagem anterior (grupos `remote`, seus membros, pedidos, regras e
+ * plantões gerados), depois aplica. O usuário logado vira `CURRENT_USER_ID`. Os plantões são gerados das regras do
+ * banco (`mergeSchedules`); trocas, faltas, folgas e extras locais são preservados.
  */
-export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: string): MockState {
+export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: string, now?: Date): MockState {
   const oldRemote = new Set(state.groups.filter((g) => g.remote).map((g) => g.id));
   const groups = [...state.groups.filter((g) => !g.remote), ...snap.groups.map(toGroup)];
-  const requests = snap.joinRequests.map((r) => toRequest(r, authUserId));
+  const joins = snap.joinRequests.map((r) => toRequest(r, 'join', authUserId));
+  const changes = snap.patternRequests.map((r) => toRequest(r, 'change', authUserId));
+  const isRemote = (groupId: string) => oldRemote.has(groupId) || snap.groups.some((g) => g.id === groupId);
   const members: GroupMember[] = [
     ...state.members.filter((m) => !oldRemote.has(m.groupId)),
     ...snap.members.map((m) => ({
@@ -95,25 +98,24 @@ export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: 
       status: 'active' as const,
       onDuty: m.on_duty,
     })),
-    ...requests
+    ...joins
       .filter((r) => r.status === 'pending')
       .map((r) => ({ groupId: r.groupId, userId: r.userId, role: 'member' as const, status: 'pending' as const })),
   ];
-  let next: MockState = {
+  const schedules = mergeSchedules({
+    state,
+    snap,
+    groups: groups.filter((g) => g.remote),
+    oldRemote,
+    authUserId,
+    now,
+  });
+  return {
     ...state,
     users: mergeUsers(state.users, snap.people, authUserId),
     groups,
     members,
-    patternRequests: [
-      ...state.patternRequests.filter((r) => !(r.kind === 'join' && oldRemote.has(r.groupId))),
-      ...requests,
-    ],
+    ...schedules,
+    patternRequests: [...state.patternRequests.filter((r) => !isRemote(r.groupId)), ...joins, ...changes],
   };
-  for (const r of requests) {
-    const patternId = `jr-${r.id}`;
-    if (r.status !== 'approved' || r.userId !== CURRENT_USER_ID || next.patterns.some((p) => p.id === patternId))
-      continue;
-    next = createPattern(next, patternId, { ...r.pattern, userId: CURRENT_USER_ID, groupId: r.groupId });
-  }
-  return next;
 }

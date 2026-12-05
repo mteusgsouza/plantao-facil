@@ -18,6 +18,7 @@ import {
 import { isLocalDev } from '../env';
 import { effectiveViewAs } from '../viewAs';
 import { readOwned, storageKeyFor } from './ownerStorage';
+import { createLocalMigration } from './localMigration';
 import { createMockFallbacks } from './mockFallbacks';
 import { createRemoteActions } from './remoteActions';
 import type { MockStore } from './storeTypes';
@@ -61,7 +62,7 @@ const update = (fn: (s: MockState) => MockState) => commit({ ...current, state: 
 let remote: RemoteSession | null = null;
 let isRemoteReady = false;
 let inflight: Promise<void> | null = null;
-const EMPTY_SNAPSHOT = { groups: [], members: [], joinRequests: [], people: [] };
+const EMPTY_SNAPSHOT = { groups: [], members: [], joinRequests: [], patterns: [], patternRequests: [], people: [] };
 
 /** Estado do dono; dado antigo adotado pode trazer grupos reais, que saem até a próxima mesclagem. */
 function loadOwned(uid: string): Persisted {
@@ -91,12 +92,16 @@ const reapplyRemote = () => {
   if (r) update((s) => mergeRemote(s, r.snapshot, r.authUserId));
 };
 
+/** Envia ao banco, uma única vez, a escala local de quem já tinha plantões num grupo real (A-11). */
+const migrate = createLocalMigration({ getState: () => current.state, getOwner: () => owner, refresh: refreshRemote });
+
 async function fetchRemoteOnce() {
   const r = await loadRemoteSession();
   if (r.ok) {
     switchOwner(r.session?.authUserId ?? null);
     remote = r.session;
     reapplyRemote();
+    if (r.session) void migrate(r.session);
   } else if (r.authUserId !== undefined) {
     // Snapshot falhou mas a identidade é conhecida: mantém o estado local do dono (e o `remote`, se o dono é o mesmo).
     switchOwner(r.authUserId);

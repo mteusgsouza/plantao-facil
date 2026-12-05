@@ -1,6 +1,6 @@
 # Meu Plantão
 
-PWA de escalas de plantão (pt-BR). Fase 2 em andamento: login real com Google (Supabase Auth) e grupos, membros e convites no Supabase; escalas, plantões e pedidos ainda usam dados falsos (`src/lib/mock/`). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
+PWA de escalas de plantão (pt-BR). Fase 3 em andamento: login real com Google (Supabase Auth), grupos, membros e convites e as regras de escala (com aprovação do gerente) no Supabase; trocas, folgas, extras, faltas e notificações ainda são locais (`src/lib/mock/`). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
 
 ```
 npm run dev     # http://localhost:3000  (sem sessão vai para /login)
@@ -119,6 +119,16 @@ dados do Google e o RLS. Aplicar: colar no SQL Editor do painel e rodar, ou pela
 (linhas), `api.ts` (wrappers finos, `groupPatchToRow`), `merge.ts` (`mergeRemote`, `groupFromInvite`, puros e
 testados), `ids.ts` (uuid do usuário logado ↔ `u1`) e `useRemoteGroupsSync.ts` (busca o snapshot e aplica no store).
 Contrato da fase em `docs/briefs/fase-2-grupos.md`.
+
+**Escalas (Fase 3):** `supabase/migrations/20261205000000_schedules.sql` cria `schedule_patterns` (a **regra** da escala de
+cada pessoa por grupo, uma ativa por pessoa/grupo) e `pattern_requests` (pedidos de mudança de quem já é membro), com RLS
+(membro ativo lê as regras do grupo; pedidos só o dono e o gerente) e as RPCs `request_pattern` (gerente que faz plantão
+aplica direto; membro cria pedido), `decide_pattern_request`, `cancel_pattern_request`; `decide_join_request` (aprovar
+cria a regra do pedido de entrada) e `set_my_on_duty(false)` (desativa a regra) foram atualizadas. O jsonb do
+`PatternDraft` é validado no banco (`pattern_fields`). **Plantões não são gravados**: cada cliente gera os plantões das
+regras (as ativas e as desativadas, só até `ended_at`) com `generateShifts` (ids `sh_<patternId>_<yyyyMMddHH>`) em `src/lib/groups/mergeSchedules.ts`, preservando
+plantões com troca/falta/folga e extras locais. `migrateLocal.ts` envia uma única vez ao banco a escala local de quem já
+tinha plantões num grupo real (store avisa com toast). Testes: `supabase/tests/database/schedules_rls.test.sql`. Regra A-11.
 
 **Local:** `supabase/config.jsonc` (gerado por `supabase init`; a CLI 3.5 usa JSONC em vez de `config.toml`).
 `npx supabase start` (precisa de Docker) sobe banco e auth locais e aplica as migrations. Para o Google local, defina no ambiente
