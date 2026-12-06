@@ -26,13 +26,19 @@ export function StatusBadge({ tone, children, className, ...props }: BadgeProps 
 export function ShiftStatusBadge({
   status,
   kind,
+  masked,
   ...props
-}: Omit<BadgeProps, 'children'> & { status: ShiftStatus; kind?: ShiftKind }) {
-  const tone = STATUS_TONE[status];
+}: Omit<BadgeProps, 'children'> & {
+  status: ShiftStatus;
+  kind?: ShiftKind;
+  /** Falta/atestado visto por quem não pode saber o tipo (colega comum, V-06): mostra só "Ausente". */
+  masked?: boolean;
+}) {
+  const tone = masked ? STATUS_TONE.absent : STATUS_TONE[status];
   if (tone)
     return (
-      <StatusBadge tone={tone} data-status={status} {...props}>
-        {STATUS_LABEL[status]}
+      <StatusBadge tone={tone} data-status={masked ? 'absent' : status} {...props}>
+        {masked ? 'Ausente' : STATUS_LABEL[status]}
       </StatusBadge>
     );
   if (kind === 'extra')

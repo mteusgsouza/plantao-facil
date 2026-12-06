@@ -1,4 +1,4 @@
-import type { PatternDraft } from '../types';
+import type { NotificationPrefs, NotificationType, PatternDraft } from '../types';
 
 /** Linhas como chegam do Supabase (colunas snake_case; `time` como "HH:mm:ss"). */
 export interface GroupRow {
@@ -85,7 +85,8 @@ export interface ShiftOverrideRow {
   ends_at: string;
   period: 'day' | 'night';
   kind: 'regular';
-  status: 'scheduled' | 'swapped';
+  /** `absent` = falta OU atestado (colegas só veem "ausente", V-06); o tipo vem de `shift_absences`. */
+  status: 'scheduled' | 'swapped' | 'absent' | 'day_off';
   shift_transfers?: TransferRow[] | null;
 }
 /** Pedido de troca, de desfazer ou de devolução (`swap_requests`). */
@@ -105,6 +106,86 @@ export interface SwapRequestRow {
   responded_at: string | null;
   expires_at: string;
 }
+/** Falta ou atestado de um plantão (`shift_absences`); o RLS só entrega à própria pessoa e aos gerentes do grupo (V-06). */
+export interface ShiftAbsenceRow {
+  shift_id: string;
+  group_id: string;
+  user_id: string;
+  type: 'absence' | 'medical_leave';
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+/** Pedido de folga (`leave_requests`); o RLS só entrega à própria pessoa e aos gerentes do grupo. */
+export interface LeaveRequestRow {
+  id: string;
+  group_id: string;
+  user_id: string;
+  shift_ids: string[];
+  reason: 'bank_hours' | 'compensation' | 'personal' | 'other';
+  note: string | null;
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  manager_note: string | null;
+  created_at: string;
+  decided_at: string | null;
+  decided_by: string | null;
+}
+/** Convite de um extra (`extra_assignments`); o RLS entrega só os aceites aos colegas e tudo ao gerente e ao convidado. */
+export interface ExtraAssignmentRow {
+  user_id: string;
+  status: 'pending' | 'accepted' | 'declined';
+  responded_at: string | null;
+}
+/** Plantão extra aberto pelo gerente (`extra_shifts`), com os convites visíveis embutidos (A-16). */
+export interface ExtraShiftRow {
+  id: string;
+  group_id: string;
+  date: string;
+  period: 'day' | 'night';
+  starts_at: string;
+  ends_at: string;
+  slots: number;
+  note: string | null;
+  status: 'open' | 'filled' | 'cancelled';
+  created_by: string | null;
+  created_at: string;
+  extra_assignments?: ExtraAssignmentRow[] | null;
+}
+/** Oferta de extra do membro (`extra_offers`); o RLS só entrega à pessoa e aos gerentes do grupo. */
+export interface ExtraOfferRow {
+  id: string;
+  group_id: string;
+  user_id: string;
+  slots: { date: string; period: 'day' | 'night' }[];
+  note: string | null;
+  status: 'pending' | 'approved' | 'partially_approved' | 'rejected' | 'cancelled';
+  approved_slots: { date: string; period: 'day' | 'night' }[] | null;
+  manager_note: string | null;
+  created_at: string;
+  decided_at: string | null;
+  decided_by: string | null;
+}
+/** Notificação já vencida do próprio usuário (`notifications`; o RLS só entrega as dele e as com `send_at <= now()`). */
+export interface NotificationRow {
+  id: string;
+  group_id: string | null;
+  type: NotificationType;
+  title: string;
+  body: string;
+  link: string | null;
+  send_at: string;
+  read_at: string | null;
+  urgent: boolean;
+}
+/** Preferências de aviso (`notification_prefs`); `time` como "HH:mm:ss". Sem linha = o servidor usa o padrão. */
+export interface NotificationPrefsRow {
+  quiet_start: string;
+  quiet_end: string;
+  day_shift_reminder: NotificationPrefs['dayShiftReminder'];
+  night_shift_reminder: NotificationPrefs['nightShiftReminder'];
+  allow_urgent: boolean;
+  post_night_silence: boolean;
+}
 export interface RemoteSnapshot {
   groups: GroupRow[];
   members: MemberRow[];
@@ -120,6 +201,18 @@ export interface RemoteSnapshot {
   overrides?: ShiftOverrideRow[];
   /** Pedidos de troca, desfazer e devolver (os pendentes e os recentes) em que a pessoa é parte ou gerente do grupo. */
   swapRequests?: SwapRequestRow[];
+  /** Faltas/atestados dos plantões que terminam desde o começo do mês anterior (a pessoa e, para gerente, o grupo). */
+  absences?: ShiftAbsenceRow[];
+  /** Pedidos de folga (pendentes e recentes) da pessoa e, para gerente, do grupo. */
+  leaves?: LeaveRequestRow[];
+  /** Extras não cancelados que terminam desde o começo do mês anterior, com os convites que a pessoa pode ver. */
+  extras?: ExtraShiftRow[];
+  /** Ofertas de extra (pendentes e recentes) da pessoa e, para gerente, do grupo. */
+  extraOffers?: ExtraOfferRow[];
+  /** Notificações vencidas do usuário desde o começo do mês anterior (A-17). Ausente = não buscadas: as locais ficam. */
+  notifications?: NotificationRow[];
+  /** Preferências de aviso no banco; `null` = ainda sem linha (as locais sobem uma vez); ausente = não buscadas. */
+  notificationPrefs?: NotificationPrefsRow | null;
 }
 export interface InviteMatch {
   id: string;

@@ -1,5 +1,7 @@
 import * as A from './actions';
-import { acceptSwapResult, type Persisted, type ActionResult } from './persist';
+import { acceptSwapResult, respondExtraResult, type Persisted, type ActionResult } from './persist';
+import type { AbsenceMockFallbacks } from './remoteAbsenceActions';
+import type { ExtraMockFallbacks } from './remoteExtraActions';
 import type { MockFallbacks } from './remoteActions';
 import type { SwapMockFallbacks } from './remoteSwapActions';
 import { CURRENT_USER_ID } from './seed';
@@ -19,7 +21,7 @@ export function createMockFallbacks({
   update,
   commit,
   decided,
-}: MockFallbackDeps): MockFallbacks & SwapMockFallbacks {
+}: MockFallbackDeps): MockFallbacks & SwapMockFallbacks & AbsenceMockFallbacks & ExtraMockFallbacks {
   /** Aplica a action e devolve o id, ou '' se ela não alterou o estado (pedido não permitido). */
   const created = (prefix: string, fn: (s: MockState, id: string) => MockState): string => {
     const id = A.newId(prefix);
@@ -42,6 +44,24 @@ export function createMockFallbacks({
     },
     rejectSwap: (swapId) => update((s) => A.rejectSwap(s, swapId)),
     cancelSwap: (swapId) => update((s) => A.cancelSwap(s, swapId)),
+    markAbsence: (input) => {
+      const id = A.newId('ab');
+      update((s) => A.markAbsence(s, id, input));
+      return id;
+    },
+    clearAbsence: (shiftId) => update((s) => A.clearAbsence(s, shiftId)),
+    requestLeave: (input) => created('lv', (s, id) => A.requestLeave(s, id, input)),
+    cancelLeave: (id) => update((s) => A.cancelLeave(s, id)),
+    decideLeave: (id, input) => decided((s) => A.decideLeave(s, id, input)),
+    createExtra: (input) => created('x', (s, id) => A.createExtra(s, id, input)),
+    respondExtra: (extraId, userId, status) => {
+      const before = getPersisted().state;
+      update((s) => A.respondExtra(s, extraId, userId, status));
+      return respondExtraResult(before, getPersisted().state !== before, { extraId, userId, status });
+    },
+    offerExtra: (input) => created('eo', (s, id) => A.offerExtra(s, id, input)),
+    cancelExtraOffer: (id) => update((s) => A.cancelExtraOffer(s, id)),
+    decideExtraOffer: (id, input) => decided((s) => A.decideExtraOffer(s, id, input)),
     createGroup: (input) => {
       const id = A.newId('g');
       const state = A.createGroup(getPersisted().state, id, { ...input, userId: CURRENT_USER_ID });

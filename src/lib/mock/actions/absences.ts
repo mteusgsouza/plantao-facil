@@ -44,3 +44,15 @@ export function markAbsence(s: MockState, id: string, input: MarkAbsenceInput): 
     ],
   };
 }
+
+/** Remove o registro de falta/atestado: o plantão volta a agendado (ou trocado, se já não é de quem o tinha de início). */
+export function clearAbsence(s: MockState, shiftId: string): MockState {
+  const shift = s.shifts.find((x) => x.id === shiftId);
+  if (!shift || (shift.status !== 'absent' && shift.status !== 'medical_leave')) return s;
+  const status = shift.assignedUserId === shift.originalUserId ? 'scheduled' : 'swapped';
+  return {
+    ...s,
+    absences: s.absences.filter((a) => a.shiftId !== shiftId),
+    shifts: s.shifts.map((x) => (x.id === shiftId ? { ...x, status } : x)),
+  };
+}

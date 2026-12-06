@@ -92,7 +92,7 @@ export function LeaveComposer({ className, ...props }: ComponentProps<'div'>) {
           <section className="space-y-2">
             <p className="text-sm text-muted-foreground">
               {c.picked.length
-                ? `${c.picked.length} ${c.picked.length === 1 ? 'plantão' : 'plantões'} serão enviados para aprovação de ${names || 'gerente'}.`
+                ? `${c.picked.length} ${c.picked.length === 1 ? 'plantão será enviado' : 'plantões serão enviados'} para aprovação de ${names || 'gerente'}.`
                 : 'Marque pelo menos um plantão.'}
             </p>
             <Button className="h-11 w-full" disabled={!c.picked.length} onClick={c.send}>

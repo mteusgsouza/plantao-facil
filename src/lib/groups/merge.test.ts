@@ -181,7 +181,7 @@ describe('mergeRemote: escalas', () => {
     expect(shiftsOf(b, OTHER)[0]).toMatchObject({ scheduleId: 'pat-9', period: 'night' });
   });
 
-  it('preserva falta/folga locais e extras; descarta trocas locais e regulares sem mudança (A-14)', () => {
+  it('descarta trocas, faltas, folgas e extras locais de grupo real e regulares sem mudança (A-14, T-08, A-16)', () => {
     const a = mergeRemote(createSeedState(), withRule(), ME, NOW);
     const [first, second, third] = shiftsOf(a, OTHER);
     const extra = { ...third, id: 'x-extra', kind: 'extra' as const, scheduleId: undefined };
@@ -196,10 +196,13 @@ describe('mergeRemote: escalas', () => {
       ),
     };
     const s = mergeRemote({ ...edited, shifts: [...edited.shifts, extra] }, withRule({ id: 'pat-9' }), ME, NOW);
-    expect(s.shifts.find((x) => x.id === first.id)?.status).toBe('absent');
+    // a falta local nunca foi vista pelo gerente: o banco manda (e a regra nova não gera esse plantão)
+    expect(s.shifts.find((x) => x.id === first.id)).toBeUndefined();
+    const same = mergeRemote(edited, withRule(), ME, NOW);
+    expect(same.shifts.find((x) => x.id === first.id)?.status).toBe('scheduled');
     // a troca local nunca foi vista pelo colega: o banco manda (o plantão volta a quem a regra gera)
     expect(s.shifts.find((x) => x.id === second.id)).toBeUndefined();
-    expect(s.shifts.some((x) => x.id === 'x-extra')).toBe(true);
+    expect(s.shifts.some((x) => x.id === 'x-extra')).toBe(false);
     expect(s.shifts.some((x) => x.id === third.id)).toBe(false);
   });
 
@@ -300,5 +303,59 @@ describe('groupFromInvite', () => {
   });
   it('cor inválida vira teal', () => {
     expect(groupFromInvite({ ...match, color: 'zzz' }).color).toBe('teal');
+  });
+});
+
+describe('mergeRemote: notificações e preferências (A-17)', () => {
+  const notification = {
+    id: '11111111-2222-3333-4444-555555555555',
+    group_id: G,
+    type: 'extra_invite' as const,
+    title: 'Convite de plantão extra',
+    body: 'Grupo Real · diurno',
+    link: '/pedidos?tab=extras',
+    send_at: '2026-12-01T10:00:00Z',
+    read_at: null,
+    urgent: false,
+  };
+  const prefsRow = {
+    quiet_start: '23:00:00',
+    quiet_end: '06:30:00',
+    day_shift_reminder: 'eve_21h' as const,
+    night_shift_reminder: 'same_day_17h' as const,
+    allow_urgent: false,
+    post_night_silence: true,
+  };
+
+  it('traz as notificações do banco para o usuário logado, mantém as locais e é idempotente', () => {
+    const base = createSeedState();
+    const once = mergeRemote(base, snap({ notifications: [notification] }), ME, NOW);
+    const twice = mergeRemote(once, snap({ notifications: [notification] }), ME, NOW);
+    const remote = twice.notifications.filter((n) => n.id === notification.id);
+    expect(remote).toHaveLength(1);
+    expect(remote[0]).toMatchObject({ userId: 'u1', type: 'extra_invite', read: false });
+    expect(twice.notifications.length).toBe(base.notifications.length + 1);
+  });
+
+  it('sem notificações buscadas as locais não mudam; busca vazia tira as remotas', () => {
+    const base = mergeRemote(createSeedState(), snap({ notifications: [notification] }), ME, NOW);
+    expect(mergeRemote(base, snap(), ME, NOW).notifications).toEqual(base.notifications);
+    expect(
+      mergeRemote(base, snap({ notifications: [] }), ME, NOW).notifications.some((n) => n.id === notification.id),
+    ).toBe(false);
+  });
+
+  it('as preferências do banco valem; sem linha as locais continuam', () => {
+    const base = createSeedState();
+    const merged = mergeRemote(base, snap({ notificationPrefs: prefsRow }), ME, NOW);
+    expect(merged.prefs).toMatchObject({
+      quietStart: '23:00',
+      quietEnd: '06:30',
+      dayShiftReminder: 'eve_21h',
+      nightShiftReminder: 'same_day_17h',
+      allowUrgent: false,
+      googleFreeBusyImport: base.prefs.googleFreeBusyImport,
+    });
+    expect(mergeRemote(base, snap({ notificationPrefs: null }), ME, NOW).prefs).toEqual(base.prefs);
   });
 });

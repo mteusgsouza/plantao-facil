@@ -3,17 +3,21 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { parseISO } from 'date-fns';
-import { CalendarOff, CalendarX, Repeat, Stethoscope } from 'lucide-react';
+import { CalendarOff, CalendarX, Eraser, Repeat, Stethoscope } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { DoubleLine, useMyDoubles } from '@/components/shift/DoubleInfo';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { isRemoteExtraShiftId } from '@/lib/groups/mergeExtras';
 import { hasPendingLeave } from '@/lib/mock/requestSelectors';
 import { groupById, shiftById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { canManageAbsence, isMaskedAbsence } from '@/lib/schedule/absenceRules';
 import { doubleFor } from '@/lib/schedule/doubles';
 import { canSeeChain } from '@/lib/schedule/transfers';
+import type { MockState, Shift } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { AbsenceDialog } from './AbsenceDialog';
 import { ShiftHistory } from './ShiftHistory';
@@ -42,23 +46,35 @@ function ShiftNotFound() {
 
 function ShiftActions({
   shiftId,
+  mine,
   future,
   leavePending,
+  absent,
   onMarkAbsence,
 }: {
   shiftId: string;
+  /** Só quem está com o plantão pede troca e folga; o gerente só marca/corrige falta e atestado. */
+  mine: boolean;
   future: boolean;
   leavePending: boolean;
+  /** O plantão já tem falta/atestado: o botão corrige e aparece "Remover registro". */
+  absent: boolean;
   onMarkAbsence: () => void;
 }) {
+  const { clearAbsence } = useMockStore();
+  const remove = async () => {
+    const r = await clearAbsence(shiftId);
+    if (r.ok) toast.success('Registro removido.');
+    else toast.error(r.error);
+  };
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-      {future ? (
+      {mine && future && !absent ? (
         <Link href={`/trocas/nova?shift=${shiftId}`} className={cn(buttonVariants(), 'h-11 flex-1')}>
           <Repeat aria-hidden /> Pedir troca
         </Link>
       ) : null}
-      {future && !leavePending ? (
+      {mine && future && !leavePending && !absent ? (
         <Link
           href={`/pedidos/folga/nova?shift=${shiftId}`}
           className={cn(buttonVariants({ variant: 'outline' }), 'h-11 flex-1')}
@@ -67,10 +83,25 @@ function ShiftActions({
         </Link>
       ) : null}
       <Button variant="outline" className="h-11 flex-1" onClick={onMarkAbsence}>
-        <Stethoscope aria-hidden /> Marcar falta / atestado
+        <Stethoscope aria-hidden /> {absent ? 'Alterar falta / atestado' : 'Marcar falta / atestado'}
       </Button>
+      {absent ? (
+        <Button variant="outline" className="h-11 flex-1" onClick={() => void remove()}>
+          <Eraser aria-hidden /> Remover registro
+        </Button>
+      ) : null}
     </div>
   );
+}
+
+/** Falta/atestado: a pessoa que está com o plantão e os gerentes do grupo marcam, corrigem e leem o registro (V-06). */
+function absenceAccess(state: MockState, shift: Shift, viewerId: string) {
+  const absent = shift.status === 'absent' || shift.status === 'medical_leave';
+  const canAct =
+    !isRemoteExtraShiftId(shift.id) &&
+    canManageAbsence(state, shift, viewerId) &&
+    (absent || shift.status === 'scheduled' || shift.status === 'swapped');
+  return { absent, canAct, absence: canAct ? state.absences.find((a) => a.shiftId === shift.id) : undefined };
 }
 
 export function ShiftDetail({ className, ...props }: React.ComponentProps<'div'>) {
@@ -86,7 +117,7 @@ export function ShiftDetail({ className, ...props }: React.ComponentProps<'div'>
 
   const mine = shift.assignedUserId === currentUserId;
   const future = parseISO(shift.startsAt) > now;
-  const canAct = mine && (shift.status === 'scheduled' || shift.status === 'swapped');
+  const { absent, canAct, absence } = absenceAccess(state, shift, currentUserId);
   const dbl = mine ? doubleFor(shift.id, doubles) : undefined;
   const leavePending = hasPendingLeave(state, shift.id);
 
@@ -101,6 +132,7 @@ export function ShiftDetail({ className, ...props }: React.ComponentProps<'div'>
           mine={mine}
           doubleHours={dbl?.hours}
           leavePending={leavePending}
+          maskedAbsence={isMaskedAbsence(state, shift, currentUserId)}
         />
 
         {dbl ? <DoubleLine shift={shift} doubles={doubles} /> : null}
@@ -110,7 +142,7 @@ export function ShiftDetail({ className, ...props }: React.ComponentProps<'div'>
           users={state.users}
           currentUserId={currentUserId}
           chainVisible={canSeeChain(state, shift, currentUserId)}
-          absence={state.absences.find((a) => a.shiftId === shift.id)}
+          absence={absence}
         />
 
         <ShiftMates shift={shift} />
@@ -120,6 +152,8 @@ export function ShiftDetail({ className, ...props }: React.ComponentProps<'div'>
         {canAct ? (
           <ShiftActions
             shiftId={shift.id}
+            mine={mine}
+            absent={absent}
             future={future}
             leavePending={leavePending}
             onMarkAbsence={() => setAbsenceOpen(true)}
@@ -131,7 +165,9 @@ export function ShiftDetail({ className, ...props }: React.ComponentProps<'div'>
           </p>
         ) : null}
       </div>
-      {canAct ? <AbsenceDialog shiftId={shift.id} open={absenceOpen} onOpenChange={setAbsenceOpen} /> : null}
+      {canAct ? (
+        <AbsenceDialog shiftId={shift.id} current={absence} open={absenceOpen} onOpenChange={setAbsenceOpen} />
+      ) : null}
     </div>
   );
 }

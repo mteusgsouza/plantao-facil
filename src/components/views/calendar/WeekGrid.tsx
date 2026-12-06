@@ -85,22 +85,32 @@ export function WeekGrid({ groupId, days, manager, onOpenDay, className, ...prop
                       mutedIds={absent.map((p) => p.user?.id ?? '')}
                       flaggedIds={slot.people.filter((p) => p.inDouble).map((p) => p.user?.id ?? '')}
                     />
-                    <p
-                      className="truncate text-[11px] leading-tight text-foreground/80"
-                      title={slot.people.map((p) => p.title).join('\n')}
-                    >
-                      {present.map((p) => firstName(p.user?.name ?? '?')).join(', ') || '—'}
-                    </p>
+                    {present.length ? (
+                      <p
+                        className="truncate text-[11px] leading-tight text-foreground/80"
+                        title={slot.people.map((p) => p.title).join('\n')}
+                      >
+                        {present.map((p) => firstName(p.user?.name ?? '?')).join(', ')}
+                      </p>
+                    ) : null}
                     {absent.length ? (
-                      <p className="truncate text-[11px] leading-tight text-muted-foreground line-through">
-                        {absent.map((p) => firstName(p.user?.name ?? '?')).join(', ')}
+                      <p
+                        data-slot="week-absent"
+                        className="truncate text-[11px] leading-tight text-muted-foreground"
+                        title={absent.map((p) => p.title).join('\n')}
+                      >
+                        {absent
+                          .map((p) => `${firstName(p.user?.name ?? '?')} (${p.absenceLabel ?? 'ausente'})`)
+                          .join(', ')}
                       </p>
                     ) : null}
                   </>
                 ) : (
                   <p className="text-[11px] text-muted-foreground">Ninguém</p>
                 )}
-                {manager && slot.staffing.level !== 'ok' ? <ExtraLink date={d} period={period} compact /> : null}
+                {manager && slot.staffing.level !== 'ok' ? (
+                  <ExtraLink groupId={groupId} date={d} period={period} compact />
+                ) : null}
               </div>
             );
           })}

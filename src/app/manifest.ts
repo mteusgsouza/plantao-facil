@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { MANIFEST_BACKGROUND, THEME_COLORS } from '@/lib/ui/theme';
 
-// TODO(pwa): service worker / offline (serwist) fica para uma etapa futura. Hoje só há manifest + ícones.
+// PWA: manifest + ícones + service worker só de push (public/sw.js, A-17). Offline (serwist) fica para uma etapa futura.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Meu Plantão',

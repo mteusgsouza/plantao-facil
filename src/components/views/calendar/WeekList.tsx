@@ -46,7 +46,7 @@ export function WeekList({ groupId, days, manager, onOpenDay, className, ...prop
                     <div className="mb-0.5 flex flex-wrap items-center gap-2">
                       <StaffingCount slot={r[period].staffing} manager={manager} />
                       {manager && r[period].staffing.level !== 'ok' ? (
-                        <ExtraLink date={d} period={period} compact />
+                        <ExtraLink groupId={groupId} date={d} period={period} compact />
                       ) : null}
                     </div>
                     {r[period].people.length ? (

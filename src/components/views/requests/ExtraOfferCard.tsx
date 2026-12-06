@@ -34,7 +34,7 @@ export function ExtraOfferCard({ offer, ...props }: ExtraOfferCardProps) {
       status={<RequestStatusBadge status={offer.status} />}
       footer={
         pending ? (
-          <Button variant="outline" className="h-11" onClick={() => cancelExtraOffer(offer.id)}>
+          <Button variant="outline" className="h-11" onClick={() => void cancelExtraOffer(offer.id)}>
             Cancelar oferta
           </Button>
         ) : undefined

@@ -10,7 +10,6 @@ import {
   effectiveActiveGroupId,
   examplePersisted,
   initialPersisted as initial,
-  respondExtraResult,
   type ActionResult,
   type Persisted,
 } from './persist';
@@ -20,7 +19,10 @@ import { readOwned, storageKeyFor } from './ownerStorage';
 import { createLocalMigration } from './localMigration';
 import { createMockFallbacks } from './mockFallbacks';
 import { createPersonalEventsSync } from './personalEventsSync';
+import { createRemoteAbsenceActions } from './remoteAbsenceActions';
 import { createRemoteActions } from './remoteActions';
+import { createRemoteExtraActions } from './remoteExtraActions';
+import { createRemoteNotificationActions } from './remoteNotifications';
 import { createRemoteSwapActions } from './remoteSwapActions';
 import type { MockStore, ProviderOnly, RemoteAware } from './storeTypes';
 import { roleIn } from './selectors';
@@ -106,6 +108,12 @@ const personalEvents = createPersonalEventsSync({
   refresh: refreshRemote,
 });
 
+/** Notificações e preferências de aviso na conta (A-17): marcar como lida, salvar e subir as preferências locais uma vez. */
+const remoteNotifications = createRemoteNotificationActions({
+  getAuthUserId: () => owner ?? null,
+  refresh: refreshRemote,
+});
+
 async function fetchRemoteOnce() {
   const r = await loadRemoteSession();
   if (r.ok) {
@@ -115,6 +123,7 @@ async function fetchRemoteOnce() {
     if (r.session) {
       void migrate(r.session);
       void personalEvents.flush(r.session);
+      void remoteNotifications.migratePrefs(r.session, current.state.prefs);
     }
   } else if (r.authUserId !== undefined) {
     // Snapshot falhou mas a identidade é conhecida: mantém o estado local do dono (e o `remote`, se o dono é o mesmo).
@@ -162,6 +171,20 @@ const remoteSwapActions = createRemoteSwapActions({
   mock: mockFallbacks,
 });
 
+const remoteAbsenceActions = createRemoteAbsenceActions({
+  getState: () => current.state,
+  getAuthUserId: () => owner ?? null,
+  refresh: refreshRemote,
+  mock: mockFallbacks,
+});
+
+const remoteExtraActions = createRemoteExtraActions({
+  getState: () => current.state,
+  getAuthUserId: () => owner ?? null,
+  refresh: refreshRemote,
+  mock: mockFallbacks,
+});
+
 const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
   setViewAs: (viewAs) => commit({ ...current, viewAs }),
   setActiveGroupId: (activeGroupId) => commit({ ...current, activeGroupId }),
@@ -170,42 +193,20 @@ const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
     update((s) => A.createPattern(s, id, input));
     return id;
   },
-  markAbsence: (input) => {
-    const id = A.newId('ab');
-    update((s) => A.markAbsence(s, id, input));
-    return id;
-  },
   addPersonalEvent: (input) => personalEvents.addPersonalEvent(input, () => A.newId('pe')),
   removePersonalEvent: personalEvents.removePersonalEvent,
-  createExtra: (input) => {
-    const id = A.newId('x');
-    update((s) => A.createExtra(s, id, input));
-    return id;
+  markNotificationRead: (id) => {
+    update((s) => A.markNotificationRead(s, id));
+    remoteNotifications.markRead(id);
   },
-  respondExtra: (extraId, userId, status) => {
-    const before = current.state;
-    update((s) => A.respondExtra(s, extraId, userId, status));
-    return respondExtraResult(before, current.state !== before, { extraId, userId, status });
+  markAllNotificationsRead: () => {
+    update((s) => A.markAllNotificationsRead(s, CURRENT_USER_ID));
+    remoteNotifications.markAllRead();
   },
-  requestLeave: (input) => {
-    const id = A.newId('lv');
-    const before = current.state;
-    update((s) => A.requestLeave(s, id, input));
-    return current.state === before ? '' : id;
+  updatePrefs: (patch) => {
+    update((s) => A.updatePrefs(s, patch));
+    remoteNotifications.savePrefs(patch);
   },
-  cancelLeave: (id) => update((s) => A.cancelLeave(s, id)),
-  decideLeave: (id, input) => decided((s) => A.decideLeave(s, id, input)),
-  offerExtra: (input) => {
-    const id = A.newId('eo');
-    const before = current.state;
-    update((s) => A.offerExtra(s, id, input));
-    return current.state === before ? '' : id;
-  },
-  cancelExtraOffer: (id) => update((s) => A.cancelExtraOffer(s, id)),
-  decideExtraOffer: (id, input) => decided((s) => A.decideExtraOffer(s, id, input)),
-  markNotificationRead: (id) => update((s) => A.markNotificationRead(s, id)),
-  markAllNotificationsRead: () => update((s) => A.markAllNotificationsRead(s, CURRENT_USER_ID)),
-  updatePrefs: (patch) => update((s) => A.updatePrefs(s, patch)),
   resetMock: () => {
     try {
       if (typeof owner === 'string') window.localStorage.removeItem(storageKeyFor(owner));
@@ -221,7 +222,14 @@ const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
   },
 };
 
-const allActions: Omit<MockStore, ProviderOnly> = { ...actions, ...remoteActions, ...remoteSwapActions, refreshRemote };
+const allActions: Omit<MockStore, ProviderOnly> = {
+  ...actions,
+  ...remoteActions,
+  ...remoteSwapActions,
+  ...remoteAbsenceActions,
+  ...remoteExtraActions,
+  refreshRemote,
+};
 
 const Ctx = createContext<MockStore | null>(null);
 

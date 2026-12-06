@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groups } from '../mock/seed';
-import { formatSlot, parseSlotDate, sameSlot, shiftRange, slotDateKey, slotKey } from './slots';
+import { formatSlot, parseSlotDate, sameSlot, shiftRange, slotDateKey, slotKey, slotStarted } from './slots';
 
 const uti = groups[0]!;
 
@@ -22,5 +22,14 @@ describe('schedule/slots', () => {
   it('formatSlot', () => {
     expect(formatSlot({ date: '2026-12-03', period: 'day' })).toBe('qui, 03/12 · Diurno');
     expect(formatSlot({ date: 'xx', period: 'night' })).toBe('xx · Noturno');
+  });
+
+  it('slotStarted: turno já começado não aceita mais convocar extra', () => {
+    const g = { ...groups[0]!, dayStart: '07:00', nightStart: '19:00' };
+    const day = new Date(2026, 11, 6);
+    expect(slotStarted(g, day, 'day', new Date(2026, 11, 6, 6, 59))).toBe(false);
+    expect(slotStarted(g, day, 'day', new Date(2026, 11, 6, 7, 0))).toBe(true);
+    expect(slotStarted(g, day, 'night', new Date(2026, 11, 6, 18, 0))).toBe(false);
+    expect(slotStarted(g, new Date(2026, 11, 5), 'night', new Date(2026, 11, 6, 1, 0))).toBe(true);
   });
 });

@@ -42,11 +42,11 @@ export function useExtraOfferComposer(dateParam: string | null) {
   };
   const toggle = (key: string, on: boolean) => setPicked(on ? [...keys, key] : keys.filter((k) => k !== key));
 
-  const send = () => {
+  const send = async () => {
     const slots = all.filter((o) => keys.includes(slotKey(o))).map(({ date, period }) => ({ date, period }));
     if (!slots.length) return;
-    const id = offerExtra({ groupId, slots, note: note.trim() || undefined });
-    if (!id) return toast.error('Não foi possível enviar a oferta.');
+    const { id, error } = await offerExtra({ groupId, slots, note: note.trim() || undefined });
+    if (!id) return toast.error(error ?? 'Não foi possível enviar a oferta.');
     toast.success(`Oferta enviada. Aguardando aprovação de ${managers.map((m) => m.name).join(', ') || 'gerente'}`);
     router.push('/pedidos?tab=extras');
   };

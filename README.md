@@ -1,6 +1,6 @@
 # Meu Plantão
 
-PWA de escalas de plantão (pt-BR). Fase 5 em andamento: login real com Google (Supabase Auth), grupos, membros e convites, as regras de escala (com aprovação do gerente), a agenda pessoal (compromissos) e as trocas entre colegas (trocar, desfazer, pedir de volta, com aceite transacional) no Supabase; folgas, extras, faltas e notificações ainda são locais (`src/lib/mock/`). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
+PWA de escalas de plantão (pt-BR). Fase 8 em andamento: login real com Google (Supabase Auth), grupos, membros e convites, as regras de escala (com aprovação do gerente), a agenda pessoal (compromissos) e as trocas entre colegas (trocar, desfazer, pedir de volta, com aceite transacional), as faltas e atestados de plantão e os pedidos de folga (decididos pelo gerente), o plantão extra (convites com aceite transacional) e as ofertas de extra no Supabase, e agora também as notificações (criadas no servidor, lembretes de plantão e Web Push); só os grupos de exemplo seguem em `src/lib/mock/`. Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
 
 ```
 npm run dev     # http://localhost:3000  (sem sessão vai para /login)
@@ -16,7 +16,7 @@ npm test        # vitest
 - `src/lib/schedule/generate.ts` `generateShifts(pattern, group, from, to)`, `periodFor`, `shiftId`, `eachDay`. Ciclo a partir de `anchorStart` (nada antes da âncora); período pela hora de início vs `dayStart/nightStart`.
 - `src/lib/schedule/doubles.ts` `findDoubles(shifts)` -> `{first, second, hours}[]` (emenda = plantões ativos do mesmo usuário emendados; 24h seguidas), `doubleFor`, `isDoubleDay`, `previewDouble(userShifts, candidato)`. Selo "24h" em `components/shift/DoubleInfo`. Seed: emenda aceita em 05/12 (extra `x2`) e convite pendente `x3` (07/12) que gera emenda.
 - `src/lib/schedule/availability.ts` `isAvailable({ userId, startsAt, endsAt }, state, { minRestHours?, ignoreShiftIds? }?)` -> `{ok, reason?: 'overlap'|'absence'|'personal', warnings?: ('rest'|'double')[]}`. Considera plantões `scheduled/swapped` do usuário em qualquer grupo. `minRestHours` (padrão 0) só gera o aviso `rest`; `ignoreShiftIds` ignora plantões (ex.: o que seria cedido na troca).
-- `src/lib/notifications/computeSendAt.ts` `computeShiftReminder(shift, prefs, userShifts, { tz?, now? }?)`, `computeEventSendAt(createdAt, prefs, userShifts, { urgent?, tz? }?)`, `zonedTime({ y, m, d }, minutesOfDay, tz?)`.
+- `src/lib/notifications/computeSendAt.ts` `computeShiftReminder(shift, prefs, userShifts, { tz?, now? }?)`, `computeEventSendAt(createdAt, prefs, userShifts, { urgent?, tz? }?)`, `zonedTime({ y, m, d }, minutesOfDay, tz?)`. Fonte de verdade do cálculo; o servidor tem o porte em SQL (`notif_event_send_at`, `notif_reminder_at`), com o mesmo conjunto de casos em pgTAP. `push.ts` (`pushSupport`, `urlBase64ToUint8Array`, `serializeSubscription`, tipo `PushPayload`) são as regras puras do Web Push no navegador.
 - `src/lib/format.ts` formatadores pt-BR: `formatDayShort` ("seg, 02/12"), `formatHour` ("07h"), `formatRange` ("07h–19h"), `formatMonth` ("dezembro 2026"), `formatDayLong`, `formatShiftWhen`, `formatRelative`, `firstName`, `initials`...
 - `src/lib/ui/colors.ts` `TONES[tone]` (`soft`, `solid`, `text`, `bg`, `border`, `dot`), `PERIOD_TONE`, `LEVEL_TONE`, `STATUS_TONE`, rótulos. Tons: `day night swapped absent medical extra personal ok warn critical`. Em `globals.css` cada tom tem vars `--tone-X`, `-soft`, `-fg`, `-border` (claro/escuro via `prefers-color-scheme`), cores Tailwind (`bg-day-soft text-day-fg border-day-border bg-day`) e utilitários `.tone-day`, `.tone-day-solid`...
 - `src/lib/mock/seed.ts` `createSeedState()`, `SEED_NOW`, `CURRENT_USER_ID` (escalas de exemplo geradas de nov/2026 a fev/2027). Seed: trocas `sw1`(aceita, passada) `sw2`(aceita, u1↔u6, 09–10/12) `sw3`(pendente recebida pelo u1, de u5) `sw4`(pendente enviada pelo u1 a u6) `sw5`(recusada); falta `ab1` (u5, 04/12 diurno) e atestado `ab2` (u6, 02/12, com `attachmentName`); extra `x1` (UTI, 04/12 diurno, 2 vagas, u3 já aceitou); 4 eventos pessoais do u1 (1 `google`); 10 notificações (algumas com `sendAt` futuro: filtre por `sendAt <= now`). Dezembro na UTI tem dias ok, warn e critical. Grupos do seed e códigos de convite (G-08): `g1` UTI Adulto `UTI-4821`, `g2` Pronto-Socorro `PS-3170`, `g3` Maternidade Odete Valadares (MOV) `MOV-2026` (gerente u14 Renata Quintela; u15–u19; só escalas, sem trocas/extras de exemplo; sem o `u1`). `src/lib/invite.ts` `findGroupByInvite`/`generateInviteCode`.
@@ -34,10 +34,10 @@ Estado: `state` (`users groups members patterns shifts swaps absences personalEv
 `createPattern({groupId, anchorStart, dutyHours, cycleHours, label}) -> id` (gera plantões; desativa padrão anterior do mesmo grupo e remove seus plantões futuros) ·
 `requestSwap({requesterShiftId, targetId, offeredShiftIds, message}) -> Promise<{id, error?}>` (mensagem obrigatória; em grupo real vai ao banco) ·
 `acceptSwap(swapId, acceptedShiftId?) -> Promise<ActionResult>` (inverte `assignedUserId` dos dois plantões, `status: 'swapped'`, mantém `originalUserId`; sem `acceptedShiftId` usa a 1ª oferecida; em grupo real é a transação `accept_swap`) · `rejectSwap` · `cancelSwap` (também assíncronas, `Promise<ActionResult>`) ·
-`markAbsence({shiftId, type, note?, attachmentName?}) -> id` (status do plantão vira `absent`/`medical_leave`; notifica gerentes) ·
+`markAbsence({shiftId, type, note?, attachmentName?}) -> Promise<{id, error?}>` (status do plantão vira `absent`/`medical_leave`; em grupo real vai ao banco, sem anexo; falta só depois do início) · `clearAbsence(shiftId) -> Promise<ActionResult>` (remove falta/atestado) · `requestLeave` / `cancelLeave` / `decideLeave` (assíncronas; em grupo real vão ao banco, `decide_leave` é transacional) ·
 `addPersonalEvent({title, startsAt, endsAt, allDay?, source?}) -> id` · `removePersonalEvent(id)` ·
 `createExtra({groupId, startsAt, endsAt, period, slots, note?, inviteUserIds?}) -> id` (sem `inviteUserIds` convida todos os livres) ·
-`respondExtra(extraId, userId, 'accepted'|'declined'|'pending')` (aceitar cria Shift `kind:'extra'` com id `extra_<extraId>_<userId>` se houver vaga) ·
+`respondExtra(extraId, userId, 'accepted'|'declined'|'pending')` (aceitar cria Shift `kind:'extra'` com id `extra_<extraId>_<userId>` se houver vaga; em grupo real o id é `rx_<extra>_<pessoa>` e a resposta é do próprio usuário) · `cancelExtra(extraId)` (só grupo real) · todas as ações de extra e de oferta de extra são assíncronas (`Promise<{ id, error? }>` / `Promise<ActionResult>`) ·
 `markNotificationRead(id)` · `markAllNotificationsRead()` · `updatePrefs(patch)` · `updateGroup(groupId, patch)` · `setMemberRole(groupId, userId, role)` · `resetMock()` (também exportada avulsa) · `loadExample()` · `createGroup({name, dayStart, nightStart, minStaffDay, minStaffNight})` (cria o grupo com a pessoa como gerente e o torna ativo; action pura em `mock/actions/groups.ts`).
 
 ## Seletores (`@/lib/mock/selectors`)
@@ -127,7 +127,7 @@ aplica direto; membro cria pedido), `decide_pattern_request`, `cancel_pattern_re
 cria a regra do pedido de entrada) e `set_my_on_duty(false)` (desativa a regra) foram atualizadas. O jsonb do
 `PatternDraft` é validado no banco (`pattern_fields`). **Plantões não são gravados**: cada cliente gera os plantões das
 regras (as ativas e as desativadas, só até `ended_at`) com `generateShifts` (ids `sh_<patternId>_<yyyyMMddHH>`) em `src/lib/groups/mergeSchedules.ts`, preservando
-plantões com troca/falta/folga e extras locais. `migrateLocal.ts` envia uma única vez ao banco a escala local de quem já
+plantões que mudaram de mãos (troca, falta, atestado, folga); extras locais de grupo real são descartados (os reais vêm de `mergeExtras.ts`). `migrateLocal.ts` envia uma única vez ao banco a escala local de quem já
 tinha plantões num grupo real (store avisa com toast). Testes: `supabase/tests/database/schedules_rls.test.sql`. Regra A-11.
 
 **Agenda pessoal (Fase 4):** `supabase/migrations/20261205020000_personal_events.sql` cria `personal_events` (título ≤ 120, `starts_at`,
@@ -151,12 +151,43 @@ antecedência (T-05), regras de desfazer/devolver e a sobreposição de quem rec
 (`user_shifts_between`/`has_shift_overlap`), grava overrides + cadeia e invalida os outros pedidos pendentes dos mesmos plantões.
 Pedido pendente cujo plantão começou expira (`expire_swap_requests`; a Fase 8 pode agendá-la no `pg_cron`). No cliente:
 `src/lib/groups/swapsApi.ts` (leituras e RPCs), `rpc.ts` (`callRpc`), `mergeTransfers.ts` (puro: `toOverrideShift`, `toSwapRequest`,
-`markPendingSwaps`, `keepLocalStatus`) e `mock/remoteSwapActions.ts` (grupo real vai ao banco, exemplo segue o mock). O snapshot
+`markPendingSwaps`) e `mock/remoteSwapActions.ts` (grupo real vai ao banco, exemplo segue o mock). O snapshot
 traz overrides (com a cadeia que o RLS permite) e pedidos; `mergeRemote` aplica (override vence o gerado, descarta trocas locais
-de grupo real, reaplica falta/folga locais). Testes: `swaps_rls.test.sql` (pgTAP), `mergeTransfers.test.ts`, `remoteSwapActions.test.ts`.
+de grupo real). Testes: `swaps_rls.test.sql` (pgTAP), `mergeTransfers.test.ts`, `remoteSwapActions.test.ts`.
 Regra A-14.
 
-**Local:** `supabase/config.jsonc` (gerado por `supabase init`; a CLI 3.5 usa JSONC em vez de `config.toml`).
+**Faltas, atestados e folgas (Fase 6):** `supabase/migrations/20261207000000_absences_leaves.sql` reaproveita `shift_overrides` (a linha é criada por
+`lock_shift_overrides`) com os status novos `absent` (falta OU atestado) e `day_off`; **não há `medical_leave` no banco**, porque a tabela
+é legível por todo o grupo. O tipo (falta/atestado) e a observação ficam em `shift_absences` e os pedidos em `leave_requests`, ambas com
+RLS de leitura só da pessoa e dos gerentes do grupo (V-06: colega comum vê só "Ausente"; sem upload de atestado). RPCs `security definer`
+(`search_path ''`, sem `execute` para `anon`): `set_shift_absence` (falta só depois do início; atestado a qualquer momento; corrige se já
+existe), `clear_shift_absence`, `request_leave`, `cancel_leave` e `decide_leave` (aprovar é uma transação: trava, revalida dono/status/início,
+grava `day_off` e expira os pedidos de troca pendentes). Quem registra/corrige/remove falta e atestado: a pessoa e qualquer gerente do grupo.
+`user_shifts_between` passou a contar `absent` na sobreposição. No cliente: `groups/absencesApi.ts` (leituras e RPCs), `groups/mergeAbsences.ts`
+(`toAbsence`, `toLeaveRequest`, `mergeAbsences`, `applyAbsenceTypes`), `schedule/absenceRules.ts` (`absenceTimingError`, `canSeeAbsenceType`,
+`canManageAbsence`, `isMaskedAbsence`) e `mock/remoteAbsenceActions.ts`. O snapshot traz `absences` e `leaves`; faltas e folgas locais de grupo
+real são descartadas (T-08). Os contadores ("Meu mês", relatório e CSV) continuam em `monthlyStats` sobre o estado mesclado (sem view
+`monthly_stats`, G-03). Testes: `absences_leaves_rls.test.sql` (pgTAP), `mergeTransfers.test.ts`, `remoteAbsenceActions.test.ts`,
+`absencesApi.test.ts`, `absenceRules.test.ts`. Regra A-15.
+
+**Notificações (Fase 8):** `supabase/migrations/20261209000000_notifications.sql` cria `notifications` (a pessoa lê só as suas já vencidas, `send_at <= now()`), `notification_prefs` e `push_subscriptions` (só o dono lê), as RPCs `mark_notification_read`, `mark_all_notifications_read`, `set_notification_prefs`, `save_push_subscription`, `delete_push_subscription` e o porte em SQL do cálculo de `send_at` (`notif_windows`, `notif_event_send_at`, `notif_reminder_at`). `20261209010000_notification_events.sql` cria, por **triggers** nas tabelas dos eventos (decisão: nenhuma RPC antiga foi reescrita), os avisos de entrada/mudança de escala, trocas, folgas, falta/atestado (o texto nunca diz o tipo, V-06), extras e ofertas, mais `generate_shift_reminders()` (lembretes idempotentes, `reminder:<id do plantão>`) e `claim_due_notifications()` (usada só pela Edge Function). `supabase/functions/dispatch-notifications` (Deno, `npm:web-push`) envia o push das vencidas, marca `sent_at` e apaga inscrição que responde 404/410. `supabase/cron/notifications.cron.sql` agenda tudo (pg_cron + pg_net) e **não** é uma migration. No app: `groups/notificationsApi.ts`, `groups/mergeNotifications.ts`, `mock/remoteNotifications.ts`, cartão `views/notifications/PushCard`. Testes: `notifications_send_at.test.sql`, `notifications_events.test.sql`, `mergeNotifications.test.ts`, `remoteNotifications.test.ts`, `push.test.ts`. Regras N-01..N-07 e A-17.
+
+### Notificações em produção (passos do dono do projeto)
+
+Nada disto roda sozinho; as chaves **nunca** vão para o repositório.
+
+1. **Migrations:** aplique `20261209000000_notifications.sql` e `20261209010000_notification_events.sql` (SQL Editor, ou `npx supabase db push --remote` com o projeto linkado).
+2. **Chaves VAPID:** `node scripts/generate-vapid-keys.mjs` imprime `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` (par novo; guarde a privada só nos segredos).
+3. **Segredos da função** (um valor forte para o cron, ex.: `openssl rand -hex 32`):
+   `npx supabase secrets set --project-ref <ref> VAPID_PUBLIC_KEY=<pública> VAPID_PRIVATE_KEY=<privada> VAPID_SUBJECT=mailto:<seu e-mail> CRON_SECRET=<segredo do cron>`
+4. **Vercel:** crie a variável `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (Production e Preview) com a chave **pública** e faça um novo deploy (é lida no navegador ao ativar os avisos).
+5. **Deploy da função:** `npx supabase functions deploy dispatch-notifications --no-verify-jwt --project-ref <ref>` (sem JWT porque quem chama é o cron; a função se protege pelo cabeçalho `x-cron-secret`).
+6. **Agendamento:** abra `supabase/cron/notifications.cron.sql`, troque `<URL_DO_PROJETO>` e `<CRON_SECRET>` (o mesmo do passo 3; não commite com os valores) e rode no SQL Editor. Se `create extension` falhar, ligue `pg_cron` e `pg_net` em Database › Extensions. Ele agenda o push (a cada minuto), os lembretes (a cada hora) e a expiração de pedidos de troca (a cada minuto).
+7. **Conferir:** em Mais › Notificações › Preferências ligue "Avisos neste aparelho" (no iPhone: iOS 16.4+, "Adicionar à Tela de Início" e abrir pelo ícone); crie um pedido de teste para si mesmo/colega; `select jobname, status, return_message from cron.job_run_details order by start_time desc limit 10;` e `select status_code, error_msg from net._http_response order by created desc limit 10;` mostram as execuções.
+
+**Local:** `npx supabase db reset` aplica as migrations; `npx supabase test db` roda o pgTAP (inclui as notificações). Para a função: `npx supabase functions serve --env-file supabase/functions/.env --no-verify-jwt` (o `.env` local é ignorado pelo git; gere chaves de teste com o script do passo 2 e defina `CRON_SECRET`, `VAPID_SUBJECT`) e `curl -X POST -H "x-cron-secret: <segredo>" http://127.0.0.1:54321/functions/v1/dispatch-notifications`.
+
+**Local (banco):** `supabase/config.jsonc` (gerado por `supabase init`; a CLI 3.5 usa JSONC em vez de `config.toml`).
 `npx supabase start` (precisa de Docker) sobe banco e auth locais e aplica as migrations. Para o Google local, defina no ambiente
 `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` e `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`. Os testes de RLS ficam em
 `supabase/tests/database/` e rodam com `npx supabase test db`.
@@ -172,7 +203,7 @@ Dicas Next 16 (`cacheComponents`): hooks de URL (`usePathname`, `useSearchParams
 
 ## PWA
 
-`src/app/manifest.ts` + ícones em `public/`. TODO: service worker/offline (serwist) numa etapa futura.
+`src/app/manifest.ts` + ícones em `public/` + `public/sw.js`, o service worker **só de push** (A-17): recebe o Web Push, mostra a notificação e abre o app no `link`; não guarda cache nem intercepta requisições (offline/serwist fica para depois, A-05). É registrado só quando a pessoa liga os avisos em Mais › Notificações › Preferências (`lib/notifications/pushClient.ts`); `next.config.ts` serve `/sw.js` sem cache e o proxy não o intercepta.
 
 ## Quality gates
 
@@ -189,7 +220,7 @@ Antes de commitar/enviar rode `npm run check` (typecheck, lint, format:check, te
 
 ## Folgas e ofertas de extra
 
-`LeaveRequest` / `ExtraOffer` (`types.ts`), actions em `mock/actions/requests.ts` (`requestLeave`, `cancelLeave`, `decideLeave`, `offerExtra`, `cancelExtraOffer`, `decideExtraOffer`; expostas no store) e seletores em `mock/requestSelectors.ts` (`pendingForGroup`, `staffingIfLeave`, `extraOpportunities`, `volunteersFor`...). Folga aprovada vira `ShiftStatus` `day_off` (tom `off`, "Folga"); `monthlyStats.daysOff`. Notificações usam `computeEventSendAt` (silêncio). Telas do membro em `views/requests/`, do gerente em `views/manager/` (`PendingRequestsView`, `ExtraVolunteers`).
+`LeaveRequest` / `ExtraOffer` (`types.ts`), actions em `mock/actions/requests.ts` (`requestLeave`, `cancelLeave`, `decideLeave`, `offerExtra`, `cancelExtraOffer`, `decideExtraOffer`; expostas no store) e seletores em `mock/requestSelectors.ts` (`pendingForGroup`, `staffingIfLeave`, `extraOpportunities`, `volunteersFor`...). Em grupo real (Fase 6, A-15) `requestLeave`/`cancelLeave`/`decideLeave` vão ao banco (`leave_requests`, `decide_leave` transacional). **Extras reais (Fase 7, A-16, `supabase/migrations/20261208000000_extras.sql`):** `extra_shifts`, `extra_assignments` e `extra_offers` com RLS (membros leem o extra e quem aceitou; convidados e recusas só o gerente e a própria pessoa; ofertas só a pessoa e os gerentes) e RPCs `create_extra`, `respond_extra` (transação: vagas, convite, início, sobreposição em qualquer grupo), `cancel_extra`, `create_extra_offer`, `cancel_extra_offer`, `decide_extra_offer` (transação: cria o extra da pessoa). `user_shifts_between` conta os extras aceitos. Cliente: `groups/extrasApi.ts`, `groups/mergeExtras.ts`, `mock/remoteExtraActions.ts`; testes `supabase/tests/database/extras_rls.test.sql`, `mergeExtras.test.ts`, `remoteExtraActions.test.ts`. Folga aprovada vira `ShiftStatus` `day_off` (tom `off`, "Folga"); `monthlyStats.daysOff`. Notificações usam `computeEventSendAt` (silêncio). Telas do membro em `views/requests/`, do gerente em `views/manager/` (`PendingRequestsView`, `ExtraVolunteers`).
 
 ## Pedidos de escala
 

@@ -1,13 +1,18 @@
 import { firstName } from '@/lib/format';
 import { shiftsForGroupDay, staffingForDay, userById, type StaffingSlot } from '@/lib/mock/selectors';
+import { isMaskedAbsence } from '@/lib/schedule/absenceRules';
 import { canSeeChain, chainPath, transferChain } from '@/lib/schedule/transfers';
 import type { MockState, Period, Shift, User } from '@/lib/types';
 
 export interface RosterPerson {
   shift: Shift;
   user: User | undefined;
-  /** falta / atestado */
+  /** Não trabalha no plantão: falta, atestado ou folga aprovada. */
   absent: boolean;
+  /** Texto visível da ausência ("ausente", "falta", "atestado", "folga"); colega comum vê só "ausente" (V-06). */
+  absenceLabel?: string;
+  /** Quem vê não pode saber o tipo (colega comum, V-06): mostrar só "ausente". */
+  maskedAbsence: boolean;
   mine: boolean;
   /** Emendado neste turno (só na visão do gerente; sem dizer onde é o outro plantão). */
   inDouble: boolean;
@@ -32,20 +37,27 @@ export interface RosterContext {
   doubleIds?: ReadonlySet<string>;
 }
 
+/** Palavra da ausência: folga é pública; falta/atestado o colega comum só vê como "ausente" (V-06). */
+const absenceWord = (shift: Shift, masked: boolean) => {
+  if (shift.status === 'day_off') return 'folga';
+  if (masked) return 'ausente';
+  return shift.status === 'absent' ? 'falta' : 'atestado';
+};
+
 /** "No lugar de", nº de trocas, cadeia (se o espectador pode vê-la) e tooltip de um plantão da escala do grupo. */
 function transferInfo(
   state: MockState,
   shift: Shift,
-  ctx: { user: User | undefined; absent: boolean; viewerId: string },
+  ctx: { user: User | undefined; absent: boolean; masked: boolean; viewerId: string },
 ) {
-  const { user, absent, viewerId } = ctx;
+  const { user, absent, masked, viewerId } = ctx;
   const orig = shift.originalUserId !== shift.assignedUserId ? userById(state, shift.originalUserId) : undefined;
   const replaced = orig && shift.kind === 'regular' ? firstName(orig.name) : undefined;
   const { jumps: hops } = transferChain(shift);
   const names = chainPath(shift).map((id) => firstName(userById(state, id)?.name ?? '?'));
   const chain = hops > 1 && canSeeChain(state, shift, viewerId) ? names.join(' → ') : undefined;
   const bits = [
-    absent ? (shift.status === 'absent' ? 'falta' : 'atestado') : null,
+    absent ? absenceWord(shift, masked) : null,
     shift.kind === 'extra' ? 'extra' : null,
     replaced ? `no lugar de ${replaced}` : null,
     hops > 1 ? `${hops} trocas` : null,
@@ -68,12 +80,17 @@ export function rosterForDay(
       .filter((s) => s.period === period)
       .map<RosterPerson>((shift) => {
         const user = userById(state, shift.assignedUserId);
-        const absent = shift.status === 'absent' || shift.status === 'medical_leave';
-        const { replaced, hops, chain, title } = transferInfo(state, shift, { user, absent, viewerId: currentUserId });
+        const sick = shift.status === 'absent' || shift.status === 'medical_leave';
+        const absent = sick || shift.status === 'day_off';
+        const masked = sick && isMaskedAbsence(state, shift, currentUserId);
+        const info = transferInfo(state, shift, { user, absent, masked, viewerId: currentUserId });
+        const { replaced, hops, chain, title } = info;
         return {
           shift,
           user,
           absent,
+          absenceLabel: absent ? absenceWord(shift, masked) : undefined,
+          maskedAbsence: masked,
           mine: shift.assignedUserId === currentUserId,
           inDouble: !!doubleIds?.has(shift.id),
           replaced,

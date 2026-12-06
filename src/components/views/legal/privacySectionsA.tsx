@@ -29,16 +29,20 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           <strong>Login com Google:</strong> nome, e-mail, foto de perfil e o identificador da sua conta Google.
         </li>
         <li>
-          <strong>Preferências do perfil:</strong> fuso horário e horário de silêncio das notificações.
+          <strong>Preferências do perfil e dos avisos:</strong> fuso horário, horário de silêncio e quando você quer ser
+          lembrado dos plantões.
         </li>
         <li>
           <strong>Dados de escala que você ou o seu grupo informam:</strong> grupos de que participa, sua função (membro
           ou gerente), sua escala e horários, plantões, trocas, folgas, plantões extras e faltas.
         </li>
         <li>
-          <strong>Atestados:</strong> quando você registra uma falta com atestado, podemos guardar o arquivo anexado.
-          Ele é <strong>dado de saúde</strong>, considerado sensível pela LGPD (art. 11). É usado somente para registrar
-          a ausência no grupo e só aparece para você e para os gerentes do grupo.
+          <strong>Faltas e atestados:</strong> quando você (ou o gerente do seu grupo) registra uma falta ou um atestado
+          num plantão, guardamos o tipo (falta ou atestado), uma observação curta opcional e a data do registro. Isso é
+          <strong>dado de saúde</strong>, considerado sensível pela LGPD (art. 11).{' '}
+          <strong>Não guardamos o arquivo do atestado.</strong> É usado somente para registrar a ausência no grupo e
+          para os contadores do mês. Só você e os gerentes do grupo veem se foi falta ou atestado e a observação; os
+          colegas veem apenas “ausente”.
         </li>
         <li>
           <strong>Agenda pessoal:</strong> os compromissos que você cadastra no app e, se você ligar a integração, os
@@ -48,8 +52,9 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           antes de aceitar uma troca ou extra, que já tem outro compromisso no mesmo horário.
         </li>
         <li>
-          <strong>Notificações:</strong> o histórico das notificações e, se você ativar o aviso no aparelho, a inscrição
-          de push (um endereço técnico fornecido pelo seu navegador).
+          <strong>Notificações:</strong> o histórico dos avisos que o app gera para você (título, texto curto, horário e
+          se você já leu) e, se você ativar o aviso no aparelho, a inscrição de push: o endereço técnico (endpoint) e as
+          chaves públicas fornecidos pelo seu navegador. Veja a seção “Notificações e avisos no aparelho”.
         </li>
         <li>
           <strong>Dados técnicos mínimos:</strong> cookies de sessão do login e registros de acesso (logs) mantidos
@@ -77,9 +82,9 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           pode retirar a qualquer momento.
         </li>
         <li>
-          <strong>Atestados (dado de saúde):</strong> uso restrito a registrar a ausência no grupo, com base no seu
-          consentimento específico ao anexar o arquivo e, quando necessário, no exercício regular de direitos e na
-          tutela da saúde (art. 11).
+          <strong>Faltas e atestados (dado de saúde):</strong> uso restrito a registrar a ausência no grupo e a contá-la
+          nos relatórios, com base no seu consentimento específico ao informar o atestado (ou na decisão do gerente que
+          o registra) e, quando necessário, no exercício regular de direitos e na tutela da saúde (art. 11).
         </li>
         <li>
           <strong>Obrigações legais:</strong> guardar registros quando a lei exigir (art. 7º, II).
@@ -100,10 +105,21 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           “24h seguidas” ou “pode emendar com outro plantão”.
         </p>
         <p>
+          <strong>Plantões extras.</strong> Quando o gerente abre um extra, os colegas do grupo veem o dia, o turno, as
+          vagas e quem aceitou; quem foi convidado e quem recusou só o gerente e a própria pessoa veem. Quando você se
+          oferece para um extra, só você e os gerentes do grupo veem a oferta.
+        </p>
+        <p>
           <strong>Trocas de plantão.</strong> Quando você pede ou responde a uma troca, a outra pessoa e o gerente do
           grupo veem o pedido, a sua mensagem e os plantões envolvidos. O caminho que um plantão fez entre as pessoas só
           aparece para quem passou por ele e para o gerente do grupo; os demais colegas veem apenas quem está com o
           plantão.
+        </p>
+        <p>
+          <strong>Faltas, atestados e pedidos de folga.</strong> Só você e os gerentes do grupo veem se um plantão teve
+          falta ou atestado, a observação e os seus pedidos de folga (com o motivo e a resposta do gerente). Os demais
+          colegas veem o plantão como “ausente” (ou “folga”, quando o gerente aprova), sem o motivo e sem saber se foi
+          falta ou atestado. Um gerente de outro grupo seu não vê nada disso.
         </p>
         <p>
           <strong>Com empresas que fazem o app funcionar (operadores):</strong>
@@ -112,6 +128,10 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           <li>Supabase: banco de dados e autenticação.</li>
           <li>Vercel: hospedagem do site.</li>
           <li>Google: login e, se você ativar, Google Agenda.</li>
+          <li>
+            Serviço de push do seu navegador (Google, Apple ou Mozilla, conforme o navegador), só se você ativar os
+            avisos no aparelho: ele entrega o aviso ao seu aparelho.
+          </li>
         </ul>
         <p>
           Esses serviços podem usar servidores fora do Brasil. Nesse caso, a transferência internacional ocorre com

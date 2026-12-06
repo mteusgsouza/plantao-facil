@@ -1,6 +1,7 @@
 'use client';
 
 import type { ComponentProps } from 'react';
+import { toast } from 'sonner';
 import { DecisionNote } from '@/components/common/DecisionNote';
 import { RequestCard } from '@/components/common/RequestCard';
 import { RequestStatusBadge } from '@/components/common/StatusBadge';
@@ -35,7 +36,11 @@ export function LeaveCard({ leave, ...props }: LeaveCardProps) {
       status={<RequestStatusBadge status={leave.status} />}
       footer={
         pending ? (
-          <Button variant="outline" className="h-11" onClick={() => cancelLeave(leave.id)}>
+          <Button
+            variant="outline"
+            className="h-11"
+            onClick={() => void cancelLeave(leave.id).then((r) => !r.ok && toast.error(r.error))}
+          >
             Cancelar pedido
           </Button>
         ) : undefined

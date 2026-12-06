@@ -35,7 +35,12 @@ function Body({ groupId }: { groupId: string }) {
           >
             Escolher os {Math.min(x.form.slots, free.length) || ''} com menos plantões
           </Button>
-          <Button type="button" className="h-11 flex-1 sm:flex-none" disabled={count === 0} onClick={x.send}>
+          <Button
+            type="button"
+            className="h-11 flex-1 sm:flex-none"
+            disabled={count === 0}
+            onClick={() => void x.send()}
+          >
             <Send /> Enviar convites{count ? ` (${count})` : ''}
           </Button>
         </div>

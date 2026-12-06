@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   acceptSwap,
+  clearAbsence,
   addPersonalEvent,
   cancelSwap,
   createExtra,
@@ -215,5 +216,30 @@ describe('actions/settings', () => {
     expect(g.groups.find((x) => x.id === 'g2')?.name).toBe(s.groups.find((x) => x.id === 'g2')?.name);
     const r = setMemberRole(s, 'g1', 'u2', 'manager');
     expect(r.members.find((m) => m.groupId === 'g1' && m.userId === 'u2')?.role).toBe('manager');
+  });
+});
+
+describe('clearAbsence', () => {
+  const mark = () => {
+    const s = seed();
+    const shift = s.shifts.find((x) => x.assignedUserId === CURRENT_USER_ID && x.status === 'scheduled')!;
+    return { shift, s: markAbsence(s, 'ab1', { shiftId: shift.id, type: 'absence', note: 'x' }) };
+  };
+  it('remove o registro e o plantão volta a agendado', () => {
+    const { shift, s } = mark();
+    expect(s.shifts.find((x) => x.id === shift.id)?.status).toBe('absent');
+    const out = clearAbsence(s, shift.id);
+    expect(out.shifts.find((x) => x.id === shift.id)?.status).toBe('scheduled');
+    expect(out.absences.some((a) => a.shiftId === shift.id)).toBe(false);
+  });
+  it('plantão que veio de troca volta a trocado', () => {
+    const { shift, s } = mark();
+    const swapped = { ...s, shifts: s.shifts.map((x) => (x.id === shift.id ? { ...x, originalUserId: 'outro' } : x)) };
+    expect(clearAbsence(swapped, shift.id).shifts.find((x) => x.id === shift.id)?.status).toBe('swapped');
+  });
+  it('plantão sem falta não muda nada', () => {
+    const s = seed();
+    expect(clearAbsence(s, s.shifts[0].id)).toBe(s);
+    expect(clearAbsence(s, 'nada')).toBe(s);
   });
 });

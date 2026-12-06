@@ -97,14 +97,15 @@ export function ExtraInviteRow({ ex, left, ...props }: ExtraInviteRowProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { group: g, ok, dbl, personal } = useExtraCheck(ex);
 
-  const accept = () => {
-    const res = respondExtra(ex.id, currentUserId, 'accepted');
+  const accept = async () => {
+    const res = await respondExtra(ex.id, currentUserId, 'accepted');
     if (res.ok) toast.success('Extra aceito. Ele já está no seu calendário.');
     else toast.error(res.error ?? 'Não foi possível aceitar este extra.');
   };
-  const decline = () => {
-    respondExtra(ex.id, currentUserId, 'declined');
-    toast('Convite recusado.');
+  const decline = async () => {
+    const res = await respondExtra(ex.id, currentUserId, 'declined');
+    if (res.ok) toast('Convite recusado.');
+    else toast.error(res.error ?? 'Não foi possível recusar este convite.');
   };
 
   return (
@@ -118,10 +119,14 @@ export function ExtraInviteRow({ ex, left, ...props }: ExtraInviteRowProps) {
       subtitle={[g?.name, ex.note ? `“${ex.note}”` : null].filter(Boolean).join(' · ')}
       actions={
         <>
-          <Button variant="outline" className={COMPACT_ACTION} onClick={decline}>
+          <Button variant="outline" className={COMPACT_ACTION} onClick={() => void decline()}>
             Recusar
           </Button>
-          <Button className={COMPACT_ACTION} disabled={!ok} onClick={() => (dbl ? setConfirmOpen(true) : accept())}>
+          <Button
+            className={COMPACT_ACTION}
+            disabled={!ok}
+            onClick={() => (dbl ? setConfirmOpen(true) : void accept())}
+          >
             Aceitar
           </Button>
         </>
@@ -147,7 +152,7 @@ export function ExtraInviteRow({ ex, left, ...props }: ExtraInviteRowProps) {
           onClose={() => setConfirmOpen(false)}
           onConfirm={() => {
             setConfirmOpen(false);
-            accept();
+            void accept();
           }}
         />
       ) : null}

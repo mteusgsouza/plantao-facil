@@ -36,7 +36,7 @@ export function ExtraOfferDecisionCard({ offer, ...props }: ExtraOfferDecisionCa
       footer={
         pending ? (
           <>
-            <Button className="h-11 flex-1" disabled={marked.length === 0} onClick={approve}>
+            <Button className="h-11 flex-1" disabled={marked.length === 0} onClick={() => void approve()}>
               <Check aria-hidden /> Aprovar selecionados{marked.length ? ` (${marked.length})` : ''}
             </Button>
             <Button variant="outline" className="h-11 flex-1" onClick={() => setReject(true)}>
