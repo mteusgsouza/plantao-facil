@@ -1,7 +1,7 @@
 import { LEGAL_CONTACT_EMAIL, TERMS_PATH, type LegalSection } from './legalInfo';
 import Link from 'next/link';
 
-/** Seções 6 a 11 da Política de Privacidade: segurança, retenção, direitos, cookies, crianças e alterações. */
+/** Seções 6 a 12 da Política de Privacidade: segurança, notificações, retenção, direitos, cookies, crianças e alterações. */
 export const PRIVACY_SECTIONS_B: LegalSection[] = [
   {
     id: 'seguranca',
@@ -14,6 +14,32 @@ export const PRIVACY_SECTIONS_B: LegalSection[] = [
         </p>
         <p>
           Nenhum sistema é 100% seguro, mas adotamos medidas razoáveis e corrigimos falhas assim que as identificamos.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'notificacoes',
+    title: 'Notificações e avisos no aparelho',
+    body: (
+      <>
+        <p>
+          O app cria avisos para você quando algo acontece com um plantão seu: lembretes de plantão, pedidos e respostas
+          de troca, folga e extra, convites de extra, faltas registradas e decisões do gerente. Eles aparecem na tela de
+          Notificações e respeitam o seu horário de silêncio.
+        </p>
+        <p>
+          <strong>Aviso no aparelho (push), só se você ativar.</strong> Em Mais › Notificações › Preferências você liga
+          os avisos neste aparelho. O navegador pede a sua permissão e nos entrega um endereço técnico (endpoint) e
+          chaves públicas, que guardamos ligados à sua conta para poder enviar o aviso. Cada aviso leva só o título e o
+          texto curto que você já vê em Notificações, sem anexos. Os avisos de falta e atestado nunca dizem o tipo
+          (“Ausência registrada”). O envio passa pelo serviço de push do seu navegador (Google, Apple ou Mozilla).
+        </p>
+        <p>
+          <strong>Como desligar.</strong> Em Preferências, toque em “Desligar avisos neste aparelho”: apagamos a
+          inscrição da sua conta e do navegador. Você também pode bloquear as notificações do site nas configurações do
+          navegador. No iPhone, os avisos só funcionam com o app adicionado à Tela de Início (iOS 16.4 ou mais novo). Se
+          um aparelho deixa de receber (inscrição vencida), removemos a inscrição automaticamente.
         </p>
       </>
     ),

@@ -1,4 +1,4 @@
-import type { PatternDraft } from '../types';
+import type { NotificationPrefs, NotificationType, PatternDraft } from '../types';
 
 /** Linhas como chegam do Supabase (colunas snake_case; `time` como "HH:mm:ss"). */
 export interface GroupRow {
@@ -165,6 +165,27 @@ export interface ExtraOfferRow {
   decided_at: string | null;
   decided_by: string | null;
 }
+/** Notificação já vencida do próprio usuário (`notifications`; o RLS só entrega as dele e as com `send_at <= now()`). */
+export interface NotificationRow {
+  id: string;
+  group_id: string | null;
+  type: NotificationType;
+  title: string;
+  body: string;
+  link: string | null;
+  send_at: string;
+  read_at: string | null;
+  urgent: boolean;
+}
+/** Preferências de aviso (`notification_prefs`); `time` como "HH:mm:ss". Sem linha = o servidor usa o padrão. */
+export interface NotificationPrefsRow {
+  quiet_start: string;
+  quiet_end: string;
+  day_shift_reminder: NotificationPrefs['dayShiftReminder'];
+  night_shift_reminder: NotificationPrefs['nightShiftReminder'];
+  allow_urgent: boolean;
+  post_night_silence: boolean;
+}
 export interface RemoteSnapshot {
   groups: GroupRow[];
   members: MemberRow[];
@@ -188,6 +209,10 @@ export interface RemoteSnapshot {
   extras?: ExtraShiftRow[];
   /** Ofertas de extra (pendentes e recentes) da pessoa e, para gerente, do grupo. */
   extraOffers?: ExtraOfferRow[];
+  /** Notificações vencidas do usuário desde o começo do mês anterior (A-17). Ausente = não buscadas: as locais ficam. */
+  notifications?: NotificationRow[];
+  /** Preferências de aviso no banco; `null` = ainda sem linha (as locais sobem uma vez); ausente = não buscadas. */
+  notificationPrefs?: NotificationPrefsRow | null;
 }
 export interface InviteMatch {
   id: string;

@@ -59,7 +59,16 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   eslintComments.recommended,
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'coverage/**', 'next-env.d.ts']),
+  globalIgnores([
+    '.next/**',
+    'out/**',
+    'build/**',
+    'coverage/**',
+    'next-env.d.ts',
+    // Service worker em JS puro (roda fora do bundle, com globais do worker) e Edge Functions (Deno, `npm:`/`Deno`).
+    'public/sw.js',
+    'supabase/functions/**',
+  ]),
   {
     plugins: { local: localPlugin },
     rules: {

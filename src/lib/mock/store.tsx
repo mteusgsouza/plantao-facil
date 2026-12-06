@@ -22,6 +22,7 @@ import { createPersonalEventsSync } from './personalEventsSync';
 import { createRemoteAbsenceActions } from './remoteAbsenceActions';
 import { createRemoteActions } from './remoteActions';
 import { createRemoteExtraActions } from './remoteExtraActions';
+import { createRemoteNotificationActions } from './remoteNotifications';
 import { createRemoteSwapActions } from './remoteSwapActions';
 import type { MockStore, ProviderOnly, RemoteAware } from './storeTypes';
 import { roleIn } from './selectors';
@@ -107,6 +108,12 @@ const personalEvents = createPersonalEventsSync({
   refresh: refreshRemote,
 });
 
+/** Notificações e preferências de aviso na conta (A-17): marcar como lida, salvar e subir as preferências locais uma vez. */
+const remoteNotifications = createRemoteNotificationActions({
+  getAuthUserId: () => owner ?? null,
+  refresh: refreshRemote,
+});
+
 async function fetchRemoteOnce() {
   const r = await loadRemoteSession();
   if (r.ok) {
@@ -116,6 +123,7 @@ async function fetchRemoteOnce() {
     if (r.session) {
       void migrate(r.session);
       void personalEvents.flush(r.session);
+      void remoteNotifications.migratePrefs(r.session, current.state.prefs);
     }
   } else if (r.authUserId !== undefined) {
     // Snapshot falhou mas a identidade é conhecida: mantém o estado local do dono (e o `remote`, se o dono é o mesmo).
@@ -187,9 +195,18 @@ const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
   },
   addPersonalEvent: (input) => personalEvents.addPersonalEvent(input, () => A.newId('pe')),
   removePersonalEvent: personalEvents.removePersonalEvent,
-  markNotificationRead: (id) => update((s) => A.markNotificationRead(s, id)),
-  markAllNotificationsRead: () => update((s) => A.markAllNotificationsRead(s, CURRENT_USER_ID)),
-  updatePrefs: (patch) => update((s) => A.updatePrefs(s, patch)),
+  markNotificationRead: (id) => {
+    update((s) => A.markNotificationRead(s, id));
+    remoteNotifications.markRead(id);
+  },
+  markAllNotificationsRead: () => {
+    update((s) => A.markAllNotificationsRead(s, CURRENT_USER_ID));
+    remoteNotifications.markAllRead();
+  },
+  updatePrefs: (patch) => {
+    update((s) => A.updatePrefs(s, patch));
+    remoteNotifications.savePrefs(patch);
+  },
   resetMock: () => {
     try {
       if (typeof owner === 'string') window.localStorage.removeItem(storageKeyFor(owner));

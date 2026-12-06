@@ -6,6 +6,7 @@ import { supabaseBrowser } from '../supabase/client';
 import type { Group, PatternDraft, Role } from '../types';
 import { selectLeaveRequests, selectShiftAbsences } from './absencesApi';
 import { selectExtraOffers, selectExtraShifts } from './extrasApi';
+import { selectNotificationPrefs, selectNotifications } from './notificationsApi';
 import { callRpc, fail, type ApiResult } from './rpc';
 import { expireSwapRequestsRemote, selectShiftOverrides, selectSwapRequests } from './swapsApi';
 import type {
@@ -16,6 +17,8 @@ import type {
   JoinRequestRow,
   LeaveRequestRow,
   MemberRow,
+  NotificationPrefsRow,
+  NotificationRow,
   PatternRequestRow,
   PatternRow,
   PersonRow,
@@ -75,13 +78,13 @@ export function groupPatchToRow(patch: GroupPatch): Record<string, string | numb
 
 /**
  * Busca grupos, membros, pedidos de entrada, regras e pedidos de escala, perfis visíveis, compromissos pessoais,
- * plantões trocados (com a cadeia permitida), pedidos de troca, faltas/atestados, pedidos de folga, extras e ofertas de extra (em paralelo).
+ * plantões trocados (com a cadeia permitida), pedidos de troca, faltas/atestados, pedidos de folga, extras, ofertas de extra, notificações vencidas e preferências de aviso (em paralelo).
  */
 export async function fetchSnapshot(): Promise<ApiResult<RemoteSnapshot>> {
   const sb = supabaseBrowser();
   const since = windowStart(now()).toISOString();
   void expireSwapRequestsRemote();
-  const [g, m, j, sp, pr, p, pe, ov, sw, ab, lv, ex, eo] = await Promise.all([
+  const [g, m, j, sp, pr, p, pe, ov, sw, ab, lv, ex, eo, nt, np] = await Promise.all([
     sb.from('groups').select('*'),
     sb.from('group_members').select('group_id, user_id, role, on_duty'),
     sb.from('group_join_requests').select('*'),
@@ -95,8 +98,10 @@ export async function fetchSnapshot(): Promise<ApiResult<RemoteSnapshot>> {
     selectLeaveRequests(since),
     selectExtraShifts(since),
     selectExtraOffers(since),
+    selectNotifications(since),
+    selectNotificationPrefs(),
   ]);
-  const failed = [g, m, j, sp, pr, p, pe, ov, sw, ab, lv, ex, eo].find((r) => r.error);
+  const failed = [g, m, j, sp, pr, p, pe, ov, sw, ab, lv, ex, eo, nt, np].find((r) => r.error);
   if (failed) return fail(failed.error);
   const rows = <T>(r: { data: unknown }) => (r.data ?? []) as T[];
   return {
@@ -115,6 +120,8 @@ export async function fetchSnapshot(): Promise<ApiResult<RemoteSnapshot>> {
       leaves: rows<LeaveRequestRow>(lv),
       extras: rows<ExtraShiftRow>(ex),
       extraOffers: rows<ExtraOfferRow>(eo),
+      notifications: rows<NotificationRow>(nt),
+      notificationPrefs: (np.data as NotificationPrefsRow | null) ?? null,
     },
   };
 }

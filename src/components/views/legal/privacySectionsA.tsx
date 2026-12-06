@@ -29,7 +29,8 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           <strong>Login com Google:</strong> nome, e-mail, foto de perfil e o identificador da sua conta Google.
         </li>
         <li>
-          <strong>Preferências do perfil:</strong> fuso horário e horário de silêncio das notificações.
+          <strong>Preferências do perfil e dos avisos:</strong> fuso horário, horário de silêncio e quando você quer ser
+          lembrado dos plantões.
         </li>
         <li>
           <strong>Dados de escala que você ou o seu grupo informam:</strong> grupos de que participa, sua função (membro
@@ -51,8 +52,9 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           antes de aceitar uma troca ou extra, que já tem outro compromisso no mesmo horário.
         </li>
         <li>
-          <strong>Notificações:</strong> o histórico das notificações e, se você ativar o aviso no aparelho, a inscrição
-          de push (um endereço técnico fornecido pelo seu navegador).
+          <strong>Notificações:</strong> o histórico dos avisos que o app gera para você (título, texto curto, horário e
+          se você já leu) e, se você ativar o aviso no aparelho, a inscrição de push: o endereço técnico (endpoint) e as
+          chaves públicas fornecidos pelo seu navegador. Veja a seção “Notificações e avisos no aparelho”.
         </li>
         <li>
           <strong>Dados técnicos mínimos:</strong> cookies de sessão do login e registros de acesso (logs) mantidos
@@ -126,6 +128,10 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           <li>Supabase: banco de dados e autenticação.</li>
           <li>Vercel: hospedagem do site.</li>
           <li>Google: login e, se você ativar, Google Agenda.</li>
+          <li>
+            Serviço de push do seu navegador (Google, Apple ou Mozilla, conforme o navegador), só se você ativar os
+            avisos no aparelho: ele entrega o aviso ao seu aparelho.
+          </li>
         </ul>
         <p>
           Esses serviços podem usar servidores fora do Brasil. Nesse caso, a transferência internacional ocorre com

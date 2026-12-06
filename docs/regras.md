@@ -105,9 +105,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 ## Trocas, desfazer e pedir de volta
 
 - **T-01** Fluxo de troca: A escolhe o plantão e o colega B; o app lista os plantões de B em que A está disponível; A
-  marca as datas que aceita cobrir; B aceita escolhendo uma data, ou recusa. Aceita → os dois viram `swapped`. Em grupo
-  real o pedido existe no banco (`swap_requests`): B o vê na caixa de trocas ao sincronizar (notificações ainda são
-  locais até a Fase 8) e **o aceite é uma única transação** (T-07).
+  marca as datas que aceita cobrir; B aceita escolhendo uma data, ou recusa. Aceita → os dois viram `swapped`. Em grupo real o pedido existe no banco (`swap_requests`): B é avisado na hora pelo servidor (N-06) e o vê na caixa de trocas, e **o aceite é uma única transação** (T-07).
 - **T-02** Desfazer (`undo`): só troca direta aceita cujo último evento, nos dois plantões, é ela. Aceitar reverte os
   dois.
 - **T-03** Pedir de volta (`return`): pede a quem está hoje com o plantão, oferecendo contrapartida; aceitar devolve
@@ -129,7 +127,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   que recebe cada plantão em qualquer grupo (P-05) e só então grava os plantões alterados e os eventos da cadeia. Se
   qualquer verificação falha, nada é gravado. Aceitar invalida os outros pedidos pendentes que envolvam os mesmos
   plantões (viram `expired`). Pedido pendente cujo plantão já começou também expira (`expire_swap_requests`, chamada
-  por toda RPC e a cada sincronização; a Fase 8 pode agendá-la no `pg_cron`). Em desfazer e devolver, quem recebe o
+  por toda RPC, a cada sincronização e a cada minuto no `pg_cron` (SQL em `supabase/cron/`, A-17); quem pediu é avisado de que expirou). Em desfazer e devolver, quem recebe o
   pedido é a outra pessoa da troca / quem está com o plantão hoje. Erros do banco chegam em pt-BR e aparecem em aviso.
 - **T-08** Dados locais antigos: trocas, pedidos e alterações de plantão feitos **localmente em grupo real** nunca
   foram vistos pelo colega e não são migrados; ao sincronizar, o app os descarta (o banco manda). O mesmo vale, desde a
@@ -162,8 +160,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   faz plantão no grupo escolhe turnos futuros em que está livre; o gerente decide (`decide_extra_offer`, transação):
   aprovar cria o plantão extra da pessoa (1 vaga, já aceito), revalidando início e sobreposição; se algum turno
   aprovado não vale mais, nada é gravado e o gerente aprova só os livres. Aprovação parcial → `partially_approved`.
-  **Extra não é trocável nem recebe falta ou folga** (só o plantão de regra); quem desistir recusa o extra. Notificações
-  continuam locais (Fase 8).
+  **Extra não é trocável nem recebe falta ou folga** (só o plantão de regra); quem desistir recusa o extra. O convite, o extra preenchido ou cancelado, a oferta e a decisão geram avisos no servidor (N-06).
 
 ## Gerente e lotação
 
@@ -248,7 +245,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   só o tipo e uma observação curta (≤ 500); o campo de anexo do mock só existe nos grupos de exemplo. Quem registra,
   corrige ou remove: a pessoa (do plantão que está com ela) e qualquer gerente do grupo (de qualquer membro). Regra de
   tempo: **falta só depois que o plantão começa; atestado a qualquer momento** (também no mock, na tela). Plantão
-  ausente ou de folga não pode receber outro registro. Notificações ao gerente continuam locais (Fase 8).
+  ausente ou de folga não pode receber outro registro. O aviso de falta/atestado vai aos gerentes (ou à pessoa, se o gerente registrou) e **nunca diz o tipo**: só "Ausência registrada" (N-07).
 - **V-03** Páginas legais públicas: `/privacy-policy` (Política de Privacidade, LGPD) e `/terms-of-service` (Termos de Uso),
   em `https://meu-plantao.mateusgsouza.com.br/…`, sem login (fora de `PROTECTED_PREFIXES`), estáticas, linkadas na
   landing, no login e em Mais. São exigidas pela verificação da marca no Google OAuth. Contato e data ficam em
@@ -262,11 +259,34 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 
 - **N-01** Lembrete de plantão diurno: véspera às 20h (opções 21h, mesmo dia 05h, desligado).
 - **N-02** Lembrete de plantão noturno: mesmo dia às 15h (opções 12h, 17h, desligado).
-- **N-03** Janelas de silêncio: horário de sono do usuário (padrão 22:00–07:00) + silêncio pós-noturno. Lembrete que
-  cair numa janela vai para o último horário permitido antes dela.
-- **N-04** Pedidos e convites: envio imediato, salvo em janela de silêncio (adiado para o fim dela). Exceção: urgente
-  e o usuário permite urgentes.
-- **N-05** Toda notificação de pedido/troca/extra respeita o silêncio (`computeEventSendAt` / `quietNotif`).
+- **N-03** Janelas de silêncio: horário de sono do usuário (padrão 22:00–07:00) + silêncio pós-noturno (07h–14h do dia em
+  que sai de um noturno; opcional, ligado por padrão). Lembrete que cair numa janela vai para o último horário permitido
+  antes dela (ou, no pós-noturno, para o fim da janela se ainda for antes do plantão). Nunca depois do início do plantão
+  nem no passado.
+- **N-04** Pedidos e convites: envio imediato, salvo em janela de silêncio (adiado para o fim dela). Exceção: **urgente**
+  (o plantão ou turno envolvido começa em menos de 12h) e o usuário permite urgentes.
+- **N-05** Toda notificação de pedido/troca/extra respeita o silêncio. A fonte de verdade do cálculo é
+  `src/lib/notifications/computeSendAt.ts` (Vitest); o servidor tem o porte em SQL (`notif_event_send_at`,
+  `notif_reminder_at`; pgTAP `notifications_send_at.test.sql` espelha os casos do Vitest). Mudou uma regra de horário →
+  mude os dois no mesmo commit.
+- **N-06** Entrega (Fase 8, A-17). Em grupo real as notificações **nascem no servidor, na mesma transação do evento**
+  (triggers), para a pessoa certa: pedido de entrada e de mudança de escala (gerentes) e a decisão (a pessoa); pedido de
+  troca, de desfazer e de devolução (o alvo), aceite, recusa e expiração (quem pediu); pedido de folga (gerentes) e
+  decisão (a pessoa); falta/atestado registrado pela pessoa (gerentes) ou pelo gerente (a pessoa); convite de extra
+  (convidados), extra preenchido (gerentes e quem aceitou) e cancelado (quem aceitou e quem ainda não respondeu); oferta
+  de extra (gerentes) e decisão (a pessoa). Quem fez a ação não é avisado de si mesmo, e terceiros não recebem nada. O
+  app lê as suas já vencidas (`send_at <= now()`) no snapshot (sininho e lista) e marca como lidas por RPC; os grupos de
+  exemplo continuam gerando notificações locais. **Push (Web Push, VAPID)** é opt-in por aparelho em Mais ›
+  Notificações › Preferências; o envio é a Edge Function `dispatch-notifications`, chamada a cada minuto pelo `pg_cron`.
+  No iPhone só funciona com o app na Tela de Início (iOS 16.4+); a tela explica. Lembretes de plantão (N-01, N-02) são
+  gerados de hora em hora pelo servidor para os próximos 3 dias (regras + trocas + extras aceitos; ausente, folga,
+  passado e cancelado ficam de fora), de forma idempotente; quando a escala ou a preferência muda, o lembrete ainda não
+  enviado é reagendado ou removido na execução seguinte.
+- **N-07** Privacidade dos avisos. O texto do aviso (que aparece na tela bloqueada) só traz o que o destinatário já vê no
+  app: nunca o tipo de uma falta (V-06: "Ausência registrada"), nem observações, nem motivo de atestado. As preferências
+  (sono, lembretes, urgentes, pós-noturno) ficam em `notification_prefs` (só o dono lê), as inscrições de push em
+  `push_subscriptions` (só o dono lê; as chaves nunca voltam ao navegador). A Política de Privacidade (V-03) descreve o
+  push: endpoint do navegador, o que é enviado e como desligar.
 
 ## Calendário e visual
 
@@ -298,7 +318,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 
 - **A-01** Fase 0 (mock só front-end, `src/lib/mock/`) **aprovada pelo usuário em 2026-12-01** como primeira versão do
   layout. Fases 1 (Auth Google + perfil) e 2 (grupos, membros, papéis e convites no Supabase, A-10) concluídas.
-  Fase 3 (escalas nos grupos reais, A-11), Fase 4 (agenda pessoal, A-13), Fase 5 (trocas, A-14), Fase 6 (faltas, atestados e folgas, A-15) e Fase 7 (extras, ofertas de extra, lotação e relatório com dados reais, A-16) concluídas. Próximas: `pg_cron` e notificações (Web Push VAPID) e sync com Google Agenda. Os componentes do mock são a base: nada é jogado fora; telas trocam o mock por dados reais aos poucos.
+  Fase 3 (escalas nos grupos reais, A-11), Fase 4 (agenda pessoal, A-13), Fase 5 (trocas, A-14), Fase 6 (faltas, atestados e folgas, A-15) e Fase 7 (extras, ofertas de extra, lotação e relatório com dados reais, A-16) e Fase 8 (notificações no banco, lembretes e Web Push, A-17) concluídas. Próxima: sync com Google Agenda. Os componentes do mock são a base: nada é jogado fora; telas trocam o mock por dados reais aos poucos.
 - **A-02** Telas validadas no mock antes do backend.
 - **A-03** Fluxo de trabalho: Opus planeja/revisa, subagentes Sonnet escrevem o código com briefs autocontidos;
   paralelismo só em pastas disjuntas.
@@ -306,7 +326,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   versão (hoje `escala-mock-v11`). **Uma chave por usuário logado** (`escala-mock-vN:<uuid>`, `ownerStorage.ts`): quem
   entra com outra conta no mesmo navegador não vê os dados da anterior, e sair **não apaga** nada (os dados dos grupos de exemplo ficam no aparelho; trocas, faltas, atestados, folgas e extras de grupo real e compromissos pessoais ficam na conta, A-13 a A-16); ao voltar, a pessoa encontra os seus. O estado só é lido depois de saber quem está logado.
   Falha de rede não conta como saída. Dados da antiga chave única ficam com a primeira conta que entrar.
-- **A-05** PWA: manifest + ícones; service worker/offline (serwist) fica para depois.
+- **A-05** PWA: manifest + ícones + service worker **só de push** (`public/sw.js`, A-17: recebe o push e abre o app, sem cache nem interceptar requisições); offline (serwist) fica para depois.
 - **A-06** Testes rodam sempre no fuso `America/Sao_Paulo` (fixado em `vitest.config.mts`), igual em qualquer
   máquina e no CI.
 - **A-07** Backend: **Supabase** (decidido em 2026-12-01, comparado com Neon). Login com Google é o Supabase Auth com
@@ -323,7 +343,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   por teste pgTAP em `supabase/tests/database/profiles_rls.test.sql`). O app usa só a chave publicável; a chave
   secreta/service role nunca vai para o código. "Sair" em Mais encerra a sessão e volta ao login.
 - **A-09** Migração gradual do mock: nome, e-mail e foto do usuário logado vêm do perfil real (`withProfile` em Mais
-  e no onboarding); grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13); notificações e os grupos de exemplo (com as trocas, faltas, folgas e extras deles) continuam em `src/lib/mock/` até as próximas etapas; extras e ofertas de extra de grupo real vêm do banco (A-16); trocas de grupo real vêm do banco (A-14). **A
+  e no onboarding); grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13); notificações e preferências de aviso de quem tem sessão vêm do banco (A-17); os grupos de exemplo (com as trocas, faltas, folgas, extras e notificações deles) continuam em `src/lib/mock/`; extras e ofertas de extra de grupo real vêm do banco (A-16); trocas de grupo real vêm do banco (A-14). **A
   pessoa logada começa limpa**: sem grupos, escalas, plantões, pedidos, compromissos e notificações
   (`withoutUserData` em `cleanStart.ts`); os grupos e pessoas de exemplo continuam no mock para ela entrar por convite
   (só em ambiente local, G-08) ou criar o seu. Em Mais, "Começar do zero" volta a esse estado e "Carregar dados de exemplo" carrega o seed
@@ -336,8 +356,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   `cancel_join_request`, `decide_join_request`, `set_member_role`). Nome e foto dos colegas vêm de `group_people()`;
   o RLS de `profiles` continua só-dono (e-mail e silêncio são privados). O store do mock continua sendo a fonte da UI:
   `src/lib/groups/` busca o snapshot remoto (ao abrir, ao voltar o foco e a cada 60 s) e o mescla por função pura
-  (`mergeRemote`); grupo real tem `Group.remote`, e o usuário logado vira `u1` dentro do mock. Pedidos
-  de extra e notificações continuam locais (as trocas passaram a vir do banco na Fase 5, A-14; faltas, atestados e folgas na Fase 6, A-15). "Começar do zero" e "Carregar dados de exemplo" não apagam os grupos reais. Testes pgTAP
+  (`mergeRemote`); grupo real tem `Group.remote`, e o usuário logado vira `u1` dentro do mock. Trocas vieram para o banco na Fase 5 (A-14), faltas, atestados e folgas na Fase 6 (A-15), extras na Fase 7 (A-16) e notificações na Fase 8 (A-17). "Começar do zero" e "Carregar dados de exemplo" não apagam os grupos reais. Testes pgTAP
   em `supabase/tests/database/groups_rls.test.sql`.
 - **A-11** Escalas reais (Fase 3, `supabase/migrations/20261205000000_schedules.sql`): o banco guarda a **regra**, não os
   plantões. `schedule_patterns` (uma regra ativa por pessoa e grupo; a anterior fica inativa) e `pattern_requests`
@@ -394,8 +413,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   fora da cadeia recebe o plantão sem histórico. Ações do store (`requestSwap`, `requestUndo`, `requestReturn`,
   `acceptSwap`, `rejectSwap`, `cancelSwap`) viram assíncronas e vão ao banco quando o plantão/pedido é de grupo real
   (`remoteSwapActions.ts`); nos grupos de exemplo seguem o mock, com "Simular aceite/recusa" só neles. V-04 não muda
-  (compromisso só avisa). Notificações do pedido continuam locais (Fase 8): o colega o vê na caixa de trocas ao
-  sincronizar (a cada 60 s ou ao voltar o foco). Testes: `swaps_rls.test.sql` (pgTAP), `mergeTransfers.test.ts`,
+  (compromisso só avisa). O aviso ao alvo e ao solicitante nasce no servidor (A-17). Testes: `swaps_rls.test.sql` (pgTAP), `mergeTransfers.test.ts`,
   `remoteSwapActions.test.ts`, `swapsApi.test.ts`.
 - **A-15** Faltas, atestados e folgas reais (Fase 6, `supabase/migrations/20261207000000_absences_leaves.sql`):
   reaproveita `shift_overrides` (A-14; a linha nasce em `lock_shift_overrides` quando falta) e acrescenta os status
@@ -439,6 +457,38 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   folga, falta e atestado (`isRemoteExtraShiftId`). Testes: `extras_rls.test.sql` (pgTAP), `mergeExtras.test.ts`,
   `remoteExtraActions.test.ts`.
 
+- **A-17** Notificações reais (Fase 8, `supabase/migrations/20261209000000_notifications.sql` e
+  `20261209010000_notification_events.sql`). **Tabelas** (RLS, sem escrita direta pelo app): `notifications` (`user_id`,
+  `group_id`, `type`, `title`, `body`, `link` interno, `send_at`, `sent_at` do push, `read_at`, `urgent`, `event_at`,
+  `dedupe_key` único por pessoa); o app lê **só as suas já vencidas** (policy `send_at <= now()`), sem `sent_at`,
+  `event_at` nem `dedupe_key`. `notification_prefs` (por pessoa; sem linha vale o padrão do app) e `push_subscriptions`
+  (por endpoint; só o dono lê e nunca `p256dh`/`auth`). RPCs `security definer` (`search_path ''`, sem `execute` para
+  `anon`): `mark_notification_read`, `mark_all_notifications_read`, `set_notification_prefs` (parcial, valida em pt-BR),
+  `save_push_subscription` (o mesmo navegador usado por outra conta passa a ser dela; até 10 aparelhos) e
+  `delete_push_subscription`. **Decisão: triggers, não RPCs recriadas.** Cada evento (N-06) é um trigger `after
+insert/update` na tabela do evento, que chama `notify_user`/`notify_managers`: nenhuma RPC já aplicada foi reescrita,
+  não há caminho de escrita que esqueça o aviso, e `auth.uid()` identifica quem agiu (para não avisá-lo). Os triggers
+  olham a transição de status (`pending` → decidido; extra → `filled`/`cancelled`), então cancelar um pedido ou aprovar
+  uma oferta de extra (que já cria o extra aceito) não gera aviso duplicado. **`send_at`**: `notify_user` calcula com
+  `notif_event_send_at(now(), …)` (porte de `computeEventSendAt`), com as preferências da pessoa, o fuso do perfil e os
+  fins dos plantões noturnos dela (`notif_user_shifts`: regras, plantões trocados e extras aceitos); é urgente se o
+  evento começa em menos de 12h. **Lembretes**: `generate_shift_reminders(horizonte = 3 dias)` (só o dono do banco
+  executa, pelo cron) usa `notif_reminder_at` (porte de `computeShiftReminder`), chave `reminder:<id do plantão>` por
+  pessoa (`on conflict … do update` só se ainda não despachado e no futuro; apaga os obsoletos que ainda não saíram).
+  **Despacho**: `claim_due_notifications` (só `service_role`) reivindica as vencidas com `for update skip locked` e marca
+  `sent_at` antes do envio (no máximo uma vez; falha de envio perde só o push, o aviso fica no app); devolve uma linha
+  por inscrição. A Edge Function `supabase/functions/dispatch-notifications` (Deno + `npm:web-push`) valida o cabeçalho
+  `x-cron-secret`, envia, apaga inscrição que responde 404/410 e devolve o resumo. **Agendamento**:
+  `supabase/cron/notifications.cron.sql` (pg_cron + pg_net + Vault), que o usuário roda à mão em produção (README). **No
+  app**: `fetchSnapshot` traz `notifications` e `notification_prefs`, `mergeRemote` os aplica (`mergeNotifications.ts`;
+  as notificações locais dos grupos de exemplo ficam); `markNotificationRead`, `markAllNotificationsRead` e
+  `updatePrefs` aplicam no estado na hora e enviam ao banco (`mock/remoteNotifications.ts`); sem linha de preferências
+  no banco, as locais sobem **uma única vez** (migração). Push no navegador: `public/sw.js`, `lib/notifications/push.ts`
+  (puro), `pushClient.ts` e o cartão `PushCard` em Preferências. **Desvios do plano:** o cron guarda a URL e o segredo
+  no Vault (não no comando agendado); `profiles.quiet_*` (Fase 1) deixou de ser usado pelas notificações (o silêncio
+  vive em `notification_prefs`). Testes: `notifications_send_at.test.sql` e `notifications_events.test.sql` (pgTAP),
+  `mergeNotifications.test.ts`, `remoteNotifications.test.ts`, `push.test.ts`, `merge.test.ts`.
+
 ---
 
 ## Horizonte de melhorias
@@ -455,7 +505,7 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
   - e2e (Playwright) dos fluxos principais em 375px, previstos no plano original;
   - testes rodando em ordem aleatória (`sequence.shuffle`) para pegar dependência entre testes.
 - **H-02 Cores da marca na UI** — levar âmbar/marinho da logo para botões, `--brand` e `theme_color` (ver M-05).
-- **H-03 PWA offline** — service worker com serwist (ver A-05).
+- **H-03 PWA offline** — cache/offline com serwist (ver A-05); o service worker de hoje só trata push.
 
 ---
 
@@ -489,3 +539,7 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 | Anexo de atestado simulado em qualquer grupo                                            | Sem anexo em grupo real; só nos grupos de exemplo (V-06)                      | —         |
 | Extras e ofertas de extra só locais; convite simulado pelo gerente                      | No banco, com aceite transacional; cada pessoa responde por si (E-04, A-16)   | —         |
 | Extras locais de grupo real preservados na mesclagem (A-11)                             | Descartados; o banco manda (T-08, A-16)                                       | —         |
+| Notificações criadas no estado local de quem agiu (o colega nunca recebia)              | Criadas no servidor, na transação do evento, para a pessoa certa (N-06, A-17) | —         |
+| Preferências de aviso e silêncio só no aparelho (e `profiles.quiet_*`)                  | `notification_prefs` no banco; as locais sobem uma vez (A-17)                 | —         |
+| Lembrete de plantão calculado só no cliente                                             | Gerado pelo servidor de hora em hora, idempotente, com push (N-06, A-17)      | —         |
+| Falta/atestado: aviso ao gerente mostrava o tipo (mock)                                 | Aviso nunca diz o tipo: "Ausência registrada" (N-07, V-06)                    | —         |

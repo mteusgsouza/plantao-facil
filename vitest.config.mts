@@ -34,6 +34,11 @@ export default defineConfig({
         'src/lib/auth/useAuthProfile.ts',
         // Hooks React de cola (efeitos do navegador / estado de UI), sem regra de negócio.
         'src/lib/groups/useRemoteGroupsSync.ts',
+        // Push no navegador (permissão, service worker, PushManager) e seu hook: só cola. As regras puras (suporte,
+        // chave VAPID, inscrição) ficam em notifications/push.ts (testado); a cola do store em mock/remoteNotifications.ts.
+        'src/lib/notifications/pushClient.ts',
+        'src/lib/notifications/usePushState.ts',
+        'src/lib/groups/notificationsApi.ts',
         'src/lib/ui/useBusy.ts',
         '**/*.test.{ts,tsx}',
         '**/*.d.ts',

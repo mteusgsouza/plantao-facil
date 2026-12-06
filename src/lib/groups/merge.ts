@@ -7,6 +7,7 @@ import type { Group, GroupColor, GroupMember, MockState, PatternRequest, User } 
 import { toLocalUserId } from './ids';
 import { applyAbsenceTypes, mergeAbsences } from './mergeAbsences';
 import { mergeExtras } from './mergeExtras';
+import { mergeNotifications, toPrefs } from './mergeNotifications';
 import { mergeSchedules } from './mergeSchedules';
 import { isRemoteShiftId, markPendingSwaps, toSwapRequest } from './mergeTransfers';
 import type { GroupRow, InviteMatch, JoinRequestRow, PersonRow, RemoteSnapshot } from './rows';
@@ -90,7 +91,8 @@ function mergeUsers(users: User[], people: PersonRow[], authUserId: string): Use
  * banco (`mergeSchedules`) e os plantões trocados e os pedidos de troca também (A-14); faltas, atestados e pedidos de
  * folga de grupo real também (A-15, `mergeAbsences`); extras, plantões extra e ofertas de extra também (A-16,
  * `mergeExtras`); trocas, faltas, folgas e extras locais de grupo real são descartados (T-08). Os compromissos do usuário vêm do
- * banco (`mergePersonalEvents`, A-13), com os locais ainda não enviados preservados.
+ * banco (`mergePersonalEvents`, A-13), com os locais ainda não enviados preservados. As notificações vencidas e as preferências
+ * de aviso também vêm do banco (A-17); as notificações locais (grupos de exemplo) ficam.
  */
 export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: string, now?: Date): MockState {
   const oldRemote = new Set(state.groups.filter((g) => g.remote).map((g) => g.id));
@@ -145,5 +147,7 @@ export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: 
       from: windowStart(now ?? clockNow()),
     }),
     patternRequests: [...state.patternRequests.filter((r) => !isRemote(r.groupId)), ...joins, ...changes],
+    notifications: mergeNotifications(state.notifications, snap.notifications),
+    prefs: toPrefs(state.prefs, snap.notificationPrefs),
   };
 }
