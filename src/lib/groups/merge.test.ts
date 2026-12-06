@@ -181,7 +181,7 @@ describe('mergeRemote: escalas', () => {
     expect(shiftsOf(b, OTHER)[0]).toMatchObject({ scheduleId: 'pat-9', period: 'night' });
   });
 
-  it('preserva extras; descarta trocas, faltas e folgas locais de grupo real e regulares sem mudança (A-14, T-08)', () => {
+  it('descarta trocas, faltas, folgas e extras locais de grupo real e regulares sem mudança (A-14, T-08, A-16)', () => {
     const a = mergeRemote(createSeedState(), withRule(), ME, NOW);
     const [first, second, third] = shiftsOf(a, OTHER);
     const extra = { ...third, id: 'x-extra', kind: 'extra' as const, scheduleId: undefined };
@@ -202,7 +202,7 @@ describe('mergeRemote: escalas', () => {
     expect(same.shifts.find((x) => x.id === first.id)?.status).toBe('scheduled');
     // a troca local nunca foi vista pelo colega: o banco manda (o plantão volta a quem a regra gera)
     expect(s.shifts.find((x) => x.id === second.id)).toBeUndefined();
-    expect(s.shifts.some((x) => x.id === 'x-extra')).toBe(true);
+    expect(s.shifts.some((x) => x.id === 'x-extra')).toBe(false);
     expect(s.shifts.some((x) => x.id === third.id)).toBe(false);
   });
 

@@ -19,16 +19,17 @@ export function useOfferDecision(offer: ExtraOffer) {
 
   const toggle = (key: string, on: boolean) => setPicked(on ? [...marked, key] : marked.filter((k) => k !== key));
 
-  const approve = () => {
+  const approve = async () => {
     const approvedSlots = info.filter((i) => marked.includes(slotKey(i.slot))).map((i) => i.slot);
-    const r = decideExtraOffer(offer.id, { approvedSlots });
+    const r = await decideExtraOffer(offer.id, { approvedSlots });
     if (!r.ok) return toast.error(r.error);
     const n = approvedSlots.length;
     toast.success(`${n} ${n === 1 ? 'turno aprovado' : 'turnos aprovados'}. Quem se ofereceu foi avisado.`);
   };
-  const rejectWith = (note: string | undefined) => {
-    const r = decideExtraOffer(offer.id, { approvedSlots: [], managerNote: note });
+  const rejectWith = async (note: string | undefined) => {
+    const r = await decideExtraOffer(offer.id, { approvedSlots: [], managerNote: note });
     if (r.ok) toast.success('Oferta recusada. Quem se ofereceu foi avisado.');
+    else toast.error(r.error);
   };
 
   return {

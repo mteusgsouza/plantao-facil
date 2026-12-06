@@ -5,6 +5,8 @@ import { CURRENT_USER_ID } from '../seed';
 import { nowIso, notif } from './base';
 
 export interface CreateExtraInput {
+  /** yyyy-MM-dd do turno (em grupo real o banco calcula os horários a partir dele). */
+  date?: string;
   groupId: string;
   startsAt: string;
   endsAt: string;

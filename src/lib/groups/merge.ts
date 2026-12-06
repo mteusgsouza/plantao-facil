@@ -6,6 +6,7 @@ import { CURRENT_USER_ID } from '../mock/seed';
 import type { Group, GroupColor, GroupMember, MockState, PatternRequest, User } from '../types';
 import { toLocalUserId } from './ids';
 import { applyAbsenceTypes, mergeAbsences } from './mergeAbsences';
+import { mergeExtras } from './mergeExtras';
 import { mergeSchedules } from './mergeSchedules';
 import { isRemoteShiftId, markPendingSwaps, toSwapRequest } from './mergeTransfers';
 import type { GroupRow, InviteMatch, JoinRequestRow, PersonRow, RemoteSnapshot } from './rows';
@@ -87,8 +88,8 @@ function mergeUsers(users: User[], people: PersonRow[], authUserId: string): Use
  * idempotente: primeiro remove o que veio da mesclagem anterior (grupos `remote`, seus membros, pedidos, regras e
  * plantões gerados), depois aplica. O usuário logado vira `CURRENT_USER_ID`. Os plantões são gerados das regras do
  * banco (`mergeSchedules`) e os plantões trocados e os pedidos de troca também (A-14); faltas, atestados e pedidos de
- * folga de grupo real também (A-15, `mergeAbsences`); extras locais são preservados e trocas, faltas e folgas locais
- * de grupo real são descartadas (T-08). Os compromissos do usuário vêm do
+ * folga de grupo real também (A-15, `mergeAbsences`); extras, plantões extra e ofertas de extra também (A-16,
+ * `mergeExtras`); trocas, faltas, folgas e extras locais de grupo real são descartados (T-08). Os compromissos do usuário vêm do
  * banco (`mergePersonalEvents`, A-13), com os locais ainda não enviados preservados.
  */
 export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: string, now?: Date): MockState {
@@ -124,16 +125,19 @@ export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: 
     ...(snap.swapRequests ?? []).map((r) => toSwapRequest(r, authUserId, now ?? clockNow())),
   ];
   const { absences, leaves } = mergeAbsences(state, snap, authUserId, isRemote);
+  const { extras, extraOffers, extraShifts } = mergeExtras(state, snap, authUserId, isRemote);
   return {
     ...state,
     users: mergeUsers(state.users, snap.people, authUserId),
     groups,
     members,
     patterns: schedules.patterns,
-    shifts: markPendingSwaps(applyAbsenceTypes(schedules.shifts, absences), swaps),
+    shifts: [...markPendingSwaps(applyAbsenceTypes(schedules.shifts, absences), swaps), ...extraShifts],
     swaps,
     absences,
     leaves,
+    extras,
+    extraOffers,
     personalEvents: mergePersonalEvents({
       local: state.personalEvents,
       rows: snap.personalEvents,

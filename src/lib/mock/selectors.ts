@@ -1,4 +1,5 @@
 import { endOfDay, endOfMonth, isSameMonth, startOfDay, startOfMonth } from 'date-fns';
+import { isRemoteExtraShiftId } from '../groups/mergeExtras';
 import { isAvailable } from '../schedule/availability';
 import { adjacentShifts } from '../schedule/doubles';
 import type {
@@ -226,6 +227,7 @@ export function swapCandidates(
         s.assignedUserId === targetUserId &&
         s.groupId === mine.groupId &&
         s.status === 'scheduled' &&
+        !isRemoteExtraShiftId(s.id) &&
         isSameMonth(new Date(s.startsAt), month) &&
         t(s.startsAt) > now.getTime() &&
         s.id !== mine.id,

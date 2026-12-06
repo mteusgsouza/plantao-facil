@@ -10,7 +10,6 @@ import {
   effectiveActiveGroupId,
   examplePersisted,
   initialPersisted as initial,
-  respondExtraResult,
   type ActionResult,
   type Persisted,
 } from './persist';
@@ -22,6 +21,7 @@ import { createMockFallbacks } from './mockFallbacks';
 import { createPersonalEventsSync } from './personalEventsSync';
 import { createRemoteAbsenceActions } from './remoteAbsenceActions';
 import { createRemoteActions } from './remoteActions';
+import { createRemoteExtraActions } from './remoteExtraActions';
 import { createRemoteSwapActions } from './remoteSwapActions';
 import type { MockStore, ProviderOnly, RemoteAware } from './storeTypes';
 import { roleIn } from './selectors';
@@ -170,6 +170,13 @@ const remoteAbsenceActions = createRemoteAbsenceActions({
   mock: mockFallbacks,
 });
 
+const remoteExtraActions = createRemoteExtraActions({
+  getState: () => current.state,
+  getAuthUserId: () => owner ?? null,
+  refresh: refreshRemote,
+  mock: mockFallbacks,
+});
+
 const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
   setViewAs: (viewAs) => commit({ ...current, viewAs }),
   setActiveGroupId: (activeGroupId) => commit({ ...current, activeGroupId }),
@@ -180,24 +187,6 @@ const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
   },
   addPersonalEvent: (input) => personalEvents.addPersonalEvent(input, () => A.newId('pe')),
   removePersonalEvent: personalEvents.removePersonalEvent,
-  createExtra: (input) => {
-    const id = A.newId('x');
-    update((s) => A.createExtra(s, id, input));
-    return id;
-  },
-  respondExtra: (extraId, userId, status) => {
-    const before = current.state;
-    update((s) => A.respondExtra(s, extraId, userId, status));
-    return respondExtraResult(before, current.state !== before, { extraId, userId, status });
-  },
-  offerExtra: (input) => {
-    const id = A.newId('eo');
-    const before = current.state;
-    update((s) => A.offerExtra(s, id, input));
-    return current.state === before ? '' : id;
-  },
-  cancelExtraOffer: (id) => update((s) => A.cancelExtraOffer(s, id)),
-  decideExtraOffer: (id, input) => decided((s) => A.decideExtraOffer(s, id, input)),
   markNotificationRead: (id) => update((s) => A.markNotificationRead(s, id)),
   markAllNotificationsRead: () => update((s) => A.markAllNotificationsRead(s, CURRENT_USER_ID)),
   updatePrefs: (patch) => update((s) => A.updatePrefs(s, patch)),
@@ -221,6 +210,7 @@ const allActions: Omit<MockStore, ProviderOnly> = {
   ...remoteActions,
   ...remoteSwapActions,
   ...remoteAbsenceActions,
+  ...remoteExtraActions,
   refreshRemote,
 };
 

@@ -35,10 +35,12 @@ export interface MockStore {
   clearAbsence: (shiftId: string) => Promise<ActionResult>;
   addPersonalEvent: (input: A.AddPersonalEventInput) => string;
   removePersonalEvent: (id: string) => void;
-  /** Sem inviteUserIds convida todos os membros livres. Retorna o id. */
-  createExtra: (input: A.CreateExtraInput) => string;
-  /** Aceitar falha (ok: false + error) se houver sobreposição ou não houver vaga. */
-  respondExtra: (extraId: string, userId: string, status: ExtraInviteStatus) => ActionResult;
+  /** Sem inviteUserIds convida todos os membros livres. Em grupo real vai ao Supabase. `id` vazio + `error` se o banco recusou. */
+  createExtra: (input: A.CreateExtraInput) => Promise<SwapSendResult>;
+  /** Aceitar falha (ok: false + error) se houver sobreposição, o turno já começou ou não houver vaga (em grupo real, o banco decide numa transação). */
+  respondExtra: (extraId: string, userId: string, status: ExtraInviteStatus) => Promise<ActionResult>;
+  /** Gerente cancela o extra aberto (só em grupo real). */
+  cancelExtra: (extraId: string) => Promise<ActionResult>;
   /** Pedido de folga do usuário atual. Em grupo real vai ao Supabase. `id` vazio = nenhum plantão válido (`error` traz o motivo do banco). */
   requestLeave: (input: A.RequestLeaveInput) => Promise<SwapSendResult>;
   cancelLeave: (id: string) => Promise<ActionResult>;
@@ -52,11 +54,11 @@ export interface MockStore {
   createGroup: (input: Omit<A.CreateGroupInput, 'userId'>) => Promise<string>;
   /** Gerente do grupo aprova (aplica a escala) ou recusa. ok: false se o pedido não estiver pendente. */
   decidePattern: (id: string, input: A.DecidePatternInput) => Promise<ActionResult>;
-  /** Oferta de extra do usuário atual. Retorna o id (vazio se nenhum turno estiver livre). */
-  offerExtra: (input: A.OfferExtraInput) => string;
-  cancelExtraOffer: (id: string) => void;
-  /** Aprova os turnos escolhidos (cria os extras) ou recusa (`approvedSlots: []`). */
-  decideExtraOffer: (id: string, input: A.DecideExtraOfferInput) => ActionResult;
+  /** Oferta de extra do usuário atual. Em grupo real vai ao Supabase. `id` vazio = nenhum turno livre (`error` traz o motivo do banco). */
+  offerExtra: (input: A.OfferExtraInput) => Promise<SwapSendResult>;
+  cancelExtraOffer: (id: string) => Promise<ActionResult>;
+  /** Aprova os turnos escolhidos (cria os extras, numa transação no banco) ou recusa (`approvedSlots: []`). */
+  decideExtraOffer: (id: string, input: A.DecideExtraOfferInput) => Promise<ActionResult>;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   updatePrefs: (patch: Partial<NotificationPrefs>) => void;
@@ -96,4 +98,10 @@ export type RemoteAware =
   | 'requestLeave'
   | 'cancelLeave'
   | 'decideLeave'
+  | 'createExtra'
+  | 'respondExtra'
+  | 'cancelExtra'
+  | 'offerExtra'
+  | 'cancelExtraOffer'
+  | 'decideExtraOffer'
   | 'refreshRemote';

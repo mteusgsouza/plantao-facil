@@ -49,8 +49,8 @@ export function ExtraVolunteers({ groupId, date, period, className, ...props }: 
               </div>
               <Button
                 className="h-11 px-3"
-                onClick={() => {
-                  const r = decideExtraOffer(o.id, { approvedSlots: [slot] });
+                onClick={async () => {
+                  const r = await decideExtraOffer(o.id, { approvedSlots: [slot] });
                   if (r.ok) toast.success(`${user?.name ?? 'Membro'} aprovado para este turno.`);
                   else toast.error(r.error);
                 }}

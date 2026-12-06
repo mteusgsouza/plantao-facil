@@ -76,8 +76,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **P-04** Usuário pode estar em vários grupos; calendário pessoal unifica todos, e conflito/disponibilidade cruza
   todos os grupos.
 - **P-05** Conflito = sobreposição real de horário (não "mesmo dia"). Descanso mínimo (`minRestHours`) só gera aviso,
-  não bloqueia. Em grupo real o **banco** confere a sobreposição ao aceitar uma troca, olhando as regras da pessoa
-  em TODOS os grupos (mais os plantões trocados); o cliente só antecipa o aviso.
+  não bloqueia. Em grupo real o **banco** confere a sobreposição ao aceitar uma troca ou um extra, olhando as regras da
+  pessoa em TODOS os grupos (mais os plantões trocados e os extras aceitos); o cliente só antecipa o aviso.
 - **P-06** `originalUserId` nunca muda; `assignedUserId` é quem está com o plantão. Toda transferência fica em
   `Shift.history` (`swap`, `cover`, `undo`, `return`, `extra`, `leave`).
 - **P-07** Status contam para lotação/agenda só se `scheduled` ou `swapped`. Falta → `absent`, atestado →
@@ -134,8 +134,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **T-08** Dados locais antigos: trocas, pedidos e alterações de plantão feitos **localmente em grupo real** nunca
   foram vistos pelo colega e não são migrados; ao sincronizar, o app os descarta (o banco manda). O mesmo vale, desde a
   Fase 6, para **faltas, atestados e pedidos de folga locais de grupo real** (decisão da Fase 6: descartados, não
-  migrados; o gerente nunca os viu e a regra de tempo/antecedência do banco não os valida). Extras locais continuam
-  no aparelho até a Fase 7.
+  migrados; o gerente nunca os viu e a regra de tempo/antecedência do banco não os valida). Desde a Fase 7, **extras e ofertas de extra locais de grupo
+  real também são descartados** (A-16); só os grupos de exemplo guardam extras no aparelho.
 
 ## Pedidos de folga e extra
 
@@ -146,9 +146,24 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   já começou ou mudou de mãos, nada é gravado e o gerente recusa o pedido. O gerente pode decidir o próprio pedido (como
   em G-05). Folga aprovada não é desfeita pelo app.
 - **E-02** Extra do gerente convida só quem está de folga e disponível; sem `inviteUserIds` convida todos os livres.
-  Vagas preenchidas pelos primeiros a aceitar. O atalho "Extra" da escala do grupo (gerente) aparece só em turno
+  Vagas preenchidas pelos primeiros a aceitar. Em grupo real (E-04) o app resolve "todos os livres" no cliente, com
+  o que o gerente já enxerga, e manda ao banco a lista explícita de convidados. O atalho "Extra" da escala do grupo (gerente) aparece só em turno
   abaixo do mínimo que **ainda não começou** (`slotStarted`); turno passado ou em andamento não convoca extra.
 - **E-03** Pedidos ficam em `/pedidos` (abas Trocas · Folgas · Extras); o gestor usa `/gerente/pedidos`.
+- **E-04** Extra em grupo real (Fase 7, A-16). **Criar** (`create_extra`): só gerente do grupo; dia, turno e 1–10 vagas; o
+  banco calcula início e fim pelos horários e fuso do grupo; convidados são pessoas que **fazem plantão** no grupo
+  (gerente só de gestão não); turno que já começou não vira extra. **Aceitar** (`respond_extra`) é uma transação: só
+  convidado, com o turno ainda não iniciado, vaga livre (o extra é travado: os aceites nunca passam do número de
+  vagas) e **sem plantão sobreposto em qualquer grupo** (P-05). Emenda (D-02) só avisa na tela; compromisso pessoal
+  nunca bloqueia (V-04). Recusar vale também depois de aceitar, até o turno começar, e devolve a vaga. Só a própria
+  pessoa responde por si (os botões "Simular aceite/recusa" existem só nos grupos de exemplo). **Cancelar**
+  (`cancel_extra`): só o gerente, só extra **aberto** (ainda com vaga e antes de começar); quem já tinha aceitado deixa
+  de ter o plantão; extra preenchido não é cancelado pelo app. **Oferta do membro** (`create_extra_offer`): pessoa que
+  faz plantão no grupo escolhe turnos futuros em que está livre; o gerente decide (`decide_extra_offer`, transação):
+  aprovar cria o plantão extra da pessoa (1 vaga, já aceito), revalidando início e sobreposição; se algum turno
+  aprovado não vale mais, nada é gravado e o gerente aprova só os livres. Aprovação parcial → `partially_approved`.
+  **Extra não é trocável nem recebe falta ou folga** (só o plantão de regra); quem desistir recusa o extra. Notificações
+  continuam locais (Fase 8).
 
 ## Gerente e lotação
 
@@ -207,6 +222,13 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **V-01** Agenda pessoal é privada e **invisível para os outros**: ninguém vê nada dela, nem o gerente, e ela não
   deixa ninguém "indisponível" para colegas ou gerente (convite de extra, datas livres na troca, candidatos). Serve
   só ao próprio usuário (ver V-04).
+- **V-07** Quem vê o quê no extra (grupo real): os membros do grupo leem o extra (dia, turno, vagas, observação) e **quem
+  aceitou** (a escala do grupo mostra); **quem foi convidado e quem recusou** só o gerente e a própria pessoa veem
+  (RLS de `extra_assignments`). Ofertas de extra (`extra_offers`) só a pessoa e os gerentes do grupo (aprovada, a
+  observação dela não passa para o extra criado). Gerente de outro
+  grupo e quem não é do grupo não veem nada. Quem está livre ou ocupado, para o convite, nunca revela o motivo (outro
+  grupo, compromisso pessoal; V-01, D-04): o app só usa o que o gerente já vê nos grupos dele, e o banco recusa o aceite
+  de quem tem plantão sobreposto em outro grupo sem dizer qual.
 - **V-04** Compromisso pessoal **nunca bloqueia** (decidido em 2026-12-01): criar ou aceitar troca, extra,
   transferência, devolução, folga ou escala. Antes de aceitar/confirmar, o próprio usuário vê um aviso de que tem
   outro compromisso no mesmo horário (com nome e horário, L-03/L-04) e decide. Vale para eventos criados no app e
@@ -276,14 +298,13 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 
 - **A-01** Fase 0 (mock só front-end, `src/lib/mock/`) **aprovada pelo usuário em 2026-12-01** como primeira versão do
   layout. Fases 1 (Auth Google + perfil) e 2 (grupos, membros, papéis e convites no Supabase, A-10) concluídas.
-  Fase 3 (escalas nos grupos reais, A-11), Fase 4 (agenda pessoal, A-13), Fase 5 (trocas, A-14) e Fase 6 (faltas, atestados e folgas, A-15) concluídas. Próximas: extras no banco, `pg_cron` e notificações (Web Push VAPID) e sync com Google Agenda. Os componentes do mock são a base: nada é jogado fora; telas trocam o mock por dados reais aos poucos.
+  Fase 3 (escalas nos grupos reais, A-11), Fase 4 (agenda pessoal, A-13), Fase 5 (trocas, A-14), Fase 6 (faltas, atestados e folgas, A-15) e Fase 7 (extras, ofertas de extra, lotação e relatório com dados reais, A-16) concluídas. Próximas: `pg_cron` e notificações (Web Push VAPID) e sync com Google Agenda. Os componentes do mock são a base: nada é jogado fora; telas trocam o mock por dados reais aos poucos.
 - **A-02** Telas validadas no mock antes do backend.
 - **A-03** Fluxo de trabalho: Opus planeja/revisa, subagentes Sonnet escrevem o código com briefs autocontidos;
   paralelismo só em pastas disjuntas.
 - **A-04** Persistência do mock em `localStorage` com versão (`escala-mock-vN`): mudou o formato do estado → suba a
   versão (hoje `escala-mock-v11`). **Uma chave por usuário logado** (`escala-mock-vN:<uuid>`, `ownerStorage.ts`): quem
-  entra com outra conta no mesmo navegador não vê os dados da anterior, e sair **não apaga** nada (extras
-  ainda só existem no aparelho; trocas, faltas, atestados e folgas de grupo real e compromissos pessoais ficam na conta, A-13, A-14 e A-15); ao voltar, a pessoa encontra os seus. O estado só é lido depois de saber quem está logado.
+  entra com outra conta no mesmo navegador não vê os dados da anterior, e sair **não apaga** nada (os dados dos grupos de exemplo ficam no aparelho; trocas, faltas, atestados, folgas e extras de grupo real e compromissos pessoais ficam na conta, A-13 a A-16); ao voltar, a pessoa encontra os seus. O estado só é lido depois de saber quem está logado.
   Falha de rede não conta como saída. Dados da antiga chave única ficam com a primeira conta que entrar.
 - **A-05** PWA: manifest + ícones; service worker/offline (serwist) fica para depois.
 - **A-06** Testes rodam sempre no fuso `America/Sao_Paulo` (fixado em `vitest.config.mts`), igual em qualquer
@@ -302,7 +323,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   por teste pgTAP em `supabase/tests/database/profiles_rls.test.sql`). O app usa só a chave publicável; a chave
   secreta/service role nunca vai para o código. "Sair" em Mais encerra a sessão e volta ao login.
 - **A-09** Migração gradual do mock: nome, e-mail e foto do usuário logado vêm do perfil real (`withProfile` em Mais
-  e no onboarding); grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13); extras, notificações e os grupos de exemplo (com as trocas, faltas e folgas deles) continuam em `src/lib/mock/` até as próximas etapas; trocas de grupo real vêm do banco (A-14). **A
+  e no onboarding); grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13); notificações e os grupos de exemplo (com as trocas, faltas, folgas e extras deles) continuam em `src/lib/mock/` até as próximas etapas; extras e ofertas de extra de grupo real vêm do banco (A-16); trocas de grupo real vêm do banco (A-14). **A
   pessoa logada começa limpa**: sem grupos, escalas, plantões, pedidos, compromissos e notificações
   (`withoutUserData` em `cleanStart.ts`); os grupos e pessoas de exemplo continuam no mock para ela entrar por convite
   (só em ambiente local, G-08) ou criar o seu. Em Mais, "Começar do zero" volta a esse estado e "Carregar dados de exemplo" carrega o seed
@@ -396,6 +417,28 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   `leave` em grupo real: o status `day_off` já registra a folga. Testes: `absences_leaves_rls.test.sql` (pgTAP),
   `mergeTransfers.test.ts`, `remoteAbsenceActions.test.ts`, `absencesApi.test.ts`, `absenceRules.test.ts`.
 
+- **A-16** Extras reais (Fase 7, `supabase/migrations/20261208000000_extras.sql`): ao contrário dos plantões de regra
+  (A-14), o extra **é gravado**. `extra_shifts` (`group_id`, `date`, `period`, `starts_at`/`ends_at` calculados no
+  servidor, `slots` 1–10, `note`, `status` `open`|`filled`|`cancelled`, `created_by`), `extra_assignments` (um convite
+  por pessoa: `pending`|`accepted`|`declined`, `responded_at`) e `extra_offers` (`slots` jsonb de `{date, period}`,
+  `status` `pending`|`approved`|`partially_approved`|`rejected`|`cancelled`, `approved_slots`, `manager_note`,
+  `decided_by/at`). **Desvios do plano:** não há `invited_user_ids` nulo ("todos os livres"): os convidados são sempre
+  linhas de `extra_assignments`, porque o RLS precisa esconder a lista de convidados dos colegas (V-07), e "todos os
+  livres" é resolvido no cliente (E-04); o convite tem também `pending`. RPCs `security definer` (`search_path ''`, sem
+  `execute` para `anon`): `create_extra`, `respond_extra`, `cancel_extra`, `create_extra_offer`, `cancel_extra_offer`,
+  `decide_extra_offer`; helpers internos `extra_slot_range` (porte de `shiftRange`), `extra_parse_slots`,
+  `extra_lock_user` (trava de aviso por pessoa: duas aprovações/aceites simultâneos não furam P-05) e
+  `extra_refresh_status`. `user_shifts_between` foi redefinida (migration nova) para contar extras aceitos e não
+  cancelados (id `rx_<extra>_<pessoa>`). O snapshot traz `extra_shifts` com os convites visíveis embutidos e
+  `extra_offers`; `mergeExtras.ts` converte (extra aceito vira `Shift` `kind: 'extra'` com id `rx_…` e cadeia `extra`) e
+  `mergeRemote` descarta extras/ofertas locais de grupo real (T-08). Extra cancelado some do snapshot. Ações do store
+  (`createExtra`, `respondExtra`, `cancelExtra`, `offerExtra`, `cancelExtraOffer`, `decideExtraOffer`) viram
+  assíncronas e vão ao banco quando o grupo é real (`remoteExtraActions.ts`). **Lotação, escala do grupo, calendário
+  pessoal e relatório (G-01, G-03)** continuam sendo funções puras do cliente sobre o estado mesclado, que agora inclui
+  os extras aceitos: o relatório conta extras por pessoa; CSV inalterado. Extra de grupo real fica fora de troca,
+  folga, falta e atestado (`isRemoteExtraShiftId`). Testes: `extras_rls.test.sql` (pgTAP), `mergeExtras.test.ts`,
+  `remoteExtraActions.test.ts`.
+
 ---
 
 ## Horizonte de melhorias
@@ -444,3 +487,5 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 | Faltas, atestados e folgas de grupo real só no aparelho (T-08, A-11)                    | No banco; locais de grupo real descartados; tipo só para a pessoa e gerentes  | —         |
 | Colegas viam "falta" ou "atestado" do plantão de outro (mock)                           | Colegas comuns veem só "Ausente" (V-06)                                       | —         |
 | Anexo de atestado simulado em qualquer grupo                                            | Sem anexo em grupo real; só nos grupos de exemplo (V-06)                      | —         |
+| Extras e ofertas de extra só locais; convite simulado pelo gerente                      | No banco, com aceite transacional; cada pessoa responde por si (E-04, A-16)   | —         |
+| Extras locais de grupo real preservados na mesclagem (A-11)                             | Descartados; o banco manda (T-08, A-16)                                       | —         |

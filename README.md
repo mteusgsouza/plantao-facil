@@ -1,6 +1,6 @@
 # Meu Plantão
 
-PWA de escalas de plantão (pt-BR). Fase 6 em andamento: login real com Google (Supabase Auth), grupos, membros e convites, as regras de escala (com aprovação do gerente), a agenda pessoal (compromissos) e as trocas entre colegas (trocar, desfazer, pedir de volta, com aceite transacional), as faltas e atestados de plantão e os pedidos de folga (decididos pelo gerente) no Supabase; extras e notificações ainda são locais (`src/lib/mock/`). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
+PWA de escalas de plantão (pt-BR). Fase 7 em andamento: login real com Google (Supabase Auth), grupos, membros e convites, as regras de escala (com aprovação do gerente), a agenda pessoal (compromissos) e as trocas entre colegas (trocar, desfazer, pedir de volta, com aceite transacional), as faltas e atestados de plantão e os pedidos de folga (decididos pelo gerente), o plantão extra (convites com aceite transacional) e as ofertas de extra no Supabase; só as notificações ainda são locais (`src/lib/mock/`). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
 
 ```
 npm run dev     # http://localhost:3000  (sem sessão vai para /login)
@@ -37,7 +37,7 @@ Estado: `state` (`users groups members patterns shifts swaps absences personalEv
 `markAbsence({shiftId, type, note?, attachmentName?}) -> Promise<{id, error?}>` (status do plantão vira `absent`/`medical_leave`; em grupo real vai ao banco, sem anexo; falta só depois do início) · `clearAbsence(shiftId) -> Promise<ActionResult>` (remove falta/atestado) · `requestLeave` / `cancelLeave` / `decideLeave` (assíncronas; em grupo real vão ao banco, `decide_leave` é transacional) ·
 `addPersonalEvent({title, startsAt, endsAt, allDay?, source?}) -> id` · `removePersonalEvent(id)` ·
 `createExtra({groupId, startsAt, endsAt, period, slots, note?, inviteUserIds?}) -> id` (sem `inviteUserIds` convida todos os livres) ·
-`respondExtra(extraId, userId, 'accepted'|'declined'|'pending')` (aceitar cria Shift `kind:'extra'` com id `extra_<extraId>_<userId>` se houver vaga) ·
+`respondExtra(extraId, userId, 'accepted'|'declined'|'pending')` (aceitar cria Shift `kind:'extra'` com id `extra_<extraId>_<userId>` se houver vaga; em grupo real o id é `rx_<extra>_<pessoa>` e a resposta é do próprio usuário) · `cancelExtra(extraId)` (só grupo real) · todas as ações de extra e de oferta de extra são assíncronas (`Promise<{ id, error? }>` / `Promise<ActionResult>`) ·
 `markNotificationRead(id)` · `markAllNotificationsRead()` · `updatePrefs(patch)` · `updateGroup(groupId, patch)` · `setMemberRole(groupId, userId, role)` · `resetMock()` (também exportada avulsa) · `loadExample()` · `createGroup({name, dayStart, nightStart, minStaffDay, minStaffNight})` (cria o grupo com a pessoa como gerente e o torna ativo; action pura em `mock/actions/groups.ts`).
 
 ## Seletores (`@/lib/mock/selectors`)
@@ -127,7 +127,7 @@ aplica direto; membro cria pedido), `decide_pattern_request`, `cancel_pattern_re
 cria a regra do pedido de entrada) e `set_my_on_duty(false)` (desativa a regra) foram atualizadas. O jsonb do
 `PatternDraft` é validado no banco (`pattern_fields`). **Plantões não são gravados**: cada cliente gera os plantões das
 regras (as ativas e as desativadas, só até `ended_at`) com `generateShifts` (ids `sh_<patternId>_<yyyyMMddHH>`) em `src/lib/groups/mergeSchedules.ts`, preservando
-plantões que mudaram de mãos (troca, falta, atestado, folga) e extras locais. `migrateLocal.ts` envia uma única vez ao banco a escala local de quem já
+plantões que mudaram de mãos (troca, falta, atestado, folga); extras locais de grupo real são descartados (os reais vêm de `mergeExtras.ts`). `migrateLocal.ts` envia uma única vez ao banco a escala local de quem já
 tinha plantões num grupo real (store avisa com toast). Testes: `supabase/tests/database/schedules_rls.test.sql`. Regra A-11.
 
 **Agenda pessoal (Fase 4):** `supabase/migrations/20261205020000_personal_events.sql` cria `personal_events` (título ≤ 120, `starts_at`,
@@ -203,7 +203,7 @@ Antes de commitar/enviar rode `npm run check` (typecheck, lint, format:check, te
 
 ## Folgas e ofertas de extra
 
-`LeaveRequest` / `ExtraOffer` (`types.ts`), actions em `mock/actions/requests.ts` (`requestLeave`, `cancelLeave`, `decideLeave`, `offerExtra`, `cancelExtraOffer`, `decideExtraOffer`; expostas no store) e seletores em `mock/requestSelectors.ts` (`pendingForGroup`, `staffingIfLeave`, `extraOpportunities`, `volunteersFor`...). Em grupo real (Fase 6, A-15) `requestLeave`/`cancelLeave`/`decideLeave` vão ao banco (`leave_requests`, `decide_leave` transacional). Folga aprovada vira `ShiftStatus` `day_off` (tom `off`, "Folga"); `monthlyStats.daysOff`. Notificações usam `computeEventSendAt` (silêncio). Telas do membro em `views/requests/`, do gerente em `views/manager/` (`PendingRequestsView`, `ExtraVolunteers`).
+`LeaveRequest` / `ExtraOffer` (`types.ts`), actions em `mock/actions/requests.ts` (`requestLeave`, `cancelLeave`, `decideLeave`, `offerExtra`, `cancelExtraOffer`, `decideExtraOffer`; expostas no store) e seletores em `mock/requestSelectors.ts` (`pendingForGroup`, `staffingIfLeave`, `extraOpportunities`, `volunteersFor`...). Em grupo real (Fase 6, A-15) `requestLeave`/`cancelLeave`/`decideLeave` vão ao banco (`leave_requests`, `decide_leave` transacional). **Extras reais (Fase 7, A-16, `supabase/migrations/20261208000000_extras.sql`):** `extra_shifts`, `extra_assignments` e `extra_offers` com RLS (membros leem o extra e quem aceitou; convidados e recusas só o gerente e a própria pessoa; ofertas só a pessoa e os gerentes) e RPCs `create_extra`, `respond_extra` (transação: vagas, convite, início, sobreposição em qualquer grupo), `cancel_extra`, `create_extra_offer`, `cancel_extra_offer`, `decide_extra_offer` (transação: cria o extra da pessoa). `user_shifts_between` conta os extras aceitos. Cliente: `groups/extrasApi.ts`, `groups/mergeExtras.ts`, `mock/remoteExtraActions.ts`; testes `supabase/tests/database/extras_rls.test.sql`, `mergeExtras.test.ts`, `remoteExtraActions.test.ts`. Folga aprovada vira `ShiftStatus` `day_off` (tom `off`, "Folga"); `monthlyStats.daysOff`. Notificações usam `computeEventSendAt` (silêncio). Telas do membro em `views/requests/`, do gerente em `views/manager/` (`PendingRequestsView`, `ExtraVolunteers`).
 
 ## Pedidos de escala
 

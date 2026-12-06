@@ -1,4 +1,5 @@
 import { formatDayShort, periodLabel } from '../../format';
+import { isRemoteExtraShiftId } from '../../groups/mergeExtras';
 import { isAvailable } from '../../schedule/availability';
 import { parseSlotDate, sameSlot, shiftRange } from '../../schedule/slots';
 import { historyOf } from '../../schedule/transfers';
@@ -28,7 +29,7 @@ export interface RequestLeaveInput {
   note?: string;
 }
 
-/** Plantões que ainda podem entrar num pedido de folga: do usuário, ativos, futuros e sem pedido pendente. */
+/** Plantões que ainda podem entrar num pedido de folga: do usuário, ativos, futuros e sem pedido pendente (extra de grupo real não, A-16). */
 export function leavableShifts(s: MockState, userId: string, now: Date): Shift[] {
   const pending = new Set(s.leaves.filter((l) => l.status === 'pending').flatMap((l) => l.shiftIds));
   return s.shifts
@@ -36,6 +37,7 @@ export function leavableShifts(s: MockState, userId: string, now: Date): Shift[]
       (x) =>
         x.assignedUserId === userId &&
         WORKING.has(x.status) &&
+        !isRemoteExtraShiftId(x.id) &&
         new Date(x.startsAt) > now &&
         !pending.has(x.id) &&
         !s.swaps.some((w) => w.status === 'pending' && w.requesterShiftId === x.id),

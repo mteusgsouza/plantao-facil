@@ -130,6 +130,41 @@ export interface LeaveRequestRow {
   decided_at: string | null;
   decided_by: string | null;
 }
+/** Convite de um extra (`extra_assignments`); o RLS entrega só os aceites aos colegas e tudo ao gerente e ao convidado. */
+export interface ExtraAssignmentRow {
+  user_id: string;
+  status: 'pending' | 'accepted' | 'declined';
+  responded_at: string | null;
+}
+/** Plantão extra aberto pelo gerente (`extra_shifts`), com os convites visíveis embutidos (A-16). */
+export interface ExtraShiftRow {
+  id: string;
+  group_id: string;
+  date: string;
+  period: 'day' | 'night';
+  starts_at: string;
+  ends_at: string;
+  slots: number;
+  note: string | null;
+  status: 'open' | 'filled' | 'cancelled';
+  created_by: string | null;
+  created_at: string;
+  extra_assignments?: ExtraAssignmentRow[] | null;
+}
+/** Oferta de extra do membro (`extra_offers`); o RLS só entrega à pessoa e aos gerentes do grupo. */
+export interface ExtraOfferRow {
+  id: string;
+  group_id: string;
+  user_id: string;
+  slots: { date: string; period: 'day' | 'night' }[];
+  note: string | null;
+  status: 'pending' | 'approved' | 'partially_approved' | 'rejected' | 'cancelled';
+  approved_slots: { date: string; period: 'day' | 'night' }[] | null;
+  manager_note: string | null;
+  created_at: string;
+  decided_at: string | null;
+  decided_by: string | null;
+}
 export interface RemoteSnapshot {
   groups: GroupRow[];
   members: MemberRow[];
@@ -149,6 +184,10 @@ export interface RemoteSnapshot {
   absences?: ShiftAbsenceRow[];
   /** Pedidos de folga (pendentes e recentes) da pessoa e, para gerente, do grupo. */
   leaves?: LeaveRequestRow[];
+  /** Extras não cancelados que terminam desde o começo do mês anterior, com os convites que a pessoa pode ver. */
+  extras?: ExtraShiftRow[];
+  /** Ofertas de extra (pendentes e recentes) da pessoa e, para gerente, do grupo. */
+  extraOffers?: ExtraOfferRow[];
 }
 export interface InviteMatch {
   id: string;

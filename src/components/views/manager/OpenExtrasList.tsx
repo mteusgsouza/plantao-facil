@@ -8,7 +8,7 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { formatShiftWhen } from '@/lib/format';
-import { userById } from '@/lib/mock/selectors';
+import { groupById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import type { ExtraRequest } from '@/lib/types';
 import { TONES } from '@/lib/ui/colors';
@@ -19,7 +19,16 @@ export interface OpenExtrasListProps extends Omit<ComponentProps<'section'>, 'ch
   groupId: string;
 }
 
-function InviteRow({ extra, invite }: { extra: ExtraRequest; invite: ExtraRequest['invites'][number] }) {
+/** `demo`: só nos grupos de exemplo o gerente simula a resposta; em grupo real cada pessoa responde por si. */
+function InviteRow({
+  extra,
+  invite,
+  demo,
+}: {
+  extra: ExtraRequest;
+  invite: ExtraRequest['invites'][number];
+  demo: boolean;
+}) {
   const { state, respondExtra } = useMockStore();
   const u = userById(state, invite.userId);
   return (
@@ -28,13 +37,13 @@ function InviteRow({ extra, invite }: { extra: ExtraRequest; invite: ExtraReques
       <span className="min-w-0 flex-1 truncate text-sm">{u?.name}</span>
       <StatusBadge tone={INVITE_TONE[invite.status]}>{INVITE_LABEL[invite.status]}</StatusBadge>
       <span className="flex gap-1">
-        {invite.status === 'pending' ? (
+        {!demo ? null : invite.status === 'pending' ? (
           <>
             <Button
               variant="outline"
               className="h-11 px-3 text-xs"
-              onClick={() => {
-                const r = respondExtra(extra.id, invite.userId, 'accepted');
+              onClick={async () => {
+                const r = await respondExtra(extra.id, invite.userId, 'accepted');
                 if (!r.ok) toast.error(r.error ?? 'Não foi possível registrar o aceite.');
               }}
             >
@@ -43,7 +52,7 @@ function InviteRow({ extra, invite }: { extra: ExtraRequest; invite: ExtraReques
             <Button
               variant="outline"
               className="h-11 px-3 text-xs"
-              onClick={() => respondExtra(extra.id, invite.userId, 'declined')}
+              onClick={() => void respondExtra(extra.id, invite.userId, 'declined')}
             >
               Simular recusa
             </Button>
@@ -52,7 +61,7 @@ function InviteRow({ extra, invite }: { extra: ExtraRequest; invite: ExtraReques
           <Button
             variant="ghost"
             className="h-11 px-3 text-xs"
-            onClick={() => respondExtra(extra.id, invite.userId, 'pending')}
+            onClick={() => void respondExtra(extra.id, invite.userId, 'pending')}
           >
             Desfazer
           </Button>
@@ -62,9 +71,29 @@ function InviteRow({ extra, invite }: { extra: ExtraRequest; invite: ExtraReques
   );
 }
 
+function CancelExtraButton({ extraId }: { extraId: string }) {
+  const { cancelExtra } = useMockStore();
+  return (
+    <Button
+      variant="outline"
+      className="h-11 px-3 text-xs"
+      onClick={async () => {
+        const r = await cancelExtra(extraId);
+        if (r.ok) toast.success('Extra cancelado.');
+        else toast.error(r.error ?? 'Não foi possível cancelar.');
+      }}
+    >
+      Cancelar extra
+    </Button>
+  );
+}
+
 function ExtraCard({ extra }: { extra: ExtraRequest }) {
+  const { state, now } = useMockStore();
+  const demo = !groupById(state, extra.groupId)?.remote;
   const accepted = extra.invites.filter((i) => i.status === 'accepted').length;
   const full = accepted >= extra.slots;
+  const canCancel = !demo && !full && new Date(extra.startsAt) > now;
   return (
     <li data-slot="open-extra-card" data-full={full || undefined} className="rounded-xl border bg-card p-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -84,14 +113,19 @@ function ExtraCard({ extra }: { extra: ExtraRequest }) {
       </div>
       <ul className="mt-3 divide-y">
         {extra.invites.map((i) => (
-          <InviteRow key={i.userId} extra={extra} invite={i} />
+          <InviteRow key={i.userId} extra={extra} invite={i} demo={demo} />
         ))}
       </ul>
+      {canCancel ? (
+        <div className="mt-2 flex justify-end">
+          <CancelExtraButton extraId={extra.id} />
+        </div>
+      ) : null}
     </li>
   );
 }
 
-/** Extras já criados no grupo, com a resposta de cada convite (simulada no protótipo). */
+/** Extras já criados no grupo, com a resposta de cada convite (simulada só nos grupos de exemplo). */
 export function OpenExtrasList({ groupId, className, ...props }: OpenExtrasListProps) {
   const { state } = useMockStore();
   const extras = state.extras.filter((x) => x.groupId === groupId).sort((a, b) => b.startsAt.localeCompare(a.startsAt));

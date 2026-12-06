@@ -98,7 +98,7 @@ export function ExtraOfferComposer({ className, ...props }: ComponentProps<'div'
             : 'Marque pelo menos um turno.'}
         </p>
         <PersonalConflictNotice events={c.personalConflicts} action="enviar" />
-        <Button className="h-11 w-full" disabled={!c.keys.length} onClick={c.send}>
+        <Button className="h-11 w-full" disabled={!c.keys.length} onClick={() => void c.send()}>
           <Send aria-hidden /> Enviar oferta
         </Button>
       </section>

@@ -10,6 +10,7 @@ import { DoubleLine, useMyDoubles } from '@/components/shift/DoubleInfo';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { isRemoteExtraShiftId } from '@/lib/groups/mergeExtras';
 import { hasPendingLeave } from '@/lib/mock/requestSelectors';
 import { groupById, shiftById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
@@ -97,7 +98,9 @@ function ShiftActions({
 function absenceAccess(state: MockState, shift: Shift, viewerId: string) {
   const absent = shift.status === 'absent' || shift.status === 'medical_leave';
   const canAct =
-    canManageAbsence(state, shift, viewerId) && (absent || shift.status === 'scheduled' || shift.status === 'swapped');
+    !isRemoteExtraShiftId(shift.id) &&
+    canManageAbsence(state, shift, viewerId) &&
+    (absent || shift.status === 'scheduled' || shift.status === 'swapped');
   return { absent, canAct, absence: canAct ? state.absences.find((a) => a.shiftId === shift.id) : undefined };
 }
 

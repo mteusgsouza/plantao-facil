@@ -47,10 +47,11 @@ export function useExtraForm(groupId: string) {
 
   const pickLeastLoaded = () => setPicked(free.slice(0, Math.max(slots, 1)).map((f) => f.user.id));
 
-  const send = () => {
+  const send = async () => {
     if (!range || pickedValid.length === 0) return;
-    createExtra({
+    const r = await createExtra({
       groupId,
+      date,
       startsAt: range.start.toISOString(),
       endsAt: range.end.toISOString(),
       period,
@@ -58,6 +59,7 @@ export function useExtraForm(groupId: string) {
       note: note.trim() || undefined,
       inviteUserIds: pickedValid,
     });
+    if (r.error) return void toast.error(r.error);
     toast.success(
       `${pickedValid.length === 1 ? 'Convite enviado' : `${pickedValid.length} convites enviados`} para o extra ${period === 'day' ? 'diurno' : 'noturno'}`,
     );

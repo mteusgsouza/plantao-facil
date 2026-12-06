@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { firstName, shiftWhen } from '@/lib/format';
 import { hasPendingLeave } from '@/lib/mock/requestSelectors';
 import { freeMembersFor, groupById, shiftById, shiftsForUser, swapCandidates, userById } from '@/lib/mock/selectors';
+import { isRemoteExtraShiftId } from '@/lib/groups/mergeExtras';
 import { useMockStore } from '@/lib/mock/store';
 import { noticeAllowed } from '@/lib/schedule/transfers';
 import type { MockState, Shift } from '@/lib/types';
@@ -18,6 +19,7 @@ function useTradableShifts() {
     return shiftsForUser(state, currentUserId, { from: now, to: addDays(now, 120) }).filter(
       (s) =>
         (s.status === 'scheduled' || s.status === 'swapped') &&
+        !isRemoteExtraShiftId(s.id) &&
         !pendingIds.has(s.id) &&
         !hasPendingLeave(state, s.id) &&
         new Date(s.startsAt) > now &&

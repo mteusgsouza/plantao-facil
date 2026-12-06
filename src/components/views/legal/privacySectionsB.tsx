@@ -68,8 +68,8 @@ export const PRIVACY_SECTIONS_B: LegalSection[] = [
     body: (
       <p>
         Usamos apenas cookies essenciais, para manter você conectado, e o armazenamento local do navegador para guardar
-        preferências, como o tema claro ou escuro, e, durante o beta, seus dados de extras, separados por conta (a sua
-        escala, as trocas entre colegas, as faltas, os atestados, as folgas e os seus compromissos ficam guardados na
+        preferências, como o tema claro ou escuro, e os dados dos grupos de exemplo, separados por conta (a sua escala,
+        as trocas entre colegas, as faltas, os atestados, as folgas, os extras e os seus compromissos ficam guardados na
         sua conta, no servidor, e só você vê os compromissos). Eles continuam no aparelho depois que você sai, para
         estarem lá quando você voltar; para apagá-los, limpe os dados do site no navegador. Não usamos cookies de
         publicidade nem de análise de comportamento.

@@ -39,7 +39,7 @@ export interface MergeSchedulesInput {
 /**
  * Regras e plantões dos grupos reais: troca as regras locais pelas do banco e gera os plantões delas. Plantão que
  * mudou de mãos vem do banco (`shift_overrides`) e vence o gerado, mesmo se a regra mudou depois (P-02, A-14). Trocas e
- * alterações locais de plantão de grupo real (troca, falta, atestado, folga) são descartadas (T-08); `extra` local fica (Fase 7).
+ * alterações locais de plantão de grupo real (troca, falta, atestado, folga e extra) são descartadas (T-08); os extras vêm do banco (`mergeExtras`, A-16).
  * Mantém a regra local ainda não enviada ao banco (migração em andamento).
  */
 export function mergeSchedules(i: MergeSchedulesInput): Pick<MockState, 'patterns' | 'shifts'> {
@@ -56,7 +56,7 @@ export function mergeSchedules(i: MergeSchedulesInput): Pick<MockState, 'pattern
   const overrides = (snap.overrides ?? []).map((row) => toOverrideShift(row, authUserId));
   const overrideIds = new Set(overrides.map((x) => x.id));
   const kept = state.shifts.filter(
-    (x) => !isRemote(x.groupId) || x.kind !== 'regular' || (!!x.scheduleId && pendingIds.has(x.scheduleId)),
+    (x) => !isRemote(x.groupId) || (x.kind === 'regular' && !!x.scheduleId && pendingIds.has(x.scheduleId)),
   );
   const rules = snap.patterns.map((row) => ({ row, pattern: toPattern(row, authUserId) }));
   const generate = (pattern: SchedulePattern) => {
