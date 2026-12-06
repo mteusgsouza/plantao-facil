@@ -41,10 +41,10 @@ export function useLeaveComposer(shiftParam: string | null) {
   };
   const toggle = (id: string, on: boolean) => setPicked(on ? [...ids, id] : ids.filter((x) => x !== id));
 
-  const send = () => {
+  const send = async () => {
     if (!ids.length) return;
-    const newId = requestLeave({ shiftIds: ids, reason, note: note.trim() || undefined });
-    if (!newId) return toast.error('Não foi possível enviar o pedido.');
+    const r = await requestLeave({ shiftIds: ids, reason, note: note.trim() || undefined });
+    if (!r.id) return toast.error(r.error ?? 'Não foi possível enviar o pedido.');
     toast.success(`Pedido enviado. Aguardando aprovação de ${managers.map((m) => m.name).join(', ') || 'gerente'}`);
     router.push('/pedidos?tab=folgas');
   };

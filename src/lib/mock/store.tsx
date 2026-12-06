@@ -20,6 +20,7 @@ import { readOwned, storageKeyFor } from './ownerStorage';
 import { createLocalMigration } from './localMigration';
 import { createMockFallbacks } from './mockFallbacks';
 import { createPersonalEventsSync } from './personalEventsSync';
+import { createRemoteAbsenceActions } from './remoteAbsenceActions';
 import { createRemoteActions } from './remoteActions';
 import { createRemoteSwapActions } from './remoteSwapActions';
 import type { MockStore, ProviderOnly, RemoteAware } from './storeTypes';
@@ -162,17 +163,19 @@ const remoteSwapActions = createRemoteSwapActions({
   mock: mockFallbacks,
 });
 
+const remoteAbsenceActions = createRemoteAbsenceActions({
+  getState: () => current.state,
+  getAuthUserId: () => owner ?? null,
+  refresh: refreshRemote,
+  mock: mockFallbacks,
+});
+
 const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
   setViewAs: (viewAs) => commit({ ...current, viewAs }),
   setActiveGroupId: (activeGroupId) => commit({ ...current, activeGroupId }),
   createPattern: (input) => {
     const id = A.newId('p');
     update((s) => A.createPattern(s, id, input));
-    return id;
-  },
-  markAbsence: (input) => {
-    const id = A.newId('ab');
-    update((s) => A.markAbsence(s, id, input));
     return id;
   },
   addPersonalEvent: (input) => personalEvents.addPersonalEvent(input, () => A.newId('pe')),
@@ -187,14 +190,6 @@ const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
     update((s) => A.respondExtra(s, extraId, userId, status));
     return respondExtraResult(before, current.state !== before, { extraId, userId, status });
   },
-  requestLeave: (input) => {
-    const id = A.newId('lv');
-    const before = current.state;
-    update((s) => A.requestLeave(s, id, input));
-    return current.state === before ? '' : id;
-  },
-  cancelLeave: (id) => update((s) => A.cancelLeave(s, id)),
-  decideLeave: (id, input) => decided((s) => A.decideLeave(s, id, input)),
   offerExtra: (input) => {
     const id = A.newId('eo');
     const before = current.state;
@@ -221,7 +216,13 @@ const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
   },
 };
 
-const allActions: Omit<MockStore, ProviderOnly> = { ...actions, ...remoteActions, ...remoteSwapActions, refreshRemote };
+const allActions: Omit<MockStore, ProviderOnly> = {
+  ...actions,
+  ...remoteActions,
+  ...remoteSwapActions,
+  ...remoteAbsenceActions,
+  refreshRemote,
+};
 
 const Ctx = createContext<MockStore | null>(null);
 

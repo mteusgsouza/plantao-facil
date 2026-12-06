@@ -17,8 +17,8 @@ export function useLeaveDecision(leave: LeaveRequest) {
   const impacts = staffingIfLeave(state, leave);
   const below = impacts.filter((i) => i.belowMin);
 
-  const decide = (approve: boolean, note: string | undefined) => {
-    const r = decideLeave(leave.id, { approve, managerNote: note });
+  const decide = async (approve: boolean, note: string | undefined) => {
+    const r = await decideLeave(leave.id, { approve, managerNote: note });
     if (!r.ok) return toast.error(r.error);
     if (!approve) return toast.success('Folga recusada. Quem pediu foi avisado.');
     const first = below[0];

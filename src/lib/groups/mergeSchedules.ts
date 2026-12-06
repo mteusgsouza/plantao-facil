@@ -5,7 +5,7 @@ import { now } from '../clock';
 import type { Group, MockState, SchedulePattern, Shift } from '../types';
 import { toLocalUserId } from './ids';
 import { localPatternsToMigrate } from './migrateLocal';
-import { keepLocalStatus, toOverrideShift } from './mergeTransfers';
+import { toOverrideShift } from './mergeTransfers';
 import type { PatternRow, RemoteSnapshot } from './rows';
 
 export function toPattern(r: PatternRow, authUserId: string): SchedulePattern {
@@ -39,7 +39,7 @@ export interface MergeSchedulesInput {
 /**
  * Regras e plantões dos grupos reais: troca as regras locais pelas do banco e gera os plantões delas. Plantão que
  * mudou de mãos vem do banco (`shift_overrides`) e vence o gerado, mesmo se a regra mudou depois (P-02, A-14). Trocas e
- * alterações locais de plantão de grupo real são descartadas; faltas, folgas e `extra` locais ficam (Fases 6 e 7).
+ * alterações locais de plantão de grupo real (troca, falta, atestado, folga) são descartadas (T-08); `extra` local fica (Fase 7).
  * Mantém a regra local ainda não enviada ao banco (migração em andamento).
  */
 export function mergeSchedules(i: MergeSchedulesInput): Pick<MockState, 'patterns' | 'shifts'> {
@@ -87,6 +87,5 @@ export function mergeSchedules(i: MergeSchedulesInput): Pick<MockState, 'pattern
     .flatMap(({ pattern }) => generate(pattern))
     .filter((x) => !taken.has(x.id) && !overlapsPast(x));
   const generated = [...past.filter((x) => !keptIds.has(x.id) && !overrideIds.has(x.id)), ...current];
-  const localRegular = state.shifts.filter((x) => isRemote(x.groupId) && x.kind === 'regular');
-  return { patterns, shifts: keepLocalStatus([...kept, ...generated, ...overrides], localRegular) };
+  return { patterns, shifts: [...kept, ...generated, ...overrides] };
 }

@@ -30,6 +30,12 @@ export function shiftRange(group: Group, dateStr: string, period: Period): Shift
   return { start, end: new Date(start.getTime() + lenMin * 60000) };
 }
 
+/** O turno do grupo nesse dia já começou (não dá mais para convocar extra nele)? */
+export function slotStarted(group: Group, date: Date, period: Period, now: Date): boolean {
+  const range = shiftRange(group, slotDateKey(date), period);
+  return !range || range.start.getTime() <= now.getTime();
+}
+
 /** "qui, 03/12 · Diurno" (ou a própria string se a data for inválida). */
 export function formatSlot(slot: ExtraSlot): string {
   const d = parseSlotDate(slot.date);

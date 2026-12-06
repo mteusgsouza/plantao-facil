@@ -1,4 +1,4 @@
-import type { Shift, ShiftStatus, ShiftTransfer, SwapRequest } from '../types';
+import type { Shift, ShiftTransfer, SwapRequest } from '../types';
 import { toLocalUserId } from './ids';
 import type { ShiftOverrideRow, SwapRequestRow } from './rows';
 
@@ -72,26 +72,4 @@ export function markPendingSwaps(shifts: Shift[], swaps: SwapRequest[]): Shift[]
   return pending.size
     ? shifts.map((x) => (pending.has(x.id) ? { ...x, swapRequestId: pending.get(x.id) } : x))
     : shifts;
-}
-
-/** Faltas, atestados e folgas ainda são só locais (Fases 6 e 7). */
-const LOCAL_ONLY_STATUS = new Set<ShiftStatus>(['absent', 'medical_leave', 'day_off', 'cancelled']);
-
-/**
- * Reaplica o status local (falta, atestado, folga) aos plantões vindos do banco. Trocas e alterações locais de
- * plantão de grupo real são descartadas (A-14): quem decide o dono é o banco. Se o plantão com status local não
- * vem mais do banco (a regra mudou), ele é mantido como estava, sem a cadeia local.
- */
-export function keepLocalStatus(fresh: Shift[], old: Shift[]): Shift[] {
-  const local = new Map(old.filter((x) => LOCAL_ONLY_STATUS.has(x.status)).map((x) => [x.id, x]));
-  if (!local.size) return fresh;
-  const ids = new Set(fresh.map((x) => x.id));
-  const merged = fresh.map((x) => {
-    const mine = local.get(x.id);
-    return mine && mine.assignedUserId === x.assignedUserId ? { ...x, status: mine.status } : x;
-  });
-  const orphans = [...local.values()]
-    .filter((x) => !ids.has(x.id))
-    .map((x) => ({ ...x, history: undefined, swapRequestId: undefined }));
-  return [...merged, ...orphans];
 }

@@ -54,7 +54,9 @@ export function DayRoster({
                 <PeriodIcon period={period} className="size-8" />
                 <span className="text-xs font-medium text-muted-foreground">{PERIOD_RANGE[period]}</span>
                 <StaffingCount slot={slot.staffing} manager={manager} />
-                {manager && slot.staffing.level !== 'ok' ? <ExtraLink date={date} period={period} /> : null}
+                {manager && slot.staffing.level !== 'ok' ? (
+                  <ExtraLink groupId={groupId} date={date} period={period} />
+                ) : null}
               </div>
               {slot.people.length ? (
                 <ul className="grid gap-2 sm:grid-cols-2">
@@ -95,7 +97,7 @@ export function DayRoster({
                             </p>
                           ) : null}
                         </div>
-                        <ShiftStatusBadge status={p.shift.status} kind={p.shift.kind} />
+                        <ShiftStatusBadge status={p.shift.status} kind={p.shift.kind} masked={p.maskedAbsence} />
                         <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                       </Link>
                     </li>

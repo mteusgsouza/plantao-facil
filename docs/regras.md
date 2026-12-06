@@ -81,7 +81,10 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **P-06** `originalUserId` nunca muda; `assignedUserId` é quem está com o plantão. Toda transferência fica em
   `Shift.history` (`swap`, `cover`, `undo`, `return`, `extra`, `leave`).
 - **P-07** Status contam para lotação/agenda só se `scheduled` ou `swapped`. Falta → `absent`, atestado →
-  `medical_leave`, folga aprovada → `day_off` (tom `off`, "Folga").
+  `medical_leave`, folga aprovada → `day_off` (tom `off`, "Folga"). Em grupo real, falta e atestado são registrados
+  por pessoa/gerente (V-06, A-15): plantão com falta, atestado ou folga **não entra em troca** (nem como oferecido) e
+  o pedido de troca pendente dele expira; falta/atestado **continua bloqueando sobreposição** de horário (P-05,
+  igual ao app), folga não.
 - **P-08** Horário flexível por pessoa: a escala guarda o próprio horário de início e a duração, que podem fugir do
   padrão do grupo (quem tem dois empregos faz, por ex., 19h–07h num e 07h30 ou 08h–20h no outro). No passo Turno,
   "Outro horário" oferece atalhos (início do turno do grupo, +30 min e +1h: 07h, 07h30, 08h, 19h, 19h30, 20h),
@@ -129,14 +132,22 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   por toda RPC e a cada sincronização; a Fase 8 pode agendá-la no `pg_cron`). Em desfazer e devolver, quem recebe o
   pedido é a outra pessoa da troca / quem está com o plantão hoje. Erros do banco chegam em pt-BR e aparecem em aviso.
 - **T-08** Dados locais antigos: trocas, pedidos e alterações de plantão feitos **localmente em grupo real** nunca
-  foram vistos pelo colega e não são migrados; ao sincronizar, o app os descarta (o banco manda). Faltas, atestados
-  e folgas locais continuam no aparelho (Fases 6 e 7) e são reaplicados ao plantão vindo do banco.
+  foram vistos pelo colega e não são migrados; ao sincronizar, o app os descarta (o banco manda). O mesmo vale, desde a
+  Fase 6, para **faltas, atestados e pedidos de folga locais de grupo real** (decisão da Fase 6: descartados, não
+  migrados; o gerente nunca os viu e a regra de tempo/antecedência do banco não os valida). Extras locais continuam
+  no aparelho até a Fase 7.
 
 ## Pedidos de folga e extra
 
-- **E-01** Membro pede folga ou se oferece para extra; gestor aprova vendo o impacto na lotação.
+- **E-01** Membro pede folga ou se oferece para extra; gestor aprova vendo o impacto na lotação. Pedido de folga:
+  plantões do próprio membro, de um só grupo, que **ainda não começaram** (sem exigir a antecedência de T-05) e sem
+  pedido de troca ou de folga pendente. Em grupo real (A-15) a aprovação é transacional (`decide_leave`): revalida dono,
+  status e início de cada plantão, grava `day_off` e expira os pedidos de troca pendentes desses plantões; se um plantão
+  já começou ou mudou de mãos, nada é gravado e o gerente recusa o pedido. O gerente pode decidir o próprio pedido (como
+  em G-05). Folga aprovada não é desfeita pelo app.
 - **E-02** Extra do gerente convida só quem está de folga e disponível; sem `inviteUserIds` convida todos os livres.
-  Vagas preenchidas pelos primeiros a aceitar.
+  Vagas preenchidas pelos primeiros a aceitar. O atalho "Extra" da escala do grupo (gerente) aparece só em turno
+  abaixo do mínimo que **ainda não começou** (`slotStarted`); turno passado ou em andamento não convoca extra.
 - **E-03** Pedidos ficam em `/pedidos` (abas Trocas · Folgas · Extras); o gestor usa `/gerente/pedidos`.
 
 ## Gerente e lotação
@@ -145,7 +156,10 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **G-02** O "Ver como: Membro/Gerente" existe **só em ambiente local** (`isLocalDev`, `src/lib/env.ts`) e muda só a
   visão/navegação (`viewAs`), não o usuário. Em produção não há seletor nem "Ver como gerente": a visão segue o papel
   da pessoa (gerente ativo) no grupo ativo (`effectiveViewAs`, `src/lib/viewAs.ts`).
-- **G-03** Relatório com contadores por pessoa e exportação CSV.
+- **G-03** Relatório com contadores por pessoa e exportação CSV. Em grupo real os contadores (faltas, atestados,
+  folgas) saem dos plantões mesclados do snapshot (`monthlyStats`, cliente): o gerente recebe as faltas/atestados de
+  todo o grupo (RLS de `shift_absences`) e o membro só as dele em "Meu mês". Não há view `monthly_stats` no banco: os
+  plantões não são gravados (A-14) e o cálculo depende da geração das regras, que já está no cliente.
 - **G-04** Entrar num grupo exige informar a escala e a **aprovação do gerente**. Enquanto pendente a pessoa não é
   membro ativo (`GroupMember.status = 'pending'`): sem plantões, fora das listas de membros/lotação, e vê
   "Entrada aguardando aprovação" no calendário e em Pedidos (que também mostra a mudança de escala pendente,
@@ -202,6 +216,17 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   pessoal dele no app (`calendar.events.readonly`), visíveis só para ele (V-01) e usados só para mostrar e avisar
   (V-04). Desligar a integração apaga os eventos trazidos. Escopos e uso descritos na Política (V-03).
 - **V-02** Membro comum não vê nada sobre plantões emendados de colegas (D-04).
+- **V-06** **Falta e atestado são dado de saúde sensível** (LGPD art. 11). Quem vê o **tipo** (falta ou atestado) e a
+  **observação**: só a própria pessoa e os gerentes do grupo. Colegas comuns veem o plantão apenas como **"Ausente"**
+  (e a lotação desconta), nunca "atestado" nem a nota. Na escala do grupo a situação aparece **escrita** junto do nome
+  (ex.: "ausente", "folga"; o gerente e a própria pessoa veem "falta"/"atestado"), não só em cinza ou no tooltip. No banco: `shift_overrides.status` guarda só `absent` (falta
+  OU atestado) e `day_off`; o tipo e a nota ficam em `shift_absences`, com RLS só da pessoa e dos gerentes do grupo
+  (gerente de outro grupo não vê). Folga aprovada aparece aos colegas como "Folga"; motivo, observação e nota do
+  gerente ficam em `leave_requests` (só a pessoa e os gerentes). **Sem upload de arquivo de atestado** em grupo real:
+  só o tipo e uma observação curta (≤ 500); o campo de anexo do mock só existe nos grupos de exemplo. Quem registra,
+  corrige ou remove: a pessoa (do plantão que está com ela) e qualquer gerente do grupo (de qualquer membro). Regra de
+  tempo: **falta só depois que o plantão começa; atestado a qualquer momento** (também no mock, na tela). Plantão
+  ausente ou de folga não pode receber outro registro. Notificações ao gerente continuam locais (Fase 8).
 - **V-03** Páginas legais públicas: `/privacy-policy` (Política de Privacidade, LGPD) e `/terms-of-service` (Termos de Uso),
   em `https://meu-plantao.mateusgsouza.com.br/…`, sem login (fora de `PROTECTED_PREFIXES`), estáticas, linkadas na
   landing, no login e em Mais. São exigidas pela verificação da marca no Google OAuth. Contato e data ficam em
@@ -251,14 +276,14 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 
 - **A-01** Fase 0 (mock só front-end, `src/lib/mock/`) **aprovada pelo usuário em 2026-12-01** como primeira versão do
   layout. Fases 1 (Auth Google + perfil) e 2 (grupos, membros, papéis e convites no Supabase, A-10) concluídas.
-  Fase 3 (escalas nos grupos reais, A-11), Fase 4 (agenda pessoal, A-13) e Fase 5 (trocas, A-14) concluídas. Próximas: faltas, folgas e extras no banco, `pg_cron` e notificações (Web Push VAPID) e sync com Google Agenda. Os componentes do mock são a base: nada é jogado fora; telas trocam o mock por dados reais aos poucos.
+  Fase 3 (escalas nos grupos reais, A-11), Fase 4 (agenda pessoal, A-13), Fase 5 (trocas, A-14) e Fase 6 (faltas, atestados e folgas, A-15) concluídas. Próximas: extras no banco, `pg_cron` e notificações (Web Push VAPID) e sync com Google Agenda. Os componentes do mock são a base: nada é jogado fora; telas trocam o mock por dados reais aos poucos.
 - **A-02** Telas validadas no mock antes do backend.
 - **A-03** Fluxo de trabalho: Opus planeja/revisa, subagentes Sonnet escrevem o código com briefs autocontidos;
   paralelismo só em pastas disjuntas.
 - **A-04** Persistência do mock em `localStorage` com versão (`escala-mock-vN`): mudou o formato do estado → suba a
   versão (hoje `escala-mock-v11`). **Uma chave por usuário logado** (`escala-mock-vN:<uuid>`, `ownerStorage.ts`): quem
-  entra com outra conta no mesmo navegador não vê os dados da anterior, e sair **não apaga** nada (folgas, extras e
-  faltas ainda só existem no aparelho; trocas de grupo real e compromissos pessoais ficam na conta, A-13 e A-14); ao voltar, a pessoa encontra os seus. O estado só é lido depois de saber quem está logado.
+  entra com outra conta no mesmo navegador não vê os dados da anterior, e sair **não apaga** nada (extras
+  ainda só existem no aparelho; trocas, faltas, atestados e folgas de grupo real e compromissos pessoais ficam na conta, A-13, A-14 e A-15); ao voltar, a pessoa encontra os seus. O estado só é lido depois de saber quem está logado.
   Falha de rede não conta como saída. Dados da antiga chave única ficam com a primeira conta que entrar.
 - **A-05** PWA: manifest + ícones; service worker/offline (serwist) fica para depois.
 - **A-06** Testes rodam sempre no fuso `America/Sao_Paulo` (fixado em `vitest.config.mts`), igual em qualquer
@@ -277,7 +302,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   por teste pgTAP em `supabase/tests/database/profiles_rls.test.sql`). O app usa só a chave publicável; a chave
   secreta/service role nunca vai para o código. "Sair" em Mais encerra a sessão e volta ao login.
 - **A-09** Migração gradual do mock: nome, e-mail e foto do usuário logado vêm do perfil real (`withProfile` em Mais
-  e no onboarding); grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13); folgas, extras, faltas, notificações e os grupos de exemplo (com as trocas deles) continuam em `src/lib/mock/` até as próximas etapas; trocas de grupo real vêm do banco (A-14). **A
+  e no onboarding); grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13); extras, notificações e os grupos de exemplo (com as trocas, faltas e folgas deles) continuam em `src/lib/mock/` até as próximas etapas; trocas de grupo real vêm do banco (A-14). **A
   pessoa logada começa limpa**: sem grupos, escalas, plantões, pedidos, compromissos e notificações
   (`withoutUserData` em `cleanStart.ts`); os grupos e pessoas de exemplo continuam no mock para ela entrar por convite
   (só em ambiente local, G-08) ou criar o seu. Em Mais, "Começar do zero" volta a esse estado e "Carregar dados de exemplo" carrega o seed
@@ -291,7 +316,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   o RLS de `profiles` continua só-dono (e-mail e silêncio são privados). O store do mock continua sendo a fonte da UI:
   `src/lib/groups/` busca o snapshot remoto (ao abrir, ao voltar o foco e a cada 60 s) e o mescla por função pura
   (`mergeRemote`); grupo real tem `Group.remote`, e o usuário logado vira `u1` dentro do mock. Pedidos
-  de folga/extra, faltas e notificações continuam locais (as trocas passaram a vir do banco na Fase 5, A-14). "Começar do zero" e "Carregar dados de exemplo" não apagam os grupos reais. Testes pgTAP
+  de extra e notificações continuam locais (as trocas passaram a vir do banco na Fase 5, A-14; faltas, atestados e folgas na Fase 6, A-15). "Começar do zero" e "Carregar dados de exemplo" não apagam os grupos reais. Testes pgTAP
   em `supabase/tests/database/groups_rls.test.sql`.
 - **A-11** Escalas reais (Fase 3, `supabase/migrations/20261205000000_schedules.sql`): o banco guarda a **regra**, não os
   plantões. `schedule_patterns` (uma regra ativa por pessoa e grupo; a anterior fica inativa) e `pattern_requests`
@@ -302,8 +327,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   impede a entrada) e `set_my_on_duty` (G-09). O jsonb do `PatternDraft` (camelCase) é validado no banco; sem
   `anchorStart` vale o início de hoje em America/Sao_Paulo. **Cada aparelho gera os plantões** das regras ativas com
   `generateShifts` (ids `sh_<regra>_<yyyyMMddHH>`, janela do começo do mês anterior até hoje + 4 meses (A-12)) em `mergeRemote`
-  (`src/lib/groups/mergeSchedules.ts`): todos do grupo veem os plantões de todos. Faltas, folgas e extras
-  continuam locais (a mesclagem reaplica o status local e preserva os `extra`); trocas vêm do banco (A-14). Regra desativada (trocada, ou gerente que deixou de fazer plantão) guarda `ended_at`: o app busca também as inativas com `ended_at` na janela de geração e gera só os plantões que **começam antes** dele (os passados ficam, os futuros somem, P-02); plantões da regra nova que se sobreponham a esses passados não são gerados. Os plantões só são gravados quando mudam de mãos (A-14). **Migração dos
+  (`src/lib/groups/mergeSchedules.ts`): todos do grupo veem os plantões de todos. Extras
+  continuam locais (a mesclagem preserva os `extra`); trocas vêm do banco (A-14); faltas, atestados e folgas, também (A-15). Regra desativada (trocada, ou gerente que deixou de fazer plantão) guarda `ended_at`: o app busca também as inativas com `ended_at` na janela de geração e gera só os plantões que **começam antes** dele (os passados ficam, os futuros somem, P-02); plantões da regra nova que se sobreponham a esses passados não são gerados. Os plantões só são gravados quando mudam de mãos (A-14). **Migração dos
   dados locais:** na primeira mesclagem, a regra ativa local de quem faz plantão num grupo real, sem regra nem pedido
   no banco, é enviada uma única vez por `request_pattern` (gerente aplica direto; membro vira pedido pendente) com
   aviso discreto; até o envio dar certo a regra local é preservada, e falha não é reenviada na mesma sessão.
@@ -351,6 +376,25 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   (compromisso só avisa). Notificações do pedido continuam locais (Fase 8): o colega o vê na caixa de trocas ao
   sincronizar (a cada 60 s ou ao voltar o foco). Testes: `swaps_rls.test.sql` (pgTAP), `mergeTransfers.test.ts`,
   `remoteSwapActions.test.ts`, `swapsApi.test.ts`.
+- **A-15** Faltas, atestados e folgas reais (Fase 6, `supabase/migrations/20261207000000_absences_leaves.sql`):
+  reaproveita `shift_overrides` (A-14; a linha nasce em `lock_shift_overrides` quando falta) e acrescenta os status
+  `absent` e `day_off` ao check. **Desvio do plano:** não existe status `medical_leave` no banco, porque
+  `shift_overrides` é legível por todo o grupo (V-06); o tipo vive em `shift_absences` (`shift_id` único, `group_id`,
+  `user_id`, `type` `absence`|`medical_leave`, `note` ≤ 500, `created_by`) e o app converte `absent` + registro de
+  atestado em `medical_leave` só para quem recebe o registro. `leave_requests` (`shift_ids`, `reason`, `note`,
+  `status` `pending`|`approved`|`rejected`|`cancelled`, `manager_note`, `decided_by/at`). Ambas com RLS de leitura só da
+  pessoa e dos gerentes do grupo; nenhuma escrita direta. RPCs `security definer` (`search_path ''`, sem `execute` para
+  `anon`): `set_shift_absence` (registra ou corrige; falta só após o início; remove pedidos de troca pendentes do plantão),
+  `clear_shift_absence` (volta a `scheduled`/`swapped`), `request_leave`, `cancel_leave`, `decide_leave` (E-01).
+  `user_shifts_between` passou a contar plantão `absent` na sobreposição. O snapshot traz `shift_absences` (dos plantões que
+  terminam desde o mês anterior) e `leave_requests` (pendentes e recentes); `mergeAbsences.ts` os converte e
+  `applyAbsenceTypes` aplica o tipo; `mergeRemote` descarta faltas/folgas locais de grupo real (T-08). Ações do store
+  (`markAbsence`, `clearAbsence`, `requestLeave`, `cancelLeave`, `decideLeave`) viram assíncronas e vão ao banco quando o
+  plantão/pedido é de grupo real (`remoteAbsenceActions.ts`); nos grupos de exemplo seguem o mock. Na tela, o gerente
+  marca/corrige/remove falta e atestado de qualquer membro pelo detalhe do plantão; colegas comuns veem "Ausente"
+  (`isMaskedAbsence`, `lib/schedule/absenceRules.ts`). A cadeia de transferências (`shift_transfers`) não ganha evento
+  `leave` em grupo real: o status `day_off` já registra a folga. Testes: `absences_leaves_rls.test.sql` (pgTAP),
+  `mergeTransfers.test.ts`, `remoteAbsenceActions.test.ts`, `absencesApi.test.ts`, `absenceRules.test.ts`.
 
 ---
 
@@ -397,3 +441,6 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 | Trocas, desfazer e pedir de volta só locais (o colega nunca via o pedido)               | Pedidos, plantões trocados e cadeia no banco; aceite transacional (A-14)      | —         |
 | Mensagem opcional na troca comum (T-04) e antecedência só em desfazer/devolver (T-05)   | Mensagem obrigatória e antecedência em todo pedido de grupo real (T-04, T-05) | —         |
 | Mesclagem preservava plantões com troca local de grupo real (A-11)                      | Trocas locais de grupo real descartadas; o banco decide (T-08, A-14)          | —         |
+| Faltas, atestados e folgas de grupo real só no aparelho (T-08, A-11)                    | No banco; locais de grupo real descartados; tipo só para a pessoa e gerentes  | —         |
+| Colegas viam "falta" ou "atestado" do plantão de outro (mock)                           | Colegas comuns veem só "Ausente" (V-06)                                       | —         |
+| Anexo de atestado simulado em qualquer grupo                                            | Sem anexo em grupo real; só nos grupos de exemplo (V-06)                      | —         |

@@ -1,4 +1,4 @@
-import type { AbsenceType, ExtraInviteStatus, Group, MockState, NotificationPrefs, Role } from '../types';
+import type { ExtraInviteStatus, Group, MockState, NotificationPrefs, Role } from '../types';
 import type * as A from './actions';
 import type { ActionResult } from './persist';
 import type { PatternRequestInput, PatternRequestResult } from './remoteActions';
@@ -29,18 +29,21 @@ export interface MockStore {
   acceptSwap: (swapId: string, acceptedShiftId?: string) => Promise<ActionResult>;
   rejectSwap: (swapId: string) => Promise<ActionResult>;
   cancelSwap: (swapId: string) => Promise<ActionResult>;
-  markAbsence: (input: { shiftId: string; type: AbsenceType; note?: string; attachmentName?: string }) => string;
+  /** Marca (ou corrige) falta/atestado do plantão: a própria pessoa ou gerente do grupo. Em grupo real vai ao Supabase (sem anexo, V-06). `id` vazio + `error` se recusado (ex.: falta antes do início). */
+  markAbsence: (input: A.MarkAbsenceInput) => Promise<SwapSendResult>;
+  /** Remove o registro de falta/atestado (a pessoa ou gerente do grupo): o plantão volta ao normal. */
+  clearAbsence: (shiftId: string) => Promise<ActionResult>;
   addPersonalEvent: (input: A.AddPersonalEventInput) => string;
   removePersonalEvent: (id: string) => void;
   /** Sem inviteUserIds convida todos os membros livres. Retorna o id. */
   createExtra: (input: A.CreateExtraInput) => string;
   /** Aceitar falha (ok: false + error) se houver sobreposição ou não houver vaga. */
   respondExtra: (extraId: string, userId: string, status: ExtraInviteStatus) => ActionResult;
-  /** Pedido de folga do usuário atual. Retorna o id (vazio se nenhum plantão for válido). */
-  requestLeave: (input: A.RequestLeaveInput) => string;
-  cancelLeave: (id: string) => void;
-  /** Gerente do grupo aprova (plantões viram folga) ou recusa. ok: false se o pedido não estiver pendente. */
-  decideLeave: (id: string, input: A.DecideLeaveInput) => ActionResult;
+  /** Pedido de folga do usuário atual. Em grupo real vai ao Supabase. `id` vazio = nenhum plantão válido (`error` traz o motivo do banco). */
+  requestLeave: (input: A.RequestLeaveInput) => Promise<SwapSendResult>;
+  cancelLeave: (id: string) => Promise<ActionResult>;
+  /** Gerente do grupo aprova (plantões viram folga, numa transação no banco) ou recusa. ok: false se o pedido não estiver pendente ou algum plantão mudou. */
+  decideLeave: (id: string, input: A.DecideLeaveInput) => Promise<ActionResult>;
   /** Pede (ou, sendo gerente do grupo, aplica) a escala do usuário atual. `applied: true` = salva direto; `id` vazio = nada mudou. */
   /** Em grupo remoto, `join` e `change` vão ao Supabase (`join` com o `inviteCode` do convite; `change` do gerente que faz plantão aplica direto, G-05). `error` = falha do banco. */
   requestPattern: (input: PatternRequestInput) => Promise<PatternRequestResult>;
@@ -88,4 +91,9 @@ export type RemoteAware =
   | 'acceptSwap'
   | 'rejectSwap'
   | 'cancelSwap'
+  | 'markAbsence'
+  | 'clearAbsence'
+  | 'requestLeave'
+  | 'cancelLeave'
+  | 'decideLeave'
   | 'refreshRemote';

@@ -36,9 +36,12 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           ou gerente), sua escala e horários, plantões, trocas, folgas, plantões extras e faltas.
         </li>
         <li>
-          <strong>Atestados:</strong> quando você registra uma falta com atestado, podemos guardar o arquivo anexado.
-          Ele é <strong>dado de saúde</strong>, considerado sensível pela LGPD (art. 11). É usado somente para registrar
-          a ausência no grupo e só aparece para você e para os gerentes do grupo.
+          <strong>Faltas e atestados:</strong> quando você (ou o gerente do seu grupo) registra uma falta ou um atestado
+          num plantão, guardamos o tipo (falta ou atestado), uma observação curta opcional e a data do registro. Isso é
+          <strong>dado de saúde</strong>, considerado sensível pela LGPD (art. 11).{' '}
+          <strong>Não guardamos o arquivo do atestado.</strong> É usado somente para registrar a ausência no grupo e
+          para os contadores do mês. Só você e os gerentes do grupo veem se foi falta ou atestado e a observação; os
+          colegas veem apenas “ausente”.
         </li>
         <li>
           <strong>Agenda pessoal:</strong> os compromissos que você cadastra no app e, se você ligar a integração, os
@@ -77,9 +80,9 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           pode retirar a qualquer momento.
         </li>
         <li>
-          <strong>Atestados (dado de saúde):</strong> uso restrito a registrar a ausência no grupo, com base no seu
-          consentimento específico ao anexar o arquivo e, quando necessário, no exercício regular de direitos e na
-          tutela da saúde (art. 11).
+          <strong>Faltas e atestados (dado de saúde):</strong> uso restrito a registrar a ausência no grupo e a contá-la
+          nos relatórios, com base no seu consentimento específico ao informar o atestado (ou na decisão do gerente que
+          o registra) e, quando necessário, no exercício regular de direitos e na tutela da saúde (art. 11).
         </li>
         <li>
           <strong>Obrigações legais:</strong> guardar registros quando a lei exigir (art. 7º, II).
@@ -104,6 +107,12 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           grupo veem o pedido, a sua mensagem e os plantões envolvidos. O caminho que um plantão fez entre as pessoas só
           aparece para quem passou por ele e para o gerente do grupo; os demais colegas veem apenas quem está com o
           plantão.
+        </p>
+        <p>
+          <strong>Faltas, atestados e pedidos de folga.</strong> Só você e os gerentes do grupo veem se um plantão teve
+          falta ou atestado, a observação e os seus pedidos de folga (com o motivo e a resposta do gerente). Os demais
+          colegas veem o plantão como “ausente” (ou “folga”, quando o gerente aprova), sem o motivo e sem saber se foi
+          falta ou atestado. Um gerente de outro grupo seu não vê nada disso.
         </p>
         <p>
           <strong>Com empresas que fazem o app funcionar (operadores):</strong>

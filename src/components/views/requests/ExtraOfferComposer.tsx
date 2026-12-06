@@ -94,7 +94,7 @@ export function ExtraOfferComposer({ className, ...props }: ComponentProps<'div'
         </FormField>
         <p className="text-sm text-muted-foreground">
           {c.keys.length
-            ? `${c.keys.length} ${c.keys.length === 1 ? 'turno' : 'turnos'} serão enviados para aprovação de ${names || 'gerente'}.`
+            ? `${c.keys.length} ${c.keys.length === 1 ? 'turno será enviado' : 'turnos serão enviados'} para aprovação de ${names || 'gerente'}.`
             : 'Marque pelo menos um turno.'}
         </p>
         <PersonalConflictNotice events={c.personalConflicts} action="enviar" />

@@ -2,8 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { createSeedState } from '../mock/seed';
 import type { Shift, SwapRequest } from '../types';
 import { mergeRemote } from './merge';
-import { isRemoteShiftId, keepLocalStatus, markPendingSwaps, toOverrideShift, toSwapRequest } from './mergeTransfers';
-import type { PatternRow, RemoteSnapshot, ShiftOverrideRow, SwapRequestRow } from './rows';
+import { isRemoteShiftId, markPendingSwaps, toOverrideShift, toSwapRequest } from './mergeTransfers';
+import type {
+  LeaveRequestRow,
+  PatternRow,
+  RemoteSnapshot,
+  ShiftAbsenceRow,
+  ShiftOverrideRow,
+  SwapRequestRow,
+} from './rows';
 
 const ME = '11111111-1111-1111-1111-111111111111';
 const OTHER = '22222222-2222-2222-2222-222222222222';
@@ -195,31 +202,6 @@ describe('markPendingSwaps', () => {
   });
 });
 
-describe('keepLocalStatus', () => {
-  const base = (over: Partial<Shift>): Shift =>
-    ({ id: FIRST, assignedUserId: OTHER, status: 'scheduled', ...over }) as Shift;
-
-  it('sem status local devolve os plantões do banco', () => {
-    const fresh = [base({})];
-    expect(keepLocalStatus(fresh, [base({ status: 'swapped' })])).toBe(fresh);
-  });
-
-  it('reaplica falta/folga ao plantão do banco, só se o dono é o mesmo', () => {
-    const out = keepLocalStatus([base({}), base({ id: SECOND })], [base({ status: 'absent' })]);
-    expect(out.map((x) => x.status)).toEqual(['absent', 'scheduled']);
-    const moved = keepLocalStatus([base({ assignedUserId: ME })], [base({ status: 'day_off' })]);
-    expect(moved[0].status).toBe('scheduled');
-  });
-
-  it('plantão com falta que não vem mais do banco continua, sem a cadeia local', () => {
-    const local = base({ id: 'sh_gone', status: 'medical_leave', history: [{ type: 'swap' }] as never });
-    const out = keepLocalStatus([], [local]);
-    expect(out).toHaveLength(1);
-    expect(out[0]).toMatchObject({ id: 'sh_gone', status: 'medical_leave' });
-    expect(out[0].history).toBeUndefined();
-  });
-});
-
 describe('mergeRemote: trocas no banco (A-14)', () => {
   it('o plantão alterado vence o gerado e carrega a cadeia', () => {
     const s = mergeRemote(createSeedState(), snap({ overrides: [override()] }), ME, NOW);
@@ -274,12 +256,99 @@ describe('mergeRemote: trocas no banco (A-14)', () => {
     expect(s.swaps).toEqual(expect.arrayContaining(seed.swaps));
     expect(byId(s, SECOND)[0]).toMatchObject({ assignedUserId: OTHER, status: 'scheduled' });
   });
+});
 
-  it('falta local continua no plantão que veio do banco', () => {
-    const a = mergeRemote(createSeedState(), snap({ overrides: [override()] }), ME, NOW);
-    const edited = { ...a, shifts: a.shifts.map((x) => (x.id === FIRST ? { ...x, status: 'absent' as const } : x)) };
-    const s = mergeRemote(edited, snap({ overrides: [override()] }), ME, NOW);
+describe('mergeRemote: faltas, atestados e folgas no banco (A-15)', () => {
+  const absRow = (over: Partial<ShiftAbsenceRow> = {}): ShiftAbsenceRow => ({
+    shift_id: FIRST,
+    group_id: G,
+    user_id: ME,
+    type: 'absence',
+    note: 'Passei mal',
+    created_by: ME,
+    created_at: '2026-12-01T12:00:00Z',
+    ...over,
+  });
+  const leaveRow = (over: Partial<LeaveRequestRow> = {}): LeaveRequestRow => ({
+    id: 'lv-1',
+    group_id: G,
+    user_id: ME,
+    shift_ids: [SECOND],
+    reason: 'bank_hours',
+    note: null,
+    status: 'pending',
+    manager_note: null,
+    created_at: '2026-11-30T10:00:00Z',
+    decided_at: null,
+    decided_by: null,
+    ...over,
+  });
+  const mine = (over: Partial<ShiftOverrideRow> = {}) => override({ shift_transfers: [], ...over });
+
+  it('falta vem como "absent"; quem vê o registro de atestado enxerga "medical_leave"', () => {
+    const rows = snap({ overrides: [mine({ status: 'absent' })], absences: [absRow({ type: 'medical_leave' })] });
+    const s = mergeRemote(createSeedState(), rows, ME, NOW);
+    expect(byId(s, FIRST)[0].status).toBe('medical_leave');
+    expect(s.absences.find((a) => a.shiftId === FIRST)).toMatchObject({
+      userId: 'u1',
+      type: 'medical_certificate',
+      note: 'Passei mal',
+    });
+  });
+
+  it('colega comum (sem o registro) vê só "absent", e a folga aprovada aparece como day_off', () => {
+    const s = mergeRemote(createSeedState(), snap({ overrides: [mine({ status: 'absent' })] }), ME, NOW);
     expect(byId(s, FIRST)[0].status).toBe('absent');
-    expect(byId(s, FIRST)[0].history).toHaveLength(2);
+    expect(s.absences.some((a) => a.shiftId === FIRST)).toBe(false);
+    const off = mergeRemote(createSeedState(), snap({ overrides: [mine({ status: 'day_off' })] }), ME, NOW);
+    expect(byId(off, FIRST)[0].status).toBe('day_off');
+  });
+
+  it('pedidos de folga do banco entram; os locais de grupo real saem e os do exemplo ficam', () => {
+    const base = createSeedState();
+    const local = {
+      ...base,
+      leaves: [
+        ...base.leaves,
+        {
+          id: 'lv-local',
+          userId: 'u1',
+          groupId: G,
+          shiftIds: [FIRST],
+          reason: 'other',
+          status: 'pending',
+          createdAt: '',
+        },
+      ],
+      absences: [...base.absences, { id: 'ab-local', shiftId: FIRST, userId: 'u1', type: 'absence', createdAt: '' }],
+    } as typeof base;
+    const s = mergeRemote(
+      local,
+      snap({ leaves: [leaveRow({ status: 'approved', decided_by: OTHER, decided_at: 'x', manager_note: 'ok' })] }),
+      ME,
+      NOW,
+    );
+    expect(s.leaves.some((l) => l.id === 'lv-local')).toBe(false);
+    expect(s.leaves.find((l) => l.id === 'lv-1')).toMatchObject({
+      userId: 'u1',
+      groupId: G,
+      shiftIds: [SECOND],
+      status: 'approved',
+      decidedBy: OTHER,
+      managerNote: 'ok',
+    });
+    expect(s.leaves.length).toBe(base.leaves.length + 1);
+    expect(s.absences.some((a) => a.id === 'ab-local')).toBe(false);
+    expect(s.absences.length).toBe(base.absences.length);
+  });
+
+  it('falta local de grupo real nunca volta: o status vem só do banco (T-08)', () => {
+    const first = mergeRemote(createSeedState(), snap(), ME, NOW);
+    const local = {
+      ...first,
+      shifts: first.shifts.map((x) => (x.id === FIRST ? { ...x, status: 'absent' as const } : x)),
+    };
+    const again = mergeRemote(local, snap(), ME, NOW);
+    expect(byId(again, FIRST)[0].status).toBe('scheduled');
   });
 });

@@ -85,7 +85,8 @@ export interface ShiftOverrideRow {
   ends_at: string;
   period: 'day' | 'night';
   kind: 'regular';
-  status: 'scheduled' | 'swapped';
+  /** `absent` = falta OU atestado (colegas só veem "ausente", V-06); o tipo vem de `shift_absences`. */
+  status: 'scheduled' | 'swapped' | 'absent' | 'day_off';
   shift_transfers?: TransferRow[] | null;
 }
 /** Pedido de troca, de desfazer ou de devolução (`swap_requests`). */
@@ -105,6 +106,30 @@ export interface SwapRequestRow {
   responded_at: string | null;
   expires_at: string;
 }
+/** Falta ou atestado de um plantão (`shift_absences`); o RLS só entrega à própria pessoa e aos gerentes do grupo (V-06). */
+export interface ShiftAbsenceRow {
+  shift_id: string;
+  group_id: string;
+  user_id: string;
+  type: 'absence' | 'medical_leave';
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+/** Pedido de folga (`leave_requests`); o RLS só entrega à própria pessoa e aos gerentes do grupo. */
+export interface LeaveRequestRow {
+  id: string;
+  group_id: string;
+  user_id: string;
+  shift_ids: string[];
+  reason: 'bank_hours' | 'compensation' | 'personal' | 'other';
+  note: string | null;
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  manager_note: string | null;
+  created_at: string;
+  decided_at: string | null;
+  decided_by: string | null;
+}
 export interface RemoteSnapshot {
   groups: GroupRow[];
   members: MemberRow[];
@@ -120,6 +145,10 @@ export interface RemoteSnapshot {
   overrides?: ShiftOverrideRow[];
   /** Pedidos de troca, desfazer e devolver (os pendentes e os recentes) em que a pessoa é parte ou gerente do grupo. */
   swapRequests?: SwapRequestRow[];
+  /** Faltas/atestados dos plantões que terminam desde o começo do mês anterior (a pessoa e, para gerente, o grupo). */
+  absences?: ShiftAbsenceRow[];
+  /** Pedidos de folga (pendentes e recentes) da pessoa e, para gerente, do grupo. */
+  leaves?: LeaveRequestRow[];
 }
 export interface InviteMatch {
   id: string;

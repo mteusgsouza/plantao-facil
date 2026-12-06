@@ -18,6 +18,8 @@ export interface ShiftSummaryCardProps extends React.ComponentProps<'div'> {
   doubleHours?: number;
   /** Há um pedido de folga pendente para este plantão. */
   leavePending?: boolean;
+  /** Falta/atestado visto por quem não pode saber o tipo (V-06): mostra só "Ausente". */
+  maskedAbsence?: boolean;
 }
 
 /** Cartão colorido do topo do detalhe: dia, período, duração, grupo e escalado. */
@@ -28,6 +30,7 @@ export function ShiftSummaryCard({
   mine,
   doubleHours,
   leavePending,
+  maskedAbsence,
   className,
   ...props
 }: ShiftSummaryCardProps) {
@@ -52,7 +55,7 @@ export function ShiftSummaryCard({
           </p>
         </div>
         <div className="flex flex-col items-end gap-1">
-          <ShiftStatusBadge status={shift.status} kind={shift.kind} />
+          <ShiftStatusBadge status={shift.status} kind={shift.kind} masked={maskedAbsence} />
           {leavePending ? <StatusBadge tone="warn">Folga pendente</StatusBadge> : null}
         </div>
       </div>

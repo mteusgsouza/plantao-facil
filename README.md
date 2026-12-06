@@ -1,6 +1,6 @@
 # Meu Plantão
 
-PWA de escalas de plantão (pt-BR). Fase 5 em andamento: login real com Google (Supabase Auth), grupos, membros e convites, as regras de escala (com aprovação do gerente), a agenda pessoal (compromissos) e as trocas entre colegas (trocar, desfazer, pedir de volta, com aceite transacional) no Supabase; folgas, extras, faltas e notificações ainda são locais (`src/lib/mock/`). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
+PWA de escalas de plantão (pt-BR). Fase 6 em andamento: login real com Google (Supabase Auth), grupos, membros e convites, as regras de escala (com aprovação do gerente), a agenda pessoal (compromissos) e as trocas entre colegas (trocar, desfazer, pedir de volta, com aceite transacional), as faltas e atestados de plantão e os pedidos de folga (decididos pelo gerente) no Supabase; extras e notificações ainda são locais (`src/lib/mock/`). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
 
 ```
 npm run dev     # http://localhost:3000  (sem sessão vai para /login)
@@ -34,7 +34,7 @@ Estado: `state` (`users groups members patterns shifts swaps absences personalEv
 `createPattern({groupId, anchorStart, dutyHours, cycleHours, label}) -> id` (gera plantões; desativa padrão anterior do mesmo grupo e remove seus plantões futuros) ·
 `requestSwap({requesterShiftId, targetId, offeredShiftIds, message}) -> Promise<{id, error?}>` (mensagem obrigatória; em grupo real vai ao banco) ·
 `acceptSwap(swapId, acceptedShiftId?) -> Promise<ActionResult>` (inverte `assignedUserId` dos dois plantões, `status: 'swapped'`, mantém `originalUserId`; sem `acceptedShiftId` usa a 1ª oferecida; em grupo real é a transação `accept_swap`) · `rejectSwap` · `cancelSwap` (também assíncronas, `Promise<ActionResult>`) ·
-`markAbsence({shiftId, type, note?, attachmentName?}) -> id` (status do plantão vira `absent`/`medical_leave`; notifica gerentes) ·
+`markAbsence({shiftId, type, note?, attachmentName?}) -> Promise<{id, error?}>` (status do plantão vira `absent`/`medical_leave`; em grupo real vai ao banco, sem anexo; falta só depois do início) · `clearAbsence(shiftId) -> Promise<ActionResult>` (remove falta/atestado) · `requestLeave` / `cancelLeave` / `decideLeave` (assíncronas; em grupo real vão ao banco, `decide_leave` é transacional) ·
 `addPersonalEvent({title, startsAt, endsAt, allDay?, source?}) -> id` · `removePersonalEvent(id)` ·
 `createExtra({groupId, startsAt, endsAt, period, slots, note?, inviteUserIds?}) -> id` (sem `inviteUserIds` convida todos os livres) ·
 `respondExtra(extraId, userId, 'accepted'|'declined'|'pending')` (aceitar cria Shift `kind:'extra'` com id `extra_<extraId>_<userId>` se houver vaga) ·
@@ -127,7 +127,7 @@ aplica direto; membro cria pedido), `decide_pattern_request`, `cancel_pattern_re
 cria a regra do pedido de entrada) e `set_my_on_duty(false)` (desativa a regra) foram atualizadas. O jsonb do
 `PatternDraft` é validado no banco (`pattern_fields`). **Plantões não são gravados**: cada cliente gera os plantões das
 regras (as ativas e as desativadas, só até `ended_at`) com `generateShifts` (ids `sh_<patternId>_<yyyyMMddHH>`) em `src/lib/groups/mergeSchedules.ts`, preservando
-plantões com troca/falta/folga e extras locais. `migrateLocal.ts` envia uma única vez ao banco a escala local de quem já
+plantões que mudaram de mãos (troca, falta, atestado, folga) e extras locais. `migrateLocal.ts` envia uma única vez ao banco a escala local de quem já
 tinha plantões num grupo real (store avisa com toast). Testes: `supabase/tests/database/schedules_rls.test.sql`. Regra A-11.
 
 **Agenda pessoal (Fase 4):** `supabase/migrations/20261205020000_personal_events.sql` cria `personal_events` (título ≤ 120, `starts_at`,
@@ -151,10 +151,24 @@ antecedência (T-05), regras de desfazer/devolver e a sobreposição de quem rec
 (`user_shifts_between`/`has_shift_overlap`), grava overrides + cadeia e invalida os outros pedidos pendentes dos mesmos plantões.
 Pedido pendente cujo plantão começou expira (`expire_swap_requests`; a Fase 8 pode agendá-la no `pg_cron`). No cliente:
 `src/lib/groups/swapsApi.ts` (leituras e RPCs), `rpc.ts` (`callRpc`), `mergeTransfers.ts` (puro: `toOverrideShift`, `toSwapRequest`,
-`markPendingSwaps`, `keepLocalStatus`) e `mock/remoteSwapActions.ts` (grupo real vai ao banco, exemplo segue o mock). O snapshot
+`markPendingSwaps`) e `mock/remoteSwapActions.ts` (grupo real vai ao banco, exemplo segue o mock). O snapshot
 traz overrides (com a cadeia que o RLS permite) e pedidos; `mergeRemote` aplica (override vence o gerado, descarta trocas locais
-de grupo real, reaplica falta/folga locais). Testes: `swaps_rls.test.sql` (pgTAP), `mergeTransfers.test.ts`, `remoteSwapActions.test.ts`.
+de grupo real). Testes: `swaps_rls.test.sql` (pgTAP), `mergeTransfers.test.ts`, `remoteSwapActions.test.ts`.
 Regra A-14.
+
+**Faltas, atestados e folgas (Fase 6):** `supabase/migrations/20261207000000_absences_leaves.sql` reaproveita `shift_overrides` (a linha é criada por
+`lock_shift_overrides`) com os status novos `absent` (falta OU atestado) e `day_off`; **não há `medical_leave` no banco**, porque a tabela
+é legível por todo o grupo. O tipo (falta/atestado) e a observação ficam em `shift_absences` e os pedidos em `leave_requests`, ambas com
+RLS de leitura só da pessoa e dos gerentes do grupo (V-06: colega comum vê só "Ausente"; sem upload de atestado). RPCs `security definer`
+(`search_path ''`, sem `execute` para `anon`): `set_shift_absence` (falta só depois do início; atestado a qualquer momento; corrige se já
+existe), `clear_shift_absence`, `request_leave`, `cancel_leave` e `decide_leave` (aprovar é uma transação: trava, revalida dono/status/início,
+grava `day_off` e expira os pedidos de troca pendentes). Quem registra/corrige/remove falta e atestado: a pessoa e qualquer gerente do grupo.
+`user_shifts_between` passou a contar `absent` na sobreposição. No cliente: `groups/absencesApi.ts` (leituras e RPCs), `groups/mergeAbsences.ts`
+(`toAbsence`, `toLeaveRequest`, `mergeAbsences`, `applyAbsenceTypes`), `schedule/absenceRules.ts` (`absenceTimingError`, `canSeeAbsenceType`,
+`canManageAbsence`, `isMaskedAbsence`) e `mock/remoteAbsenceActions.ts`. O snapshot traz `absences` e `leaves`; faltas e folgas locais de grupo
+real são descartadas (T-08). Os contadores ("Meu mês", relatório e CSV) continuam em `monthlyStats` sobre o estado mesclado (sem view
+`monthly_stats`, G-03). Testes: `absences_leaves_rls.test.sql` (pgTAP), `mergeTransfers.test.ts`, `remoteAbsenceActions.test.ts`,
+`absencesApi.test.ts`, `absenceRules.test.ts`. Regra A-15.
 
 **Local:** `supabase/config.jsonc` (gerado por `supabase init`; a CLI 3.5 usa JSONC em vez de `config.toml`).
 `npx supabase start` (precisa de Docker) sobe banco e auth locais e aplica as migrations. Para o Google local, defina no ambiente
@@ -189,7 +203,7 @@ Antes de commitar/enviar rode `npm run check` (typecheck, lint, format:check, te
 
 ## Folgas e ofertas de extra
 
-`LeaveRequest` / `ExtraOffer` (`types.ts`), actions em `mock/actions/requests.ts` (`requestLeave`, `cancelLeave`, `decideLeave`, `offerExtra`, `cancelExtraOffer`, `decideExtraOffer`; expostas no store) e seletores em `mock/requestSelectors.ts` (`pendingForGroup`, `staffingIfLeave`, `extraOpportunities`, `volunteersFor`...). Folga aprovada vira `ShiftStatus` `day_off` (tom `off`, "Folga"); `monthlyStats.daysOff`. Notificações usam `computeEventSendAt` (silêncio). Telas do membro em `views/requests/`, do gerente em `views/manager/` (`PendingRequestsView`, `ExtraVolunteers`).
+`LeaveRequest` / `ExtraOffer` (`types.ts`), actions em `mock/actions/requests.ts` (`requestLeave`, `cancelLeave`, `decideLeave`, `offerExtra`, `cancelExtraOffer`, `decideExtraOffer`; expostas no store) e seletores em `mock/requestSelectors.ts` (`pendingForGroup`, `staffingIfLeave`, `extraOpportunities`, `volunteersFor`...). Em grupo real (Fase 6, A-15) `requestLeave`/`cancelLeave`/`decideLeave` vão ao banco (`leave_requests`, `decide_leave` transacional). Folga aprovada vira `ShiftStatus` `day_off` (tom `off`, "Folga"); `monthlyStats.daysOff`. Notificações usam `computeEventSendAt` (silêncio). Telas do membro em `views/requests/`, do gerente em `views/manager/` (`PendingRequestsView`, `ExtraVolunteers`).
 
 ## Pedidos de escala
 

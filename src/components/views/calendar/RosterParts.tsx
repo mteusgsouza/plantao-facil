@@ -7,6 +7,9 @@ import { UserAvatar } from '@/components/common/UserAvatar';
 import { DoubleFlag } from '@/components/shift/DoubleFlag';
 import { buttonVariants } from '@/components/ui/button';
 import { firstName } from '@/lib/format';
+import { groupById } from '@/lib/mock/selectors';
+import { useMockStore } from '@/lib/mock/store';
+import { slotStarted } from '@/lib/schedule/slots';
 import type { Period } from '@/lib/types';
 import { PERIOD_TONE, TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
@@ -38,17 +41,23 @@ export function PeriodIcon({ period, className, ...props }: { period: Period } &
   );
 }
 
+/** Atalho do gerente para convocar extra no turno; some quando o turno já começou. */
 export function ExtraLink({
+  groupId,
   date,
   period,
   compact,
   className,
 }: {
+  groupId: string;
   date: Date;
   period: Period;
   compact?: boolean;
   className?: string;
 }) {
+  const { state, now } = useMockStore();
+  const group = groupById(state, groupId);
+  if (!group || slotStarted(group, date, period, now)) return null;
   return (
     <Link
       data-slot="extra-link"
@@ -90,7 +99,11 @@ export function PersonChip({ person, className }: { person: RosterSlot['people']
       >
         {firstName(person.user?.name ?? '?')}
       </span>
-      {person.replaced ? (
+      {person.absenceLabel ? (
+        <span data-slot="person-absence" className="text-[10px] leading-none text-muted-foreground">
+          {person.absenceLabel}
+        </span>
+      ) : person.replaced ? (
         <span
           className={cn('flex w-full items-center justify-center gap-0.5 text-[10px] leading-none', TONES.swapped.text)}
         >
