@@ -1,6 +1,6 @@
 import type { MockState, Role } from '../types';
 import { createEmptyState } from './emptyState';
-import { groupsForUser } from './selectors';
+import { teamGroupsForUser } from './selectors';
 import { swapOverlapError, extraOverlap } from './actions';
 
 /** Parte do store que vai para o localStorage. */
@@ -23,10 +23,11 @@ export const DEFAULT_ACTIVE_GROUP_ID = '';
 
 /**
  * Grupo ativo de fato: o salvo, se o usuário participa dele; senão o primeiro grupo dele; sem grupos, ''.
- * Evita mostrar um grupo do qual a pessoa não faz parte.
+ * Evita mostrar um grupo do qual a pessoa não faz parte. A escala pessoal nunca é grupo ativo (P-09): a visão
+ * não vira a de gerente por causa dela.
  */
 export function effectiveActiveGroupId(state: MockState, userId: string, activeGroupId: string): string {
-  const mine = groupsForUser(state, userId);
+  const mine = teamGroupsForUser(state, userId);
   return mine.some((g) => g.id === activeGroupId) ? activeGroupId : (mine[0]?.id ?? '');
 }
 
@@ -41,7 +42,12 @@ export function parsePersisted(raw: string | null): Persisted {
   if (!raw) return initialPersisted();
   try {
     const p = JSON.parse(raw) as Persisted;
-    return p?.state?.users && p.state.shifts && p.state.patternRequests ? p : initialPersisted();
+    if (!p?.state?.users || !p.state.shifts || !p.state.patternRequests) return initialPersisted();
+    // Estados salvos antes da escala pessoal (P-09) não têm contatos nem trocas pessoais.
+    return {
+      ...p,
+      state: { ...p.state, contacts: p.state.contacts ?? [], personalSwaps: p.state.personalSwaps ?? [] },
+    };
   } catch {
     return initialPersisted();
   }

@@ -1,4 +1,5 @@
 import type { Shift, ShiftTransfer, SwapRequest } from '../types';
+import { contactUserId } from '../personal/contacts';
 import { toLocalUserId } from './ids';
 import type { ShiftOverrideRow, SwapRequestRow } from './rows';
 
@@ -24,7 +25,9 @@ export function toOverrideShift(row: ShiftOverrideRow, authUserId: string): Shif
     at: new Date(e.at).toISOString(),
     ...(e.request_id ? { requestId: e.request_id } : {}),
   }));
-  const assignedUserId = toLocalUserId(row.assigned_user_id, authUserId);
+  // Passado adiante numa troca pessoal (P-09): `applyPersonalSwaps` coloca o contato certo.
+  const assignedUserId =
+    row.status === 'given_away' ? contactUserId() : toLocalUserId(row.assigned_user_id, authUserId);
   const first = history[0];
   const lastSwap = events.findLast((e) => e.type === 'swap' || e.type === 'cover');
   return {
@@ -37,7 +40,7 @@ export function toOverrideShift(row: ShiftOverrideRow, authUserId: string): Shif
     endsAt: new Date(row.ends_at).toISOString(),
     period: row.period,
     kind: 'regular',
-    status: row.status,
+    status: row.status === 'given_away' ? 'swapped' : row.status,
     ...(history.length ? { history } : {}),
     ...(lastSwap?.request_id ? { swapRequestId: lastSwap.request_id } : {}),
   };

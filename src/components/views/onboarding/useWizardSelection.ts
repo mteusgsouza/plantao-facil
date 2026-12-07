@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import type { WizardDraft } from './draftFromPattern';
 import type { ScaleValue, StartKind } from './scale';
 import type { StepId } from './wizardModel';
 
@@ -44,6 +45,16 @@ export function useWizardSelection() {
     changeOtherTime: (v: string) => {
       setOtherTime(v);
       setNextAnchor(null);
+    },
+    /** Preenche tudo de uma vez ("Usar minha escala pessoal") e vai para `step`. */
+    applyDraft: (d: WizardDraft, step: StepId) => {
+      setScale(d.scale);
+      setStartKind(d.startKind);
+      setOtherTime(d.otherTime);
+      setOtherDuration(d.otherDuration);
+      setWeekdays(d.weekdays);
+      setNextAnchor(d.nextAnchor);
+      setStepId(step);
     },
     toggleWeekday: (d: number) =>
       setWeekdays((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d].sort())),

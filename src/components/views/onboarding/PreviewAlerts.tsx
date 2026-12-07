@@ -2,6 +2,7 @@
 
 import { useState, type ComponentProps } from 'react';
 import { Ban, CheckCircle2, ChevronDown, Info } from 'lucide-react';
+import { whereLabel } from '@/lib/schedule/placeLabel';
 import { cn } from '@/lib/utils';
 import { conflictLine, type PreviewConflict } from './computePreview';
 import { doubleDayLabel, doubleSummaryText, type DoubleSummaryItem } from './doubleSummary';
@@ -12,10 +13,7 @@ export interface BlockingAlertProps extends ComponentProps<'div'> {
 
 /** Sobreposição real com plantões existentes: bloqueia a confirmação. */
 export function BlockingAlert({ blocking, className, ...props }: BlockingAlertProps) {
-  const otherGroups = [...new Set(blocking.map((c) => c.otherGroup).filter(Boolean))] as string[];
-  const where = otherGroups.length
-    ? `${otherGroups.length === 1 ? 'no grupo ' : 'nos grupos '}${otherGroups.join(' e ')}`
-    : 'em outro grupo';
+  const where = whereLabel(blocking.map((c) => ({ name: c.otherGroup ?? '', personal: c.otherPersonal })));
   return (
     <div
       data-slot="blocking-alert"

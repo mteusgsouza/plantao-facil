@@ -3,6 +3,7 @@
 import type { ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import type { OnboardingMode } from './useOnboarding';
 
 export interface OnboardingFooterProps extends ComponentProps<'div'> {
   step: number;
@@ -11,7 +12,7 @@ export interface OnboardingFooterProps extends ComponentProps<'div'> {
   groupReady: boolean;
   /** Criando o grupo: desabilita o botão do passo do grupo. */
   busy?: boolean;
-  mode: 'join' | 'create';
+  mode: OnboardingMode;
   /** Criou o grupo só para gerenciar (G-09): o último passo convida a equipe em vez de pedir a escala. */
   managerOnly?: boolean;
   onInviteTeam?: () => void;
@@ -50,7 +51,7 @@ function PrimaryAction({
   if (step === 1) {
     return (
       <Button size="lg" className={BIG} disabled={!groupReady || busy} onClick={onConfirmGroup}>
-        {mode === 'join' ? 'Pedir para entrar' : busy ? 'Criando…' : 'Criar grupo'}
+        {mode === 'join' ? 'Pedir para entrar' : mode === 'personal' ? 'Continuar' : busy ? 'Criando…' : 'Criar grupo'}
       </Button>
     );
   }
@@ -103,7 +104,7 @@ export function OnboardingFooter({
         onConfirmGroup={onConfirmGroup}
         onCreateSchedule={onCreateSchedule}
       />
-      {step === lastStep && mode === 'create' ? (
+      {step === lastStep && mode !== 'join' ? (
         <Button variant="ghost" size="lg" className={BIG} onClick={onSkip}>
           Pular
         </Button>

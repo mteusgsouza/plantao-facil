@@ -7,11 +7,12 @@ import { hasPendingLeave } from '@/lib/mock/requestSelectors';
 import { freeMembersFor, groupById, shiftById, shiftsForUser, swapCandidates, userById } from '@/lib/mock/selectors';
 import { isRemoteExtraShiftId } from '@/lib/groups/mergeExtras';
 import { useMockStore } from '@/lib/mock/store';
+import { isPersonalShift } from '@/lib/personal/contacts';
 import { noticeAllowed } from '@/lib/schedule/transfers';
 import type { MockState, Shift } from '@/lib/types';
 import { useSwapSend } from './useSwapSend';
 
-/** Plantões futuros do usuário que ainda podem ser passados (sem pedido pendente). */
+/** Plantões futuros do usuário que ainda podem ser passados (sem pedido pendente). A escala pessoal fica fora (P-09). */
 function useTradableShifts() {
   const { state, now, currentUserId } = useMockStore();
   return useMemo(() => {
@@ -20,6 +21,7 @@ function useTradableShifts() {
       (s) =>
         (s.status === 'scheduled' || s.status === 'swapped') &&
         !isRemoteExtraShiftId(s.id) &&
+        !isPersonalShift(state, s) &&
         !pendingIds.has(s.id) &&
         !hasPendingLeave(state, s.id) &&
         new Date(s.startsAt) > now &&

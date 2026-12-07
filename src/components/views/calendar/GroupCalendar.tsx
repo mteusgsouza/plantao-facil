@@ -1,14 +1,17 @@
 'use client';
 
+import Link from 'next/link';
 import { addDays, addWeeks, format, startOfMonth, startOfWeek } from 'date-fns';
 import { Users } from 'lucide-react';
 import { useState } from 'react';
 import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/PageHeader';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { formatDayLong } from '@/lib/format';
-import { groupById, groupsForUser } from '@/lib/mock/selectors';
+import { groupById, teamGroupsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { DayRoster } from './DayRoster';
 import { GroupMonthCell } from './GroupMonthCell';
@@ -27,6 +30,19 @@ export function GroupCalendar(props: React.ComponentProps<'div'>) {
   return hydrated ? <GroupCalendarBody {...props} /> : <ViewSkeleton rows={4} />;
 }
 
+function EmptyGroupActions() {
+  return (
+    <div className="flex flex-col gap-2 sm:flex-row">
+      <Link href="/onboarding" className={cn(buttonVariants(), 'h-11')}>
+        Entrar com código
+      </Link>
+      <Link href="/onboarding" className={cn(buttonVariants({ variant: 'outline' }), 'h-11')}>
+        Criar grupo
+      </Link>
+    </div>
+  );
+}
+
 function GroupCalendarBody({ className, ...props }: React.ComponentProps<'div'>) {
   const { state, now, currentUserId, viewAs, activeGroupId, setActiveGroupId } = useMockStore();
   const [view, setView] = useState<View>('week');
@@ -35,7 +51,7 @@ function GroupCalendarBody({ className, ...props }: React.ComponentProps<'div'>)
   const [selected, setSelected] = useState<Date>(() => now);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const groups = groupsForUser(state, currentUserId);
+  const groups = teamGroupsForUser(state, currentUserId);
   const group = groupById(state, activeGroupId) ?? groups[0];
   if (!group) {
     return (
@@ -44,7 +60,8 @@ function GroupCalendarBody({ className, ...props }: React.ComponentProps<'div'>)
         <EmptyState
           icon={Users}
           title="Você não participa de nenhum grupo"
-          description="Peça um convite ao gerente do grupo."
+          description="Entre num grupo com o código do convite ou crie o seu. Sua escala pessoal continua só sua."
+          action={<EmptyGroupActions />}
         />
       </div>
     );

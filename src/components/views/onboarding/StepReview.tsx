@@ -44,6 +44,19 @@ function ReviewLine({ row, onEdit }: { row: ReviewRow; onEdit: (step: StepId) =>
   );
 }
 
+/** Escala de grupo que bate com a escala pessoal (P-09): não bloqueia; a pessoa encerra a pessoal depois. */
+function PersonalOverlapNote({ overlap }: { overlap: PreviewResult['personalOverlap'] }) {
+  if (!overlap.count) return null;
+  const names = overlap.names.join(' e ') || 'sua escala pessoal';
+  const n = overlap.count;
+  return (
+    <p data-slot="personal-overlap-note" className="flex items-start gap-2 text-sm text-muted-foreground">
+      <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+      {`Bate com a escala pessoal ${names} em ${n} ${n === 1 ? 'dia' : 'dias'}. Ela continua valendo até o gerente aprovar; depois você pode encerrá-la com um toque.`}
+    </p>
+  );
+}
+
 /** Passo final: resumo editável, prévia de dois meses e avisos de colisão. */
 export function StepReview({
   summaryLine,
@@ -69,6 +82,7 @@ export function StepReview({
         </ul>
       </div>
       {preview ? <SchedulePreview preview={preview} now={now} /> : null}
+      {preview ? <PersonalOverlapNote overlap={preview.personalOverlap} /> : null}
       {replacesIn ? (
         <p className="flex items-start gap-2 text-sm text-muted-foreground">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />

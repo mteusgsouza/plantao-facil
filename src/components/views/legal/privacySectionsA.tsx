@@ -37,6 +37,13 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           ou gerente), sua escala e horários, plantões, trocas, folgas, plantões extras e faltas.
         </li>
         <li>
+          <strong>Escala pessoal e contatos pessoais:</strong> você pode cadastrar escalas só suas, sem grupo (com nome,
+          cor, horários, plantões, folgas, faltas e trocas). Ao registrar uma troca, você pode guardar um contato
+          pessoal: o nome que você digitar (livre), uma cor e um ícone. Isso é informação sobre outra pessoa, digitada
+          por você; informe só o nome e não inclua dados sensíveis dela. Só você vê a escala pessoal e os contatos, e
+          pode editar ou apagar quando quiser. Ninguém mais tem acesso, nem o gerente de um grupo em comum.
+        </li>
+        <li>
           <strong>Faltas e atestados:</strong> quando você (ou o gerente do seu grupo) registra uma falta ou um atestado
           num plantão, guardamos o tipo (falta ou atestado), uma observação curta opcional e a data do registro. Isso é
           <strong>dado de saúde</strong>, considerado sensível pela LGPD (art. 11).{' '}
@@ -70,8 +77,11 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
     body: (
       <ul>
         <li>
-          <strong>Entrar, manter sua conta e organizar plantões, trocas, folgas e extras:</strong> execução do contrato
-          de uso do app (art. 7º, V).
+          <strong>
+            Entrar, manter sua conta e organizar plantões, trocas, folgas e extras (inclusive a escala pessoal e os
+            contatos pessoais):
+          </strong>{' '}
+          execução do contrato de uso do app (art. 7º, V).
         </li>
         <li>
           <strong>Segurança, prevenção a abusos e melhoria do serviço:</strong> legítimo interesse (art. 7º, IX), sempre
@@ -103,6 +113,11 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           extras; ao pedir para entrar num grupo, o gerente vê seu nome, sua foto e a escala que você informou. Se você
           participa de mais de um hospital, o gerente de um grupo não vê os detalhes do outro: aparece só um aviso como
           “24h seguidas” ou “pode emendar com outro plantão”.
+        </p>
+        <p>
+          <strong>Escala pessoal.</strong> Não é compartilhada: colegas e gerentes não a veem. Se ela coincidir com um
+          plantão de um grupo seu, o app impede aceitar a troca ou o extra no grupo, sem informar o motivo ao gerente ou
+          ao colega.
         </p>
         <p>
           <strong>Plantões extras.</strong> Quando o gerente abre um extra, os colegas do grupo veem o dia, o turno, as

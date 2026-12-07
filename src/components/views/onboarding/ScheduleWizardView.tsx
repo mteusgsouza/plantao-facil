@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils';
 import { StepDays } from './StepDays';
 import { StepGroup } from './StepGroup';
 import { StepIndicator } from './StepIndicator';
+import { StepName } from './StepName';
+import { UsePersonalSchedule } from './UsePersonalSchedule';
 import { StepReview } from './StepReview';
 import { StepScale } from './StepScale';
 import { StepShift } from './StepShift';
@@ -40,6 +42,21 @@ function NoGroup() {
   );
 }
 
+function PersonalMissing() {
+  const router = useRouter();
+  return (
+    <main className="mx-auto w-full max-w-md p-4">
+      <PageHeader title="Minha escala" back="/escala" />
+      <EmptyState
+        icon={CalendarPlus}
+        title="Não achamos essa escala"
+        description="Ela pode ter sido excluída. Volte para Minha escala."
+        action={<Button onClick={() => router.push('/escala')}>Ir para Minha escala</Button>}
+      />
+    </main>
+  );
+}
+
 function ShiftStep({ w }: { w: ScheduleWizard }) {
   if (!w.group) return null;
   return (
@@ -60,10 +77,17 @@ function ShiftStep({ w }: { w: ScheduleWizard }) {
 
 function StepContent({ w }: { w: ScheduleWizard }) {
   switch (w.current) {
+    case 'name':
+      return <StepName name={w.personal.name} onChange={w.personal.setName} />;
     case 'group':
       return <StepGroup groups={w.groups} selectedId={w.group?.id} onPick={w.pickGroup} />;
     case 'type':
-      return <StepScale value={w.scale} onChange={w.changeScale} />;
+      return (
+        <div className="space-y-4">
+          <UsePersonalSchedule sources={w.personalSources.sources} onSelect={w.personalSources.applyPersonal} />
+          <StepScale value={w.scale} onChange={w.changeScale} />
+        </div>
+      );
     case 'shift':
       return <ShiftStep w={w} />;
     case 'adjust':
@@ -99,6 +123,7 @@ function StepContent({ w }: { w: ScheduleWizard }) {
 function Wizard() {
   const w = useScheduleWizard();
   if (!w.hydrated) return <WizardLoading />;
+  if (w.personal.active && w.groups.length === 0) return w.personal.missing ? <PersonalMissing /> : <WizardLoading />;
   if (w.groups.length === 0) return <NoGroup />;
   return (
     <main

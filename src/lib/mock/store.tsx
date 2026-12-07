@@ -16,6 +16,7 @@ import { createRemoteAbsenceActions } from './remoteAbsenceActions';
 import { createRemoteActions } from './remoteActions';
 import { createRemoteExtraActions } from './remoteExtraActions';
 import { createRemoteNotificationActions } from './remoteNotifications';
+import { createRemotePersonalActions } from './remotePersonalActions';
 import { createRemoteSwapActions } from './remoteSwapActions';
 import type { MockStore, ProviderOnly, RemoteAware } from './storeTypes';
 import { roleIn } from './selectors';
@@ -178,6 +179,12 @@ const remoteExtraActions = createRemoteExtraActions({
   mock: mockFallbacks,
 });
 
+const remotePersonalActions = createRemotePersonalActions({
+  getState: () => current.state,
+  getAuthUserId: () => owner ?? null,
+  refresh: refreshRemote,
+});
+
 const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
   setActiveGroupId: (activeGroupId) => commit({ ...current, activeGroupId }),
   createPattern: (input) => {
@@ -207,6 +214,7 @@ const allActions: Omit<MockStore, ProviderOnly> = {
   ...remoteSwapActions,
   ...remoteAbsenceActions,
   ...remoteExtraActions,
+  ...remotePersonalActions,
   refreshRemote,
 };
 

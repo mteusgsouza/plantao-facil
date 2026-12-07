@@ -1,3 +1,8 @@
+import type { PersonalContact, PersonalSwap } from './personal/types';
+
+export { CONTACT_ICONS } from './personal/types';
+export type { ContactIcon, PersonalContact, PersonalSwap } from './personal/types';
+
 export type Role = 'member' | 'manager';
 export type Period = 'day' | 'night';
 export type ShiftKind = 'regular' | 'extra';
@@ -27,6 +32,8 @@ export interface Group {
   minChangeNoticeHours: number;
   /** Grupo real (Supabase), mesclado no estado do mock; ausente = local, sem banco. */
   remote?: boolean;
+  /** Escala pessoal (P-09): grupo de uma pessoa só, que só o dono vê (V-08); fica fora de toda tela de grupo. */
+  personal?: boolean;
 }
 export interface GroupMember {
   groupId: string;
@@ -244,6 +251,10 @@ export interface MockState {
   leaves: LeaveRequest[];
   extraOffers: ExtraOffer[];
   patternRequests: PatternRequest[];
+  /** Contatos pessoais do usuário atual (P-09). */
+  contacts: PersonalContact[];
+  /** Trocas pessoais do usuário atual (P-09). */
+  personalSwaps: PersonalSwap[];
   notifications: AppNotification[];
   /** Preferências do usuário atual (u1). */
   prefs: NotificationPrefs;

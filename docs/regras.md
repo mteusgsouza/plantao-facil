@@ -78,11 +78,12 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   materializados a partir das regras do banco.
 - **P-03** Cadastro de escala: no 12x36 pergunta "Você trabalha hoje ou amanhã?"; ciclos > 48h perguntam "Quando é
   seu próximo plantão?". O conceito de "turma" foi removido.
-- **P-04** Usuário pode estar em vários grupos; calendário pessoal unifica todos, e conflito/disponibilidade cruza
-  todos os grupos.
+- **P-04** Usuário pode estar em vários grupos; calendário pessoal unifica todos **e as escalas pessoais (P-09)**, e
+  conflito/disponibilidade cruza todos os grupos e escalas pessoais.
 - **P-05** Conflito = sobreposição real de horário (não "mesmo dia"). Descanso mínimo (`minRestHours`) só gera aviso,
   não bloqueia. Em grupo real o **banco** confere a sobreposição ao aceitar uma troca ou um extra, olhando as regras da
-  pessoa em TODOS os grupos (mais os plantões trocados e os extras aceitos); o cliente só antecipa o aviso.
+  pessoa em TODOS os grupos **e escalas pessoais** (mais os plantões trocados e os extras aceitos); o cliente só antecipa o
+  aviso. Plantão de escala pessoal passado adiante (`given_away`, P-09) não conta.
 - **P-06** `originalUserId` nunca muda; `assignedUserId` é quem está com o plantão. Toda transferência fica em
   `Shift.history` (`swap`, `cover`, `undo`, `return`, `extra`, `leave`).
 - **P-07** Status contam para lotação/agenda só se `scheduled` ou `swapped`. Falta → `absent`, atestado →
@@ -95,6 +96,25 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   "Outro horário" oferece atalhos (início do turno do grupo, +30 min e +1h: 07h, 07h30, 08h, 19h, 19h30, 20h),
   campo livre e duração (6/8/12/24h ou livre), com o resumo "Plantão das 07h30 às 19h30". Só bloqueia sobreposição
   real de horário (P-05); intervalo curto entre empregos é só aviso.
+- **P-09** **Escala pessoal** (pedido do usuário em 2026-12-07; A-22): dá para cadastrar a própria escala **sem entrar em
+  grupo**. A pessoa pode ter **várias** (até 20; ex.: dois empregos), cada uma com **nome**, cor e turnos, com o mesmo
+  assistente e comportamento de uma escala de grupo, só que **sem lotação, sem colegas e sem escala do dia**. Cada escala
+  pessoal é um grupo oculto `kind = 'personal'` (sem código de convite, só a pessoa, gerente que faz plantão); ele nunca
+  aparece como grupo (seletor de grupo, Grupo, Membros, gerente). O que vale: mudar a regra **direto**, sem aprovação
+  (`set_personal_schedule`); **encerrar** (`end_personal_schedule`: os plantões passados ficam, os futuros somem, P-02) ou
+  excluir (`delete_personal_schedule`, apaga também o histórico); **folga** e **falta/atestado** diretos, sem aprovação
+  (`set_personal_day_off`; V-06 vale só para o dono; folga só em plantão que ainda não começou); lembretes (N-01, N-02) e
+  Meu mês. O que **não** existe: pedido de troca, extra, oferta, convite, pedido de folga, pedido de entrada e outros
+  membros (guardas no banco, A-22). **Troca pessoal:** não há colega no app para aceitar, então a pessoa **registra** a
+  troca com um **contato pessoal** (nome livre ≤ 60, cor e ícone de conjunto fechado; só dela): o plantão que passou
+  adiante vira `given_away` (apagado "Trocado com Fulano", C-10; fora de sobreposição e lembretes) e, se houve
+  contrapartida, ela informa dia e turno do plantão **recebido**, que entra como plantão da escala pessoal (opcional).
+  Sem aceite e sem antecedência mínima (T-05 não vale); `undo_personal_swap` volta tudo. **Sobreposição bloqueia**
+  (decisão do usuário, P-05): a escala pessoal não pode bater com plantão de grupo (`personal_check_overlap`, 120 dias) e
+  vice-versa (aceitar troca ou extra em grupo, V-08). Ao ser **aprovado num grupo**, o app avisa da sobreposição, pelo
+  nome da escala pessoal, e oferece "Encerrar escala pessoal" com um toque (nada automático); no assistente de escala de
+  grupo, "Usar {escala pessoal}" preenche o rascunho. Onboarding: terceira opção **"Só minha escala"**. "Se a pessoa
+  entrar num grupo, a escala dela vai ser a que definir no grupo; se estiver sozinha, a escala solo dela."
 
 ## Plantões emendados
 
@@ -117,7 +137,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   só esse plantão.
 - **T-04** Todo pedido (troca, desfazer, devolver) precisa de aceite do outro lado e de **mensagem obrigatória** (a
   troca comum também: antes era opcional; o banco recusa pedido sem mensagem). `NegotiationNotice` aparece antes de
-  enviar.
+  enviar. Não vale na escala pessoal (P-09): lá a pessoa só registra a troca, sem pedido nem aceite.
 - **T-05** Antecedência mínima `Group.minChangeNoticeHours` (padrão 48h, editável pelo gerente): só dá para pedir
   se faltar **mais** que isso. Plantão passado ou já iniciado nunca. Botão desabilitado sempre com explicação. Em grupo
   real o banco exige isso **também no pedido de troca comum** e **de novo no aceite** (vale para todos os plantões
@@ -146,7 +166,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   pedido de troca ou de folga pendente. Em grupo real (A-15) a aprovação é transacional (`decide_leave`): revalida dono,
   status e início de cada plantão, grava `day_off` e expira os pedidos de troca pendentes desses plantões; se um plantão
   já começou ou mudou de mãos, nada é gravado e o gerente recusa o pedido. O gerente pode decidir o próprio pedido (como
-  em G-05). Folga aprovada não é desfeita pelo app.
+  em G-05). Folga aprovada não é desfeita pelo app. Na escala pessoal (P-09) a folga é **direta**, sem pedido nem
+  aprovação, e pode ser desfeita (`set_personal_day_off`).
 - **E-02** Extra do gerente convida só quem está de folga e disponível; sem `inviteUserIds` convida todos os livres.
   Vagas preenchidas pelos primeiros a aceitar. Em grupo real (E-04) o app resolve "todos os livres" no cliente, com
   o que o gerente já enxerga, e manda ao banco a lista explícita de convidados. O atalho "Extra" da escala do grupo (gerente) aparece só em turno
@@ -176,7 +197,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   folgas) saem dos plantões mesclados do snapshot (`monthlyStats`, cliente): o gerente recebe as faltas/atestados de
   todo o grupo (RLS de `shift_absences`) e o membro só as dele em "Meu mês". Não há view `monthly_stats` no banco: os
   plantões não são gravados (A-14) e o cálculo depende da geração das regras, que já está no cliente.
-- **G-04** Entrar num grupo exige informar a escala e a **aprovação do gerente**. Enquanto pendente a pessoa não é
+- **G-04** Entrar num grupo exige informar a escala e a **aprovação do gerente** (ter escala não exige grupo, P-09: o
+  onboarding oferece entrar num grupo, criar um grupo ou "Só minha escala"). Enquanto pendente a pessoa não é
   membro ativo (`GroupMember.status = 'pending'`): sem plantões, fora das listas de membros/lotação, e vê
   "Entrada aguardando aprovação" no calendário e em Pedidos (que também mostra a mudança de escala pendente,
   pois os dois contam no badge de Pedidos). Recusar remove o pedido de entrada. O aviso não tem botões: quem decide é o gerente
@@ -190,10 +212,13 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   antiga continua valendo. Novo pedido no mesmo grupo cancela o pendente anterior. O **gerente** que muda a própria
   escala no grupo que gerencia aplica **direto**, sem pedido. Em grupo real (A-11) isso vale no banco: `request_pattern` aplica direto para o
   gerente que faz plantão e cria o pedido (`pattern_requests`) para o membro; o gerente decide com
-  `decide_pattern_request` e o dono cancela com `cancel_pattern_request`. Gerente "só gestão" não tem escala.
+  `decide_pattern_request` e o dono cancela com `cancel_pattern_request`. Gerente "só gestão" não tem escala. Escala
+  **sem grupo** (P-09) não passa por pedido: é direta.
 - **G-06** Onde mudar: "Mais › Minha escala" (`/escala`) lista, por grupo, escala atual (ex.: "12x36 · 07h–19h") ou
   "Sem escala cadastrada", pedido pendente (com "Cancelar pedido") e o botão que abre `/escala/nova?group=<id>`. O
-  gerente decide em `/gerente/pedidos?tab=escalas`.
+  gerente decide em `/gerente/pedidos?tab=escalas`. Cada escala pessoal (P-09) tem o seu cartão ("Escala pessoal · só
+  você vê", com editar, encerrar, excluir e os contatos pessoais) e há o botão "Nova escala pessoal"
+  (`/escala/nova?personal=new`, ou `?personal=<id>` para mudar).
 - **G-07** O papel no grupo vem da **origem**: quem **cria** o grupo é gerente (`createGroup` grava `role: 'manager'`);
   quem **entra por convite** é membro (`requestPattern` com `kind: 'join'` cria `member` pendente, e aprovar só ativa,
   sem mudar o papel). O gerente promove ou rebaixa em `/gerente/membros` (`setMemberRole`). Em produção é esse papel,
@@ -215,7 +240,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   cadastro de escala, desligar com escala ativa pede confirmação e tira os plantões futuros locais). Rebaixar a
   membro volta a fazer plantão. No banco: `group_members.on_duty`, `create_group(..., p_on_duty)` e
   `set_my_on_duty` (só o próprio vínculo, só gerente; desligar também desativa a regra ativa dele no grupo e cancela
-  pedido pendente). Rebaixar (`set_member_role`) não mexe em regras.
+  pedido pendente). Rebaixar (`set_member_role`) não mexe em regras. Não se aplica ao grupo pessoal (P-09): o dono é
+  sempre gerente e faz plantão (trigger `guard_personal_members`).
 
 ## Privacidade
 
@@ -246,6 +272,13 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   token e o revoga no Google, sem tocar na agenda do Google; **revogar** o acesso no Google faz a integração virar
   "desconectada" com aviso na próxima sincronização (até 15 min), sem quebrar o app. Escopo e uso descritos na
   Política (V-03).
+- **V-08** **Escala pessoal só o dono vê** (P-09, A-22): a escala pessoal, os plantões dela, folgas, faltas, atestados,
+  trocas e **contatos pessoais** são visíveis só para a própria pessoa (RLS por dono e `is_group_member` de um grupo de
+  uma pessoa só): nem o gerente de um grupo em comum. Ela não deixa ninguém "indisponível" para colegas ou gerente (V-01),
+  mas **bloqueia** o aceite de troca ou extra em grupo **sem dizer o motivo** ao gerente ou ao colega (V-07, D-04): o
+  aceite falha para a pessoa com o aviso de que ela já tem plantão no horário. Contatos pessoais são dado que o usuário
+  digita sobre terceiros: só nome livre, cor e ícone (a pessoa não deve incluir dado sensível além do nome), só o dono
+  vê, pode editar e apagar; nada vai para notificação de terceiros. Política e Termos descrevem (V-03).
 - **V-02** Membro comum não vê nada sobre plantões emendados de colegas (D-04).
 - **V-06** **Falta e atestado são dado de saúde sensível** (LGPD art. 11). Quem vê o **tipo** (falta ou atestado) e a
   **observação**: só a própria pessoa e os gerentes do grupo. Colegas comuns veem o plantão apenas como **"Ausente"**
@@ -257,12 +290,14 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   só o tipo e uma observação curta (≤ 500); não há campo de anexo (dado de saúde). Quem registra,
   corrige ou remove: a pessoa (do plantão que está com ela) e qualquer gerente do grupo (de qualquer membro). Regra de
   tempo: **falta só depois que o plantão começa; atestado a qualquer momento**. Plantão
-  ausente ou de folga não pode receber outro registro. O aviso de falta/atestado vai aos gerentes (ou à pessoa, se o gerente registrou) e **nunca diz o tipo**: só "Ausência registrada" (N-07).
+  ausente ou de folga não pode receber outro registro. Na escala pessoal (P-09) só o dono existe e registra, com as
+  mesmas regras de tempo. O aviso de falta/atestado vai aos gerentes (ou à pessoa, se o gerente registrou) e **nunca diz o tipo**: só "Ausência registrada" (N-07).
 - **V-03** Páginas legais públicas: `/privacy-policy` (Política de Privacidade, LGPD) e `/terms-of-service` (Termos de Uso),
   em `https://meu-plantao.mateusgsouza.com.br/…`, sem login (fora de `PROTECTED_PREFIXES`), estáticas, linkadas na
   landing, no login e em Mais. São exigidas pela verificação da marca no Google OAuth. Contato e data ficam em
   `views/legal/legalInfo.ts`. **Devem ser revisadas no mesmo commit** sempre que mudar o que o app coleta ou os
-  escopos do Google (ex.: a integração com o Google Agenda, V-05 e A-18, já está descrita). Texto sem
+  escopos do Google (ex.: a integração com o Google Agenda, V-05 e A-18, já está descrita; a escala pessoal e os contatos
+  pessoais, P-09 e V-08, também). Texto sem
   revisão jurídica. O usuário autorizou (2026-12-01) ajustar regras, Termos e Política sempre que uma mudança exigir,
   sem pedir antes. Landing e páginas legais nunca se contradizem: a landing só promete o que a Política descreve
   (ex.: Google Agenda conforme V-05).
@@ -281,7 +316,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   `src/lib/notifications/computeSendAt.ts` (Vitest); o servidor tem o porte em SQL (`notif_event_send_at`,
   `notif_reminder_at`; pgTAP `notifications_send_at.test.sql` espelha os casos do Vitest). Mudou uma regra de horário →
   mude os dois no mesmo commit.
-- **N-06** Entrega (Fase 8, A-17). Em grupo real as notificações **nascem no servidor, na mesma transação do evento**
+- **N-06** Entrega (Fase 8, A-17). Os lembretes (N-01, N-02) incluem a **escala pessoal** (P-09; plantão `given_away`
+  fica de fora); ela não gera outros avisos (não tem pedidos). Em grupo real as notificações **nascem no servidor, na mesma transação do evento**
   (triggers), para a pessoa certa: pedido de entrada e de mudança de escala (gerentes) e a decisão (a pessoa); pedido de
   troca, de desfazer e de devolução (o alvo), aceite, recusa e expiração (quem pediu); pedido de folga (gerentes) e
   decisão (a pessoa); falta/atestado registrado pela pessoa (gerentes) ou pelo gerente (a pessoa); convite de extra
@@ -301,7 +337,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 
 ## Calendário e visual
 
-- **C-01** Cor do chip = grupo; ícone sol/lua = turno (calendário pessoal).
+- **C-01** Cor do chip = grupo; ícone sol/lua = turno (calendário pessoal). Escala pessoal (P-09): a cor é a que a
+  pessoa escolheu para ela, e a legenda/filtro mostra o nome da escala.
 - **C-02** Hoje = célula inteira contornada, sem círculo no número.
 - **C-03** Rodapé do dia: barra de 3px com um segmento por atividade.
 - **C-04** Mobile-first (375px), sem rolagem horizontal, alvos ≥ 44px, claro e escuro.
@@ -365,7 +402,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   pessoa logada começa limpa**: sem grupos, escalas, plantões, pedidos, compromissos e notificações
   (`createEmptyState` em `mock/emptyState.ts`: só a pessoa logada, sem nome, que vem do perfil); não há grupos nem
   pessoas de exemplo (A-21). O servidor renderiza o mesmo estado limpo (sem grupos piscando) e o grupo
-  ativo é sempre um grupo do qual a pessoa participa (`effectiveActiveGroupId`).
+  ativo é sempre um grupo **de equipe** do qual a pessoa participa (`effectiveActiveGroupId`); as escalas pessoais (P-09)
+  vêm no mesmo snapshot (`mergePersonal.ts`) mas ficam fora de `groupsForUser` e das telas de grupo.
 - **A-10** Grupos reais (Fase 2): `groups`, `group_members` (só ativos) e `group_join_requests` no Supabase
   (`supabase/migrations/20261202000000_groups.sql`), com RLS: só membro vê o grupo e os membros; quem pediu entrada vê
   o grupo e o próprio pedido; o gerente vê os pedidos e edita só as colunas de configuração (grant por coluna; código
@@ -389,7 +427,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   dados locais:** na primeira mesclagem, a regra ativa local de quem faz plantão num grupo real, sem regra nem pedido
   no banco, é enviada uma única vez por `request_pattern` (gerente aplica direto; membro vira pedido pendente) com
   aviso discreto; até o envio dar certo a regra local é preservada, e falha não é reenviada na mesma sessão.
-  Testes: `schedules_rls.test.sql` (pgTAP) e `mergeSchedules`/`migrateLocal` (Vitest).
+  Testes: `schedules_rls.test.sql` (pgTAP) e `mergeSchedules`/`migrateLocal` (Vitest). Desde a A-22, `groups.kind`
+  distingue `team` de `personal` e `invite_code` é nulo no grupo pessoal (constraint `groups_invite_code_kind`).
 - **A-12** **"Hoje" é o relógio real** (substitui o hoje fixo do mock): todo "agora" do código passa por `src/lib/clock.ts`
   (`now()`; testes fixam com `setClock`, e `src/test/setup.ts` fixa em `SEED_NOW` = 2026-12-01 09:00). O `now` do store
   (`useNow`, `src/lib/useNow.ts`) atualiza a cada minuto e ao voltar o foco; no servidor e na hidratação vale um valor fixo
@@ -565,6 +604,25 @@ insert/update` na tabela do evento, que chama `notify_user`/`notify_managers`: n
   dos testes Vitest** e não é importado por código de produção; os `remote*Actions` ainda têm o caminho "sem grupo
   real" (mock local) por serem a mesma lógica pura testada, mas nenhum grupo local existe para acioná-lo. A landing
   (`views/landing/*`) mantém prévias estáticas de marketing, que são ilustração da página pública.
+- **A-22** Escala pessoal (P-09, V-08; `supabase/migrations/20261214000000_personal_schedule.sql`; plano e decisões do
+  usuário em `docs/briefs/escala-individual.md`). **Modelo:** cada escala pessoal é um grupo de uma pessoa só
+  (`groups.kind = 'personal'`, `invite_code` nulo, a pessoa é a única `manager` com `on_duty`), então regras
+  (`schedule_patterns`), ids `sh_<regra>_<yyyyMMddHH>`, `user_shifts_between`/`has_shift_overlap` (P-05), lembretes (A-17),
+  `shift_absences` e o RLS valem **sem redefinir nenhuma função de geração**. `personal_contacts` (nome ≤ 60, `color` e
+  `icon` de conjuntos fechados) e `personal_swaps` (`shift_id` único, `contact_id`, `received_extra_id`, `note`) têm RLS
+  só do dono. `shift_overrides.status` ganhou `given_away`. **Triggers de guarda:** `guard_team_group` (before insert em
+  `swap_requests`, `extra_shifts`, `extra_assignments`, `extra_offers`, `leave_requests`, `group_join_requests`: recusa
+  grupo pessoal; os extras só entram dentro das RPCs de troca pessoal, via `app.personal_rpc`) e `guard_personal_members`
+  (só o dono, `manager`, `on_duty`). **RPCs** `security definer` (`search_path ''`, sem `execute` para `anon`):
+  `create_personal_schedule(p_name, p_color, p_pattern)` (nome ≤ 80, até 20 por pessoa), `set_personal_schedule`,
+  `end_personal_schedule`, `delete_personal_schedule`, `set_personal_day_off(p_shift, p_on)`,
+  `register_personal_swap(p_shift, p_contact, p_note, p_received)` e `undo_personal_swap`; falta e atestado usam as RPCs
+  já existentes. Helpers internos: `is_personal_group`, `personal_group_of` (mesmo erro para "não existe", "não é
+  pessoal" e "é de outra pessoa"), `personal_shift_lock`, `personal_check_overlap` (120 dias; erro desfaz a
+  transação). **Cliente:** `lib/personal/` (tipos, contatos, trocas), `groups/personalApi.ts`, `groups/mergePersonal.ts`,
+  `mock/remotePersonalActions.ts`, `schedule/personalOverlap.ts` (aviso ao ser aprovado num grupo), `components/personal/`
+  (contatos, troca, aviso de sobreposição) e `views/calendar/PersonalShiftActions.tsx`. Testes:
+  `supabase/tests/database/personal_schedule.test.sql` (pgTAP) e Vitest (`lib/personal`, `mergePersonal`).
 
 ## Horizonte de melhorias
 
@@ -623,4 +681,5 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 | Cores do app (botões, `--brand`, `theme_color`) em azul/índigo (M-05 antiga)                                                                            | Marinho `#24306e` e âmbar `#ffb347` da logo por tokens (M-05, H-02)                                                                                                                               | —         |
 | Service worker só de push, sem cache nem offline (A-05 antiga)                                                                                          | Push + offline seguro: só assets estáticos e página offline (A-05, H-03)                                                                                                                          | —         |
 | "Começar do zero" / "Carregar dados de exemplo" em Mais; grupos de exemplo e "Simular aceite/recusa"; rodapé "Mock · dados fictícios"; "Ver como" local | Nada de dado fictício em nenhum ambiente (A-21)                                                                                                                                                   | —         |
+| Para ter escala era preciso entrar num grupo (G-04, A-11)                                                                                               | Escalas pessoais sem grupo, várias e com nome; sobreposição com grupo bloqueia (P-09, A-22)                                                                                                       | —         |
 | Nome do usuário atual vinha do usuário de exemplo `u1` ("Mateus Lima (você)")                                                                           | Nome e foto do perfil real em todo lugar (A-21)                                                                                                                                                   | —         |
