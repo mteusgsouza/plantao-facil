@@ -19,23 +19,15 @@ export const PRIVACY_GOOGLE_SECTION: LegalSection = {
           receber seu nome, e-mail e foto de perfil. Não dão acesso a nenhum outro dado da sua conta.
         </li>
         <li>
-          <code>https://www.googleapis.com/auth/calendar.app.created</code> (só se você ligar a integração com o Google
-          Agenda): permite criar uma agenda separada chamada “Plantões” e criar, alterar e apagar eventos{' '}
-          <strong>somente nessa agenda</strong>, que o próprio app criou. Esse escopo não dá acesso às suas outras
-          agendas nem aos eventos que não são do app.
-        </li>
-        <li>
           <code>https://www.googleapis.com/auth/calendar.events.readonly</code> (só se você ligar a integração com o
-          Google Agenda): permite ler os eventos da sua agenda principal. É só leitura. Dos eventos lemos apenas o{' '}
+          Google Agenda): permite ler os eventos da sua agenda principal. É o único escopo de agenda que pedimos e é só
+          leitura: o app não cria, altera nem apaga nada no seu Google Agenda. Dos eventos lemos apenas o{' '}
           <strong>título, a data, o horário e se dura o dia todo</strong>; pedimos ao Google só esses campos e{' '}
           <strong>não lemos</strong> convidados, descrição, local, links de reunião nem anexos. Lemos de um mês antes de
           hoje até quatro meses à frente.
         </li>
       </ul>
-      <p>
-        Os escopos de agenda são pedidos só quando você toca em “Conectar com o Google” em Preferências, nunca no login.
-        Se você marcar só um deles, o app funciona só com aquela parte.
-      </p>
+      <p>O escopo de agenda é pedido só quando você toca em “Conectar com o Google” em Preferências, nunca no login.</p>
 
       <h3>Como usamos</h3>
       <ul>
@@ -46,15 +38,9 @@ export const PRIVACY_GOOGLE_SECTION: LegalSection = {
           outra finalidade. Eles não podem ser editados no app: para mudar, edite no Google.
         </li>
         <li>
-          Agenda “Plantões”: enviamos ao seu Google os seus plantões atuais (os da sua escala, trocas e extras que você
-          aceitou; sem faltas, folgas nem plantões passados), cada um com um título curto (por exemplo “Plantão diurno ·
-          nome do grupo”), o horário e um lembrete nos horários que você escolheu nas Preferências. O nome do grupo vai
-          junto no título; nenhum dado de colegas é enviado.
+          Não enviamos nada ao Google: seus plantões ficam só no {APP_NAME}, e os avisos de plantão vêm do próprio app.
         </li>
-        <li>
-          A sincronização roda quando você pede (“Sincronizar agora”), quando sua escala muda e, de tempos em tempos, a
-          cada 15 minutos.
-        </li>
+        <li>A sincronização roda quando você pede (“Sincronizar agora”) e, de tempos em tempos, a cada 15 minutos.</li>
       </ul>
 
       <h3>Como armazenamos e protegemos</h3>
@@ -64,8 +50,7 @@ export const PRIVACY_GOOGLE_SECTION: LegalSection = {
         HTTPS. Se você ligar a integração, a credencial de acesso contínuo à sua agenda (o “refresh token” do Google) é
         guardada <strong>cifrada</strong>, no cofre do Supabase (Vault), apenas no servidor: nunca vai para o navegador
         nem fica numa tabela que o app consiga ler. Os eventos trazidos do Google ficam na sua agenda pessoal (tabela
-        protegida por RLS, só você acessa); o vínculo entre cada plantão e o evento criado no Google fica numa tabela
-        que só o servidor lê.
+        protegida por RLS, só você acessa).
       </p>
 
       <h3>Com quem compartilhamos</h3>
@@ -79,9 +64,7 @@ export const PRIVACY_GOOGLE_SECTION: LegalSection = {
       <ul>
         <li>
           Ao desligar a integração em Preferências, apagamos na hora os eventos que trouxemos do Google e a credencial
-          de acesso (e a revogamos no Google). O app pergunta se você quer remover também a agenda “Plantões” do seu
-          Google; se você preferir mantê-la, ela continua no seu Google até você apagá-la por lá, e o app deixa de mexer
-          nela.
+          de acesso (e a revogamos no Google). Nada é apagado nem alterado na sua agenda do Google.
         </li>
         <li>
           Você pode revogar o acesso do app à sua conta Google a qualquer momento em{' '}

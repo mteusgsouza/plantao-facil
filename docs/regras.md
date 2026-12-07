@@ -230,18 +230,19 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   transferência, devolução, folga ou escala. Antes de aceitar/confirmar, o próprio usuário vê um aviso de que tem
   outro compromisso no mesmo horário (com nome e horário, L-03/L-04) e decide. Vale para eventos criados no app e
   trazidos do Google Agenda.
-- **V-05** Google Agenda (integração opcional, ligada pelo usuário em Mais › Notificações › Preferências; A-18): mão
-  dupla. **Plantões → Google:** os plantões **atuais** (regras + trocas + extras aceitos; sem falta, atestado, folga nem
-  passados adiante) vão para uma agenda separada "Plantões" criada pelo app (`calendar.app.created`: o app só mexe nessa
-  agenda, nunca nas outras), com título curto ("Plantão diurno · grupo"), horário no fuso do grupo e lembretes `popup`
-  nos horários de N-01/N-02 (reserva do push). **Google → app:** os eventos da agenda principal (só título, horário e
-  dia inteiro; sem convidados, descrição nem local) entram na agenda pessoal (`calendar.events.readonly`), visíveis só
-  para o usuário (V-01) e usados só para mostrar e avisar (V-04). Evento importado é **só leitura no app** (não se edita
-  nem exclui; muda-se no Google; o app também não cria evento com origem Google). O consentimento é **incremental**: o
-  login pede só os escopos básicos e "Conectar com o Google" pede os de agenda. O refresh token fica cifrado no servidor
-  (Vault), nunca no navegador. **Desligar** apaga os eventos importados e o token (e o revoga no Google) e pergunta
-  "remover também a agenda Plantões do seu Google?"; **revogar** o acesso no Google faz a integração virar "desconectada"
-  com aviso na próxima sincronização (até 15 min), sem quebrar o app. Escopos e uso descritos na Política (V-03).
+- **V-05** Google Agenda (integração opcional, **só leitura**, ligada pelo usuário em Mais › Notificações › Preferências;
+  A-18; decisão do usuário em 2026-12-06): o app **importa** os eventos da agenda principal do Google (só título,
+  horário e dia inteiro; sem convidados, descrição nem local) para a agenda pessoal (`calendar.events.readonly`, o
+  **único** escopo de agenda), para a pessoa não cadastrar tudo à mão e o app avisar de conflito com plantão. Ficam
+  visíveis só para o usuário (V-01) e são usados só para mostrar e avisar (V-04). **O app não escreve nada no Google**:
+  plantões vivem só no app (fonte única) e os avisos vêm do próprio app (push e sininho, N-01/N-02). Evento importado
+  é **só leitura no app** (não se edita nem exclui; muda-se no Google; o app também não cria evento com origem
+  Google). O consentimento é **incremental**: o login pede só os escopos básicos e "Conectar com o Google" pede o de
+  agenda. O refresh token fica cifrado no servidor (Vault), nunca no navegador. Conectado = importando (sem opções);
+  sincroniza a cada 15 min ou em "Sincronizar agora". **Desligar** (confirmação simples) apaga os eventos importados e o
+  token e o revoga no Google, sem tocar na agenda do Google; **revogar** o acesso no Google faz a integração virar
+  "desconectada" com aviso na próxima sincronização (até 15 min), sem quebrar o app. Escopo e uso descritos na
+  Política (V-03).
 - **V-02** Membro comum não vê nada sobre plantões emendados de colegas (D-04).
 - **V-06** **Falta e atestado são dado de saúde sensível** (LGPD art. 11). Quem vê o **tipo** (falta ou atestado) e a
   **observação**: só a própria pessoa e os gerentes do grupo. Colegas comuns veem o plantão apenas como **"Ausente"**
@@ -326,7 +327,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 
 - **A-01** Fase 0 (mock só front-end, `src/lib/mock/`) **aprovada pelo usuário em 2026-12-01** como primeira versão do
   layout. Fases 1 (Auth Google + perfil) e 2 (grupos, membros, papéis e convites no Supabase, A-10) concluídas.
-  Fase 3 (escalas nos grupos reais, A-11), Fase 4 (agenda pessoal, A-13), Fase 5 (trocas, A-14), Fase 6 (faltas, atestados e folgas, A-15) e Fase 7 (extras, ofertas de extra, lotação e relatório com dados reais, A-16) e Fase 8 (notificações no banco, lembretes e Web Push, A-17) e Fase 9 (Google Agenda nos dois sentidos, A-18) concluídas. Os componentes do mock são a base: nada é jogado fora; telas trocam o mock por dados reais aos poucos.
+  Fase 3 (escalas nos grupos reais, A-11), Fase 4 (agenda pessoal, A-13), Fase 5 (trocas, A-14), Fase 6 (faltas, atestados e folgas, A-15) e Fase 7 (extras, ofertas de extra, lotação e relatório com dados reais, A-16) e Fase 8 (notificações no banco, lembretes e Web Push, A-17) e Fase 9 (Google Agenda, A-18; desde a 9b só leitura) concluídas. Os componentes do mock são a base: nada é jogado fora; telas trocam o mock por dados reais aos poucos.
 - **A-02** Telas validadas no mock antes do backend.
 - **A-03** Fluxo de trabalho: Opus planeja/revisa, subagentes Sonnet escrevem o código com briefs autocontidos;
   paralelismo só em pastas disjuntas.
@@ -497,43 +498,39 @@ insert/update` na tabela do evento, que chama `notify_user`/`notify_managers`: n
   vive em `notification_prefs`). Testes: `notifications_send_at.test.sql` e `notifications_events.test.sql` (pgTAP),
   `mergeNotifications.test.ts`, `remoteNotifications.test.ts`, `push.test.ts`, `merge.test.ts`.
 
-- **A-18** Google Agenda (Fase 9, `supabase/migrations/20261210000000_google_calendar.sql`, Edge Function `google-sync`,
-  `supabase/cron/google-sync.cron.sql`; V-05). **Consentimento:** `signInWithOAuth` do Supabase de novo, com `scopes`
-  (`calendar.app.created` + `calendar.events.readonly`), `access_type=offline`, `prompt=consent`,
-  `include_granted_scopes=true` e `login_hint`; escolhido porque `linkIdentity` não liga a mesma conta Google duas vezes
-  e um OAuth próprio exigiria o segredo do cliente no servidor do Next e outro redirect. A volta
-  (`/auth/callback?connect=google_calendar`, servidor) confere que a sessão é do mesmo usuário (outra conta Google →
-  sessão encerrada, nada guardado) e grava o `provider_refresh_token` pela RPC `save_google_connection`, que o põe no
-  **Supabase Vault**. **Tabelas:** `google_integrations` (RLS só do dono; sem grant em `vault_secret_id`, `calendar_id` e
-  `next_sync_at`; sem escrita direta), `google_event_links` (plantão ↔ evento, só servidor), e `personal_events` com
-  `external_id`/`external_updated_at` (único por usuário; `source = 'google'` ⇔ `external_id`; o app só edita/apaga os
-  `manual`, **decisão: importado é só leitura**). **RPCs** (`security definer`, `search_path ''`, sem `execute` para
-  `anon`): do app `save_google_connection`, `set_google_options` (desligar a importação apaga os importados),
-  `disconnect_google` (caminho garantido: apaga token e importados sem falar com o Google); internas (`service_role`)
-  `google_purge`, `google_get_refresh_token`, `google_claim_due`, `google_sync_shifts` (reaproveita `notif_user_shifts` +
-  `notif_reminder_at`: o lembrete do Google é o mesmo horário do push, N-05). **Fila (decisão):** triggers marcam
-  `next_sync_at = now()` do usuário afetado (escala, troca, falta/folga, extra, preferências de lembrete); o cron roda
-  a cada minuto, `google_claim_due` reivindica os vencidos e reagenda +15 min (então o import periódico e o retry de
-  falha são de 15 em 15 min). **Sincronização** (`_shared/googleSync.ts`, pura e testada com `fetch` simulado):
-  exporta com id de evento determinístico (idempotente), atualiza por hash do conteúdo, exclui o que saiu da lista
-  (passados ficam como histórico; ao desligar a exportação saem todos), recria a agenda se foi apagada e faz no máximo
-  200 escritas por rodada; importa a agenda principal (mês anterior até +4 meses, A-12) por `external_id`, só remove
-  com a listagem completa. `invalid_grant` → `google_purge` com aviso ("desconectada"). Permissão concedida pela metade
-  (`granted_scopes`) funciona só naquela parte e avisa. A Edge Function atende o app (JWT) e o cron
-  (`x-cron-secret`) e é deployada com `--no-verify-jwt`; client ID/secret só nos segredos dela (o mesmo cliente OAuth
-  do login). Cliente: `lib/google/` (escopos, estados, textos), cartão `views/notifications/GoogleCalendarCard`,
-  diálogo "remover também a agenda Plantões?". As preferências locais do mock `googleCalendarSync` e
-  `googleFreeBusyImport` foram removidas e o onboarding só informa (liga-se depois, em Preferências, porque o
-  consentimento é um redirecionamento). **Limites conhecidos:** edição manual de um evento na agenda "Plantões" é
-  sobrescrita só quando o plantão mudar; evento apagado à mão lá não volta até o plantão mudar; convites recusados no
-  Google ainda são importados (não lemos convidados, V-05). **Trava e nova tentativa (decisão, após o teste em
-  produção):** cada rodada pega `google_try_lock` (coluna `sync_lock_until`, expira em 3 min; também empurra o cron
-  15 min) e solta com `google_unlock`, então o app e o cron nunca sincronizam a mesma pessoa juntos (`busy` →
-  "Já estamos sincronizando"); `google_claim_due` pula quem está travado. As chamadas ao Google repetem até 3 vezes
-  com espera de 1 s, 2 s e 4 s em limite de taxa (403 `rateLimitExceeded`/`userRateLimitExceeded`, 429) e 5xx
-  (`_shared/googleRetry.ts`), porque a primeira sincronização perdia eventos logo após criar a agenda. Erros vão ao log
-  da função só como status e motivo do Google. Testes: `google_calendar.test.sql`, `google_sync_lock.test.sql`
-  (pgTAP) e `src/lib/google/*.test.ts` (Vitest).
+- **A-18** Google Agenda **só leitura** (Fase 9 e 9b; `supabase/migrations/20261210000000_google_calendar.sql`, depois
+  `20261213000000_google_import_only.sql`; Edge Function `google-sync`, `supabase/cron/google-sync.cron.sql`; V-05).
+  **Consentimento:** `signInWithOAuth` do Supabase de novo, com `scopes` (só `calendar.events.readonly`),
+  `access_type=offline`, `prompt=consent`, `include_granted_scopes=true` e `login_hint`; escolhido porque
+  `linkIdentity` não liga a mesma conta Google duas vezes e um OAuth próprio exigiria o segredo do cliente no servidor
+  do Next e outro redirect. A volta (`/auth/callback?connect=google_calendar`, servidor) confere que a sessão é do mesmo
+  usuário (outra conta Google → sessão encerrada, nada guardado) e grava o `provider_refresh_token` pela RPC
+  `save_google_connection`, que o põe no **Supabase Vault**. **Tabelas:** `google_integrations` (RLS só do dono; o app lê
+  só `user_id, status, granted_scopes, last_sync_at, last_error, updated_at`, sem grant em `vault_secret_id`,
+  `next_sync_at` e `sync_lock_until`; sem escrita direta) e `personal_events` com `external_id`/`external_updated_at`
+  (único por usuário; `source = 'google'` ⇔ `external_id`; o app só edita/apaga os `manual`, **decisão: importado é só
+  leitura**). **RPCs** (`security definer`, `search_path ''`, sem `execute` para `anon`): do app
+  `save_google_connection` e `disconnect_google` (caminho garantido: apaga token e importados sem falar com o Google);
+  internas (`service_role`) `google_purge(p_user, p_reason)`, `google_get_refresh_token`, `google_claim_due`,
+  `google_try_lock`, `google_unlock`. **Fila (decisão):** só o relógio: o cron roda a cada minuto, `google_claim_due`
+  reivindica os vencidos (`next_sync_at <= now()`, sem trava) e reagenda +15 min; não há mais triggers que marquem a
+  pessoa a cada mudança de escala. **Sincronização** (`_shared/googleSync.ts`, pura e testada com `fetch` simulado):
+  importa a agenda principal (mês anterior até +4 meses, A-12) por `external_id`, só remove com a listagem completa.
+  `invalid_grant` → `google_purge` com aviso ("desconectada"). Sem a permissão de leitura (`granted_scopes`) o status
+  vira `error` com aviso. A Edge Function atende o app (JWT: `sync` e `disconnect`) e o cron (`x-cron-secret`) e é
+  deployada com `--no-verify-jwt`; client ID/secret só nos segredos dela (o mesmo cliente OAuth do login). Cliente:
+  `lib/google/` (escopo, estados, textos), cartão `views/notifications/GoogleCalendarCard` e diálogo simples de
+  desconexão. O onboarding só informa (liga-se depois, em Preferências, porque o consentimento é um redirecionamento).
+  **`import_enabled` e `export_enabled` saíram** (migration `…213`): conectado = importando; quem tinha a importação
+  desligada foi desconectado na migration. **Limites conhecidos:** convites recusados no Google ainda são importados
+  (não lemos convidados, V-05); agendas "Plantões" criadas antes da 9b ficam no Google da pessoa (sem o escopo antigo o
+  app não consegue apagá-las: a pessoa apaga por lá). **Trava e nova tentativa:** cada rodada pega `google_try_lock`
+  (coluna `sync_lock_until`, expira em 3 min; também empurra o cron 15 min) e solta com `google_unlock`, então o app e
+  o cron nunca sincronizam a mesma pessoa juntos (`busy` → "Já estamos sincronizando"). As chamadas ao Google repetem
+  até 3 vezes com espera de 1 s, 2 s e 4 s em limite de taxa (403 `rateLimitExceeded`/`userRateLimitExceeded`, 429) e
+  5xx (`_shared/googleRetry.ts`). Erros vão ao log da função só como status e motivo do Google. Testes:
+  `google_calendar.test.sql`, `google_sync_lock.test.sql`, `google_cron_toggle.test.sql` (pgTAP) e
+  `src/lib/google/*.test.ts` (Vitest).
 - **A-19** Agendamentos econômicos (`supabase/migrations/20261211000000_google_cron_toggle.sql`, `supabase/cron/*.sql`).
   **Decisão (pedido do usuário):** o job `google-sync` só fica **ativo** enquanto houver ao menos uma agenda conectada:
   a trigger de `google_integrations` (insert, delete ou mudança de `status`) chama `google_sync_cron_refresh()`, que
@@ -565,39 +562,40 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 
 ## Decisões substituídas
 
-| Antes                                                                                   | Agora                                                                         | Ref.      |
-| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------- |
-| Nome "Escala", ícone de calendário genérico                                             | "Meu Plantão" com logo dia/noite (M-01, M-02)                                 | `da0ce6d` |
-| "Aceitar gera uma dobra de 24h (07h → 07h)"                                             | Frase explicando a emenda com dia e hora (L-02, L-03)                         | `6e3026d` |
-| Gerente via "em dobra" / "disponível para dobra"                                        | "24h seguidas" / "pode emendar com outro plantão" (D-04, L-02)                | —         |
-| Conceito de "turma" no cadastro de escala                                               | "Hoje ou amanhã" no 12x36 / "próximo plantão" (P-03)                          | `da949b7` |
-| Selo de dobra sobreposto na célula                                                      | Chip compacto "24h" (D-03)                                                    | `714f290` |
-| Hoje como círculo no número                                                             | Célula inteira contornada (C-02)                                              | `1f44df1` |
-| Checkbox/radio nativos                                                                  | `SelectableRow` (C-05)                                                        | `19ca471` |
-| Evento pessoal bloqueava troca/extra; outros viam "indisponível"                        | Só aviso ao próprio usuário; invisível aos outros (V-01, V-04)                | —         |
-| Google Agenda só exportava plantões (+ freebusy opcional)                               | Mão dupla: exporta plantões e traz eventos do usuário (V-05)                  | —         |
-| Usuário logado herdava os grupos e plantões do usuário de exemplo `u1`                  | Começa limpo; exemplo só por "Carregar dados de exemplo" (A-09)               | —         |
-| "Dobra" permitido como termo de código/comentário                                       | Termo banido do projeto inteiro (L-02)                                        | —         |
-| "Ver como: Membro/Gerente" visível para todos (G-02)                                    | Só em ambiente local; em produção a visão segue o papel (G-02)                | —         |
-| Convite achava grupos de exemplo do mock em qualquer ambiente (G-08)                    | Código procurado no Supabase; exemplo só em ambiente local                    | —         |
-| Grupo real (Fase 2): mudança de escala aplicava direto e só local (G-05)                | Pedido com aprovação do gerente no banco; gerente aplica direto (A-11)        | —         |
-| Grupo real: cada pessoa só via os próprios plantões (A-10, provisório)                  | Regras no banco; todos do grupo veem os plantões de todos (A-11)              | —         |
-| Aprovar entrada gerava a escala local no aparelho (`jr-<id>`)                           | `decide_join_request` cria a regra no banco (A-11)                            | —         |
-| Compromissos pessoais só no `localStorage` do aparelho (A-04, A-09)                     | Guardados na conta (`personal_events`), só o dono vê (A-13)                   | —         |
-| "Hoje" fixo do mock (2026-12-01 09:00) e janela de geração fixa (`SEED_FROM`/`SEED_TO`) | Relógio real e janela relativa a hoje (A-12)                                  | —         |
-| Trocas, desfazer e pedir de volta só locais (o colega nunca via o pedido)               | Pedidos, plantões trocados e cadeia no banco; aceite transacional (A-14)      | —         |
-| Mensagem opcional na troca comum (T-04) e antecedência só em desfazer/devolver (T-05)   | Mensagem obrigatória e antecedência em todo pedido de grupo real (T-04, T-05) | —         |
-| Mesclagem preservava plantões com troca local de grupo real (A-11)                      | Trocas locais de grupo real descartadas; o banco decide (T-08, A-14)          | —         |
-| Faltas, atestados e folgas de grupo real só no aparelho (T-08, A-11)                    | No banco; locais de grupo real descartados; tipo só para a pessoa e gerentes  | —         |
-| Colegas viam "falta" ou "atestado" do plantão de outro (mock)                           | Colegas comuns veem só "Ausente" (V-06)                                       | —         |
-| Anexo de atestado simulado em qualquer grupo                                            | Sem anexo em grupo real; só nos grupos de exemplo (V-06)                      | —         |
-| Extras e ofertas de extra só locais; convite simulado pelo gerente                      | No banco, com aceite transacional; cada pessoa responde por si (E-04, A-16)   | —         |
-| Extras locais de grupo real preservados na mesclagem (A-11)                             | Descartados; o banco manda (T-08, A-16)                                       | —         |
-| Notificações criadas no estado local de quem agiu (o colega nunca recebia)              | Criadas no servidor, na transação do evento, para a pessoa certa (N-06, A-17) | —         |
-| Preferências de aviso e silêncio só no aparelho (e `profiles.quiet_*`)                  | `notification_prefs` no banco; as locais sobem uma vez (A-17)                 | —         |
-| Lembrete de plantão calculado só no cliente                                             | Gerado pelo servidor de hora em hora, idempotente, com push (N-06, A-17)      | —         |
-| Falta/atestado: aviso ao gerente mostrava o tipo (mock)                                 | Aviso nunca diz o tipo: "Ausência registrada" (N-07, V-06)                    | —         |
-| Switches locais "Sincronizar" e "Importar horários ocupados" (mock, sem efeito)         | Integração real por consentimento incremental, mão dupla (V-05, A-18)         | —         |
-| Política descrevia a integração como planejada e citava o "local" do evento             | Escopos exatos; só título, horário e dia inteiro lidos (V-03, A-18)           | —         |
-| Onboarding ligava o Google Agenda com um switch                                         | Só informa; liga em Preferências (redirecionamento de consentimento, A-18)    | —         |
-| O app editava e apagava qualquer compromisso próprio (A-13)                             | Só os `manual`; importado do Google é só leitura (A-13, A-18)                 | —         |
+| Antes                                                                                                              | Agora                                                                                                                                                                                             | Ref.      |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Nome "Escala", ícone de calendário genérico                                                                        | "Meu Plantão" com logo dia/noite (M-01, M-02)                                                                                                                                                     | `da0ce6d` |
+| "Aceitar gera uma dobra de 24h (07h → 07h)"                                                                        | Frase explicando a emenda com dia e hora (L-02, L-03)                                                                                                                                             | `6e3026d` |
+| Gerente via "em dobra" / "disponível para dobra"                                                                   | "24h seguidas" / "pode emendar com outro plantão" (D-04, L-02)                                                                                                                                    | —         |
+| Conceito de "turma" no cadastro de escala                                                                          | "Hoje ou amanhã" no 12x36 / "próximo plantão" (P-03)                                                                                                                                              | `da949b7` |
+| Selo de dobra sobreposto na célula                                                                                 | Chip compacto "24h" (D-03)                                                                                                                                                                        | `714f290` |
+| Hoje como círculo no número                                                                                        | Célula inteira contornada (C-02)                                                                                                                                                                  | `1f44df1` |
+| Checkbox/radio nativos                                                                                             | `SelectableRow` (C-05)                                                                                                                                                                            | `19ca471` |
+| Evento pessoal bloqueava troca/extra; outros viam "indisponível"                                                   | Só aviso ao próprio usuário; invisível aos outros (V-01, V-04)                                                                                                                                    | —         |
+| Google Agenda só exportava plantões (+ freebusy opcional)                                                          | Só leitura: traz eventos do usuário; nada é escrito no Google (V-05)                                                                                                                              | —         |
+| Usuário logado herdava os grupos e plantões do usuário de exemplo `u1`                                             | Começa limpo; exemplo só por "Carregar dados de exemplo" (A-09)                                                                                                                                   | —         |
+| "Dobra" permitido como termo de código/comentário                                                                  | Termo banido do projeto inteiro (L-02)                                                                                                                                                            | —         |
+| "Ver como: Membro/Gerente" visível para todos (G-02)                                                               | Só em ambiente local; em produção a visão segue o papel (G-02)                                                                                                                                    | —         |
+| Convite achava grupos de exemplo do mock em qualquer ambiente (G-08)                                               | Código procurado no Supabase; exemplo só em ambiente local                                                                                                                                        | —         |
+| Grupo real (Fase 2): mudança de escala aplicava direto e só local (G-05)                                           | Pedido com aprovação do gerente no banco; gerente aplica direto (A-11)                                                                                                                            | —         |
+| Grupo real: cada pessoa só via os próprios plantões (A-10, provisório)                                             | Regras no banco; todos do grupo veem os plantões de todos (A-11)                                                                                                                                  | —         |
+| Aprovar entrada gerava a escala local no aparelho (`jr-<id>`)                                                      | `decide_join_request` cria a regra no banco (A-11)                                                                                                                                                | —         |
+| Compromissos pessoais só no `localStorage` do aparelho (A-04, A-09)                                                | Guardados na conta (`personal_events`), só o dono vê (A-13)                                                                                                                                       | —         |
+| "Hoje" fixo do mock (2026-12-01 09:00) e janela de geração fixa (`SEED_FROM`/`SEED_TO`)                            | Relógio real e janela relativa a hoje (A-12)                                                                                                                                                      | —         |
+| Trocas, desfazer e pedir de volta só locais (o colega nunca via o pedido)                                          | Pedidos, plantões trocados e cadeia no banco; aceite transacional (A-14)                                                                                                                          | —         |
+| Mensagem opcional na troca comum (T-04) e antecedência só em desfazer/devolver (T-05)                              | Mensagem obrigatória e antecedência em todo pedido de grupo real (T-04, T-05)                                                                                                                     | —         |
+| Mesclagem preservava plantões com troca local de grupo real (A-11)                                                 | Trocas locais de grupo real descartadas; o banco decide (T-08, A-14)                                                                                                                              | —         |
+| Faltas, atestados e folgas de grupo real só no aparelho (T-08, A-11)                                               | No banco; locais de grupo real descartados; tipo só para a pessoa e gerentes                                                                                                                      | —         |
+| Colegas viam "falta" ou "atestado" do plantão de outro (mock)                                                      | Colegas comuns veem só "Ausente" (V-06)                                                                                                                                                           | —         |
+| Anexo de atestado simulado em qualquer grupo                                                                       | Sem anexo em grupo real; só nos grupos de exemplo (V-06)                                                                                                                                          | —         |
+| Extras e ofertas de extra só locais; convite simulado pelo gerente                                                 | No banco, com aceite transacional; cada pessoa responde por si (E-04, A-16)                                                                                                                       | —         |
+| Extras locais de grupo real preservados na mesclagem (A-11)                                                        | Descartados; o banco manda (T-08, A-16)                                                                                                                                                           | —         |
+| Notificações criadas no estado local de quem agiu (o colega nunca recebia)                                         | Criadas no servidor, na transação do evento, para a pessoa certa (N-06, A-17)                                                                                                                     | —         |
+| Preferências de aviso e silêncio só no aparelho (e `profiles.quiet_*`)                                             | `notification_prefs` no banco; as locais sobem uma vez (A-17)                                                                                                                                     | —         |
+| Lembrete de plantão calculado só no cliente                                                                        | Gerado pelo servidor de hora em hora, idempotente, com push (N-06, A-17)                                                                                                                          | —         |
+| Falta/atestado: aviso ao gerente mostrava o tipo (mock)                                                            | Aviso nunca diz o tipo: "Ausência registrada" (N-07, V-06)                                                                                                                                        | —         |
+| Switches locais "Sincronizar" e "Importar horários ocupados" (mock, sem efeito)                                    | Integração real por consentimento incremental (V-05, A-18)                                                                                                                                        | —         |
+| Política descrevia a integração como planejada e citava o "local" do evento                                        | Escopos exatos; só título, horário e dia inteiro lidos (V-03, A-18)                                                                                                                               | —         |
+| Onboarding ligava o Google Agenda com um switch                                                                    | Só informa; liga em Preferências (redirecionamento de consentimento, A-18)                                                                                                                        | —         |
+| O app editava e apagava qualquer compromisso próprio (A-13)                                                        | Só os `manual`; importado do Google é só leitura (A-13, A-18)                                                                                                                                     | —         |
+| Google Agenda de mão dupla: exportava plantões (`calendar.app.created`), com opções, vínculos e triggers de "sujo" | Só importação (`calendar.events.readonly`). Motivo: plantões só no app, fonte única; exportar criava uma segunda agenda para manter atualizada sem necessidade; avisos já vêm do app (V-05, A-18) | 9b        |

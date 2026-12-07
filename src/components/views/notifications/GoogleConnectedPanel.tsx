@@ -2,22 +2,14 @@
 
 import { RefreshCw } from 'lucide-react';
 import type { ComponentProps } from 'react';
-import { SettingSwitchRow } from '@/components/common/SettingRow';
 import { Button } from '@/components/ui/button';
-import {
-  lastSyncLabel,
-  scopeGranted,
-  SCOPE_EXPORT,
-  SCOPE_IMPORT,
-  type GoogleIntegrationRow,
-} from '@/lib/google/integration';
+import { lastSyncLabel, scopeGranted, SCOPE_IMPORT, type GoogleIntegrationRow } from '@/lib/google/integration';
 import { now } from '@/lib/clock';
 import { cn } from '@/lib/utils';
 
 export interface GoogleConnectedPanelProps extends Omit<ComponentProps<'div'>, 'children'> {
   row: GoogleIntegrationRow;
   busy: boolean;
-  onOptions: (opts: { exportEnabled: boolean; importEnabled: boolean }) => void;
   onSync: () => void;
   onDisconnect: () => void;
 }
@@ -26,32 +18,18 @@ export interface GoogleConnectedPanelProps extends Omit<ComponentProps<'div'>, '
 export function GoogleConnectedPanel({
   row,
   busy,
-  onOptions,
   onSync,
   onDisconnect,
   className,
   ...props
 }: GoogleConnectedPanelProps) {
-  const exportOn = row.export_enabled && scopeGranted(row, SCOPE_EXPORT);
-  const importOn = row.import_enabled && scopeGranted(row, SCOPE_IMPORT);
+  const reading = scopeGranted(row, SCOPE_IMPORT);
   return (
-    <div data-slot="google-connected-panel" {...props} className={cn('pb-3', className)}>
-      <div className="divide-y">
-        <SettingSwitchRow
-          title="Enviar meus plantões ao Google"
-          description="Fica numa agenda separada chamada Plantões, com lembrete. O app não mexe nas suas outras agendas."
-          checked={exportOn}
-          disabled={busy}
-          onCheckedChange={(v) => onOptions({ exportEnabled: v, importEnabled: row.import_enabled })}
-        />
-        <SettingSwitchRow
-          title="Trazer meus eventos do Google"
-          description="Aparecem na sua agenda pessoal, só para você. O app só avisa quando baterem com um plantão."
-          checked={importOn}
-          disabled={busy}
-          onCheckedChange={(v) => onOptions({ exportEnabled: row.export_enabled, importEnabled: v })}
-        />
-      </div>
+    <div data-slot="google-connected-panel" data-reading={reading} {...props} className={cn('pb-3', className)}>
+      <p className="mt-1 text-sm">Conectado: seus eventos do Google aparecem na Agenda pessoal, só para você.</p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        O app só lê título, horário e dia inteiro da sua agenda principal. Nada é escrito no seu Google.
+      </p>
       {row.last_error ? (
         <p data-slot="google-warning" role="alert" className="tone-warn mt-2 rounded-lg border p-3 text-sm">
           {row.last_error}

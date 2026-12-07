@@ -17,7 +17,7 @@ export async function fetchGoogleIntegration(): Promise<GoogleIntegrationRow | n
   return data ?? null;
 }
 
-/** Abre o consentimento do Google com os escopos de agenda; volta em `/auth/callback?connect=google_calendar`. */
+/** Abre o consentimento do Google com o escopo de leitura da agenda; volta em `/auth/callback?connect=google_calendar`. */
 export async function connectGoogle(email?: string | null) {
   return supabaseBrowser().auth.signInWithOAuth(connectOAuthOptions({ origin: window.location.origin, email }));
 }
@@ -32,26 +32,14 @@ export async function syncGoogleNow(): Promise<SyncOutcome> {
   return { ok: !data?.error, error: data?.error ?? undefined, status: data?.status };
 }
 
-export async function setGoogleOptionsRemote(opts: { exportEnabled: boolean; importEnabled: boolean }) {
-  const { error } = await supabaseBrowser().rpc('set_google_options', {
-    p_export: opts.exportEnabled,
-    p_import: opts.importEnabled,
-  });
-  return error ? { ok: false, error: error.message } : { ok: true };
-}
-
 /**
- * Desliga: a Edge Function revoga o acesso no Google, apaga (se pedido) a agenda "Plantões" e limpa token e eventos
- * importados. Se ela não responder, a RPC `disconnect_google` faz a limpeza local (a agenda no Google fica).
+ * Desliga: a Edge Function revoga o acesso no Google e limpa token e eventos importados (nada é apagado nem escrito na
+ * agenda do Google). Se ela não responder, a RPC `disconnect_google` faz a limpeza local.
  */
-export async function disconnectGoogleRemote(deleteCalendar: boolean) {
+export async function disconnectGoogleRemote() {
   const supabase = supabaseBrowser();
-  const { data, error } = await supabase.functions.invoke<{ calendarDeleted?: boolean }>('google-sync', {
-    body: { action: 'disconnect', deleteCalendar },
-  });
-  if (!error) return { ok: true, calendarDeleted: data?.calendarDeleted === true, fallback: false };
+  const { error } = await supabase.functions.invoke('google-sync', { body: { action: 'disconnect' } });
+  if (!error) return { ok: true, fallback: false };
   const { error: rpcError } = await supabase.rpc('disconnect_google');
-  return rpcError
-    ? { ok: false, calendarDeleted: false, fallback: true, error: rpcError.message }
-    : { ok: true, calendarDeleted: false, fallback: true };
+  return rpcError ? { ok: false, fallback: true, error: rpcError.message } : { ok: true, fallback: true };
 }

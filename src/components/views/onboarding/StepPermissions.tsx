@@ -33,7 +33,7 @@ export function StepPermissions({ notif, onNotif, showGcal = true, className, ..
           variant="card"
           icon={<CalendarCheck className="size-5" />}
           title="Google Agenda (opcional)"
-          description="Depois você pode enviar seus plantões para uma agenda Plantões no seu Google e trazer seus eventos para cá, só para você. Para ligar: Mais › Notificações › Preferências."
+          description="Depois você pode trazer os compromissos da sua agenda do Google para cá, só para você e só para leitura: o app não escreve nada no seu Google. Para ligar: Mais › Notificações › Preferências."
         >
           <span className="sr-only">Disponível em Preferências</span>
         </SettingRow>
