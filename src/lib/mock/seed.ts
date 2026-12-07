@@ -1,4 +1,5 @@
 import { generateShifts } from '../schedule/generate';
+import { CURRENT_USER_ID, defaultPrefs } from './emptyState';
 import type {
   Absence,
   AppNotification,
@@ -8,7 +9,6 @@ import type {
   GroupMember,
   LeaveRequest,
   MockState,
-  NotificationPrefs,
   PatternRequest,
   PersonalEvent,
   SchedulePattern,
@@ -19,11 +19,10 @@ import type {
 } from '../types';
 
 /**
- * Data de referência dos dados de exemplo (2026-12-01 09:00, horário local): o seed é montado em torno dela.
+ * Data de referência dos dados de exemplo (fixture dos testes, não é usado pela UI) (2026-12-01 09:00, horário local): o seed é montado em torno dela.
  * Não é o "hoje" do app (esse é o relógio de `lib/clock`); serve de data fixa para os testes (`src/test/setup.ts`).
  */
 export const SEED_NOW = new Date(2026, 11, 1, 9, 0);
-export const CURRENT_USER_ID = 'u1';
 /** Janela em que o seed gera as escalas de exemplo: [SEED_FROM, SEED_TO). */
 const SEED_FROM = new Date(2026, 10, 1);
 const SEED_TO = new Date(2027, 2, 1);
@@ -792,16 +791,9 @@ const notifications: AppNotification[] = [
   },
 ];
 
-export const defaultPrefs: NotificationPrefs = {
-  quietStart: '22:00',
-  quietEnd: '07:00',
-  dayShiftReminder: 'eve_20h',
-  nightShiftReminder: 'same_day_15h',
-  allowUrgent: true,
-  postNightSilence: true,
-};
+export { CURRENT_USER_ID, defaultPrefs };
 
-/** Gera um estado inicial novo (clone profundo, seguro para mutar/serializar). */
+/** Gera um estado inicial novo (fixture de teste: nunca chega à UI) (clone profundo, seguro para mutar/serializar). */
 export function createSeedState(): MockState {
   return structuredClone({
     users,

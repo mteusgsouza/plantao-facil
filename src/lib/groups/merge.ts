@@ -2,7 +2,7 @@ import { mergePersonalEvents } from '../agenda/personalEvents';
 import { hhmmFromTime } from '../auth/profile';
 import { now as clockNow } from '../clock';
 import { windowStart } from '../schedule/window';
-import { CURRENT_USER_ID } from '../mock/seed';
+import { CURRENT_USER_ID } from '../mock/emptyState';
 import type { Group, GroupColor, GroupMember, MockState, PatternRequest, User } from '../types';
 import { toLocalUserId } from './ids';
 import { applyAbsenceTypes, mergeAbsences } from './mergeAbsences';
@@ -65,7 +65,7 @@ function toRequest(r: JoinRequestRow, kind: PatternRequest['kind'], authUserId: 
   };
 }
 
-/** Upsert dos perfis visíveis em `users` (o usuário logado, `u1`, só ganha a foto se vier). */
+/** Upsert dos perfis visíveis em `users` (o usuário logado, `u1`, ganha nome e foto do perfil; sem nome mantém o atual). */
 function mergeUsers(users: User[], people: PersonRow[], authUserId: string): User[] {
   const out = [...users];
   for (const p of people) {
@@ -76,7 +76,7 @@ function mergeUsers(users: User[], people: PersonRow[], authUserId: string): Use
       const cur = out[i];
       out[i] =
         id === CURRENT_USER_ID
-          ? { ...cur, avatarUrl: p.avatar_url ?? cur.avatarUrl }
+          ? { ...cur, name: p.full_name?.trim() || cur.name, avatarUrl: p.avatar_url ?? cur.avatarUrl }
           : { ...cur, name, avatarUrl: p.avatar_url ?? undefined };
     } else
       out.push({ id, name, email: '', avatarUrl: p.avatar_url ?? undefined, quietStart: '22:00', quietEnd: '06:00' });
@@ -92,7 +92,7 @@ function mergeUsers(users: User[], people: PersonRow[], authUserId: string): Use
  * folga de grupo real também (A-15, `mergeAbsences`); extras, plantões extra e ofertas de extra também (A-16,
  * `mergeExtras`); trocas, faltas, folgas e extras locais de grupo real são descartados (T-08). Os compromissos do usuário vêm do
  * banco (`mergePersonalEvents`, A-13), com os locais ainda não enviados preservados. As notificações vencidas e as preferências
- * de aviso também vêm do banco (A-17); as notificações locais (grupos de exemplo) ficam.
+ * de aviso também vêm do banco (A-17); as notificações locais ficam.
  */
 export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: string, now?: Date): MockState {
   const oldRemote = new Set(state.groups.filter((g) => g.remote).map((g) => g.id));

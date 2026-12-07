@@ -3,7 +3,7 @@ import { generateShifts } from '../../schedule/generate';
 import { generationWindow } from '../../schedule/window';
 import { isAvailable } from '../../schedule/availability';
 import type { MockState, PatternDraft, SchedulePattern } from '../../types';
-import { CURRENT_USER_ID } from '../seed';
+import { CURRENT_USER_ID } from '../emptyState';
 import { nowDate } from './base';
 
 export interface CreatePatternInput extends PatternDraft {

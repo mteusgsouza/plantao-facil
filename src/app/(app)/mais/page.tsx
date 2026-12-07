@@ -15,7 +15,6 @@ import {
 import { PageHeader } from '@/components/common/PageHeader';
 import { ThemePicker } from '@/components/common/ThemePicker';
 import { UserAvatar } from '@/components/common/UserAvatar';
-import { MockDataButtons } from '@/components/views/more/MockDataButtons';
 import { MANAGER_NAV } from '@/components/shell/nav';
 import { SignOutButton } from '@/components/shell/SignOutButton';
 import { withProfile } from '@/lib/auth/profile';
@@ -84,7 +83,6 @@ export default function MaisPage() {
           : null}
       </ul>
       <div className="mt-4 flex flex-col gap-2">
-        <MockDataButtons className="contents" />
         <SignOutButton />
       </div>
       <p className="mt-4 text-center text-xs text-muted-foreground">

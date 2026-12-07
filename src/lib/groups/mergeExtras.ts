@@ -73,7 +73,7 @@ export function toExtraOffer(row: ExtraOfferRow, authUserId: string): ExtraOffer
 
 /**
  * Extras, plantões extra aceitos e ofertas de extra de grupo real vêm do banco (A-16). Os locais de grupo real
- * (feitos antes da Fase 7, nunca vistos pelos colegas) são descartados (T-08); os dos grupos de exemplo ficam.
+ * (feitos antes da Fase 7, nunca vistos pelos colegas) são descartados (T-08); os locais de outros grupos ficam.
  */
 export function mergeExtras(
   state: MockState,

@@ -1,11 +1,11 @@
-import { CURRENT_USER_ID } from '../mock/seed';
+import { CURRENT_USER_ID } from '../mock/emptyState';
 import type { PersonalEventRow } from '../groups/rows';
 import type { PersonalEvent } from '../types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (id: string): boolean => UUID.test(id);
 
-/** Compromissos criados no app antes da Fase 4 (`newId('pe')`); os do seed (`pe1`…) são só de exemplo. */
+/** Compromissos criados no app antes da Fase 4 (`newId('pe')`). */
 const isLegacyLocalId = (id: string): boolean => id.startsWith('pe_');
 
 const TITLE_MAX = 120;
@@ -59,7 +59,7 @@ export interface MergeEventsInput {
 
 /**
  * Compromissos do usuário logado = os do banco + os locais que ainda não subiram (pendentes e antigos sem uuid).
- * Pura e idempotente. Os de outros usuários (exemplo) não mudam. Sem `rows` (não buscados) nada muda.
+ * Pura e idempotente. Os de outros usuários não mudam. Sem `rows` (não buscados) nada muda.
  */
 export function mergePersonalEvents({ local, rows, authUserId, from }: MergeEventsInput): PersonalEvent[] {
   if (!rows) return local;

@@ -1,6 +1,6 @@
 import { computeEventSendAt } from '../../notifications/computeSendAt';
 import type { AppNotification, MockState } from '../../types';
-import { CURRENT_USER_ID } from '../seed';
+import { CURRENT_USER_ID } from '../emptyState';
 import { notif, type NotifInput } from './base';
 
 /**

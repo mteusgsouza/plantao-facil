@@ -1,5 +1,5 @@
 import type { Group, MockState, NotificationPrefs, Role } from '../../types';
-import { CURRENT_USER_ID } from '../seed';
+import { CURRENT_USER_ID } from '../emptyState';
 
 export const markNotificationRead = (s: MockState, id: string): MockState => ({
   ...s,

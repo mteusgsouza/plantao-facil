@@ -19,7 +19,7 @@ export interface SwapSendResult {
   error?: string;
 }
 
-/** Versões só-mock (grupo de exemplo); o store as fornece. */
+/** Versões só-mock (sem grupo real); o store as fornece. */
 export interface SwapMockFallbacks {
   requestSwap: (input: RequestSwapInput) => string;
   requestUndo: (input: Omit<RequestUndoInput, 'userId' | 'now'>) => string;
@@ -41,7 +41,7 @@ const OK: ActionResult = { ok: true };
 
 /**
  * Trocas, desfazer e pedir de volta: em grupo real (plantão ou pedido com id de regra do banco) vão ao Supabase, onde o
- * aceite é uma transação (A-14); nos grupos de exemplo seguem o mock. Depois de cada chamada o snapshot é recarregado.
+ * aceite é uma transação (A-14); sem grupo real seguem o mock local. Depois de cada chamada o snapshot é recarregado.
  */
 export function createRemoteSwapActions(d: RemoteSwapDeps) {
   const remoteShift = (shiftId: string) => !!d.getAuthUserId() && isRemoteShiftId(shiftId);

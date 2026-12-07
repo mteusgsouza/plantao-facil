@@ -1,5 +1,5 @@
 import { hhmmFromTime } from '../auth/profile';
-import { CURRENT_USER_ID } from '../mock/seed';
+import { CURRENT_USER_ID } from '../mock/emptyState';
 import type { AppNotification, NotificationPrefs } from '../types';
 import type { NotificationPrefsRow, NotificationRow } from './rows';
 
@@ -23,7 +23,7 @@ export function toAppNotification(row: NotificationRow): AppNotification {
   };
 }
 
-/** As do banco substituem as da mesclagem anterior; as locais (exemplo) ficam. Sem busca (`undefined`) nada muda. */
+/** As do banco substituem as da mesclagem anterior; as locais ficam. Sem busca (`undefined`) nada muda. */
 export function mergeNotifications(local: AppNotification[], rows: NotificationRow[] | undefined): AppNotification[] {
   if (!rows) return local;
   return [...local.filter((n) => !isRemoteNotificationId(n.id)), ...rows.map(toAppNotification)];

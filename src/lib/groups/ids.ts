@@ -1,4 +1,4 @@
-import { CURRENT_USER_ID } from '../mock/seed';
+import { CURRENT_USER_ID } from '../mock/emptyState';
 
 /** uuid do Auth → id usado no estado do mock (o usuário logado vira `u1`). */
 export const toLocalUserId = (id: string, authUserId: string): string => (id === authUserId ? CURRENT_USER_ID : id);

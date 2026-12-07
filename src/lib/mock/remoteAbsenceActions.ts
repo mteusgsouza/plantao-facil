@@ -12,7 +12,7 @@ import type { DecideLeaveInput, MarkAbsenceInput, RequestLeaveInput } from './ac
 import type { ActionResult } from './persist';
 import type { SwapSendResult } from './remoteSwapActions';
 
-/** Versões só-mock (grupo de exemplo); o store as fornece. */
+/** Versões só-mock (sem grupo real); o store as fornece. */
 export interface AbsenceMockFallbacks {
   markAbsence: (input: MarkAbsenceInput) => string;
   clearAbsence: (shiftId: string) => void;
@@ -33,7 +33,7 @@ const OK: ActionResult = { ok: true };
 
 /**
  * Faltas, atestados e pedidos de folga: em grupo real (plantão com id de regra do banco, ou pedido de grupo `remote`)
- * vão ao Supabase, onde a aprovação da folga é uma transação (A-15); nos grupos de exemplo seguem o mock. Depois de
+ * vão ao Supabase, onde a aprovação da folga é uma transação (A-15); sem grupo real seguem o mock local. Depois de
  * cada chamada o snapshot é recarregado. Sem anexo de atestado em grupo real (dado de saúde, V-06).
  */
 export function createRemoteAbsenceActions(d: RemoteAbsenceDeps) {

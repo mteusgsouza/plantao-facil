@@ -63,11 +63,8 @@ export async function approveNextScale(page: Page) {
   await expect(page.getByText(/Escala aprovada/)).toBeVisible();
 }
 
-/** Garante a visão de gerente numa tela da área do gerente (o botão só aparece se ela ainda não estiver ativa). */
+/** Espera a área do gerente (a visão segue o papel no grupo ativo: o menu de gerente é o sinal). */
 export async function ensureManagerView(page: Page) {
-  const enter = page.getByRole('button', { name: 'Ver como gerente' });
   const marker = page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Lotação' });
-  await enter.or(marker).waitFor();
-  if (await enter.isVisible()) await enter.click();
   await expect(marker).toBeVisible();
 }

@@ -2,28 +2,27 @@ import { describe, expect, it } from 'vitest';
 import {
   acceptSwapResult,
   effectiveActiveGroupId,
-  examplePersisted,
   initialPersisted,
   parsePersisted,
   respondExtraResult,
   STORAGE_KEY,
 } from './persist';
 import { CURRENT_USER_ID, createSeedState } from './seed';
+
+const examplePersisted = () => ({ state: createSeedState(), activeGroupId: 'g1' });
 import { groupsForUser } from './selectors';
 
 describe('parsePersisted', () => {
   it('sem valor, JSON inválido ou formato errado volta ao começo limpo', () => {
     for (const raw of [null, '', '{nope', '{}', '{"state":{"users":[]}}', 'null']) {
       const p = parsePersisted(raw);
-      expect(p.viewAs).toBe('member');
-      expect(p.activeGroupId).toBe('g1');
-      expect(p.state.shifts.length).toBeGreaterThan(0);
+      expect(p.activeGroupId).toBe('');
+      expect(p.state).toEqual(initialPersisted().state);
     }
   });
   it('aceita um estado salvo válido', () => {
-    const saved = { ...initialPersisted(), viewAs: 'manager' as const, activeGroupId: 'g2' };
+    const saved = { ...initialPersisted(), activeGroupId: 'g2' };
     const p = parsePersisted(JSON.stringify(saved));
-    expect(p.viewAs).toBe('manager');
     expect(p.activeGroupId).toBe('g2');
   });
 });
@@ -81,22 +80,21 @@ describe('resultados de actions', () => {
 describe('parsePersisted: versão antiga sem pedidos de escala', () => {
   it('volta ao começo limpo', () => {
     const old = { ...initialPersisted(), state: { ...createSeedState(), patternRequests: undefined } };
-    expect(parsePersisted(JSON.stringify(old)).state.patternRequests).toHaveLength(2);
+    expect(parsePersisted(JSON.stringify(old)).state).toEqual(initialPersisted().state);
   });
 });
 
 describe('começo limpo (A-09)', () => {
-  it('a pessoa logada começa sem grupos, plantões nem pedidos; o exemplo completo continua disponível', () => {
+  it('só a pessoa logada, sem nome, grupos, pessoas, plantões nem pedidos (sem dado fictício)', () => {
     const clean = initialPersisted().state;
+    expect(clean.users).toEqual([expect.objectContaining({ id: CURRENT_USER_ID, name: '', email: '' })]);
     expect(groupsForUser(clean, CURRENT_USER_ID)).toEqual([]);
-    expect(clean.shifts.some((s) => s.assignedUserId === CURRENT_USER_ID)).toBe(false);
-    expect(clean.groups.length).toBeGreaterThan(0);
-    const example = examplePersisted().state;
-    expect(groupsForUser(example, CURRENT_USER_ID).length).toBeGreaterThan(0);
-    expect(example.shifts.some((s) => s.assignedUserId === CURRENT_USER_ID)).toBe(true);
+    for (const k of ['groups', 'members', 'patterns', 'shifts', 'swaps', 'notifications', 'personalEvents'] as const) {
+      expect(clean[k]).toEqual([]);
+    }
   });
-  it('a chave do localStorage é a v10', () => {
-    expect(STORAGE_KEY).toBe('escala-mock-v11');
+  it('a chave do localStorage é a v12 (descarta estados antigos com exemplo)', () => {
+    expect(STORAGE_KEY).toBe('escala-mock-v12');
   });
   it('effectiveActiveGroupId: salvo se participa, senão o primeiro, sem grupos vazio', () => {
     const clean = initialPersisted().state;

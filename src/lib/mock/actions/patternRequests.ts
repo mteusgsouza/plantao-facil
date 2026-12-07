@@ -2,7 +2,7 @@ import type { MockState, PatternDraft, PatternRequest } from '../../types';
 import { firstName } from '../../format';
 import { patternSummary } from '../../schedule/patternSummary';
 import { fmtName } from '../internal';
-import { CURRENT_USER_ID } from '../seed';
+import { CURRENT_USER_ID } from '../emptyState';
 import { newId, nowIso } from './base';
 import { createPattern } from './patterns';
 import { managersOf, quietNotif } from './requestNotify';

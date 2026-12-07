@@ -40,7 +40,7 @@ function BottomNav({ className, ...props }: Omit<ComponentProps<'nav'>, 'childre
 
 function Sidebar({ className, ...props }: Omit<ComponentProps<'aside'>, 'children'>) {
   const pathname = usePathname();
-  const { items, badges, viewAs } = useShellState();
+  const { items, badges } = useShellState();
   return (
     <aside
       data-slot="sidebar"
@@ -66,9 +66,6 @@ function Sidebar({ className, ...props }: Omit<ComponentProps<'aside'>, 'childre
           ))}
         </ul>
       </nav>
-      <p className="mt-auto px-2 text-xs text-muted-foreground">
-        Mock · dados fictícios{viewAs === 'manager' ? ' · visão do gerente' : ''}
-      </p>
     </aside>
   );
 }

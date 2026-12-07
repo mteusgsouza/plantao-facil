@@ -1,5 +1,5 @@
 import type { MockState, PersonalEvent } from '../../types';
-import { CURRENT_USER_ID } from '../seed';
+import { CURRENT_USER_ID } from '../emptyState';
 
 export interface AddPersonalEventInput {
   title: string;

@@ -1,13 +1,11 @@
 import type { MockState, Role } from '../types';
-import { withoutUserData } from './cleanStart';
+import { createEmptyState } from './emptyState';
 import { groupsForUser } from './selectors';
-import { CURRENT_USER_ID, createSeedState } from './seed';
 import { swapOverlapError, extraOverlap } from './actions';
 
 /** Parte do store que vai para o localStorage. */
 export interface Persisted {
   state: MockState;
-  viewAs: Role;
   activeGroupId: string;
 }
 
@@ -16,32 +14,25 @@ export interface ActionResult {
   error?: string;
 }
 
-export const STORAGE_KEY = 'escala-mock-v11';
+/** Versão 12: descarta os estados salvos com dados de exemplo (não existem mais). */
+export const STORAGE_KEY = 'escala-mock-v12';
 
 export const DEFAULT_VIEW_AS: Role = 'member';
-/** Grupo ativo inicial (e o que o servidor renderiza). */
-export const DEFAULT_ACTIVE_GROUP_ID = 'g1';
+/** Grupo ativo inicial (e o que o servidor renderiza): nenhum. */
+export const DEFAULT_ACTIVE_GROUP_ID = '';
 
 /**
  * Grupo ativo de fato: o salvo, se o usuário participa dele; senão o primeiro grupo dele; sem grupos, ''.
- * Evita mostrar um grupo (de exemplo) do qual a pessoa não faz parte.
+ * Evita mostrar um grupo do qual a pessoa não faz parte.
  */
 export function effectiveActiveGroupId(state: MockState, userId: string, activeGroupId: string): string {
   const mine = groupsForUser(state, userId);
   return mine.some((g) => g.id === activeGroupId) ? activeGroupId : (mine[0]?.id ?? '');
 }
 
-/** Começo limpo (A-09): a pessoa logada não tem grupos, plantões, pedidos nem compromissos. */
+/** Começo limpo (A-09): só a pessoa logada; grupos e escalas vêm do Supabase. */
 export const initialPersisted = (): Persisted => ({
-  state: withoutUserData(createSeedState(), CURRENT_USER_ID),
-  viewAs: DEFAULT_VIEW_AS,
-  activeGroupId: DEFAULT_ACTIVE_GROUP_ID,
-});
-
-/** Seed completo (a pessoa logada no lugar do usuário de exemplo), para "Carregar dados de exemplo". */
-export const examplePersisted = (): Persisted => ({
-  state: createSeedState(),
-  viewAs: DEFAULT_VIEW_AS,
+  state: createEmptyState(),
   activeGroupId: DEFAULT_ACTIVE_GROUP_ID,
 });
 

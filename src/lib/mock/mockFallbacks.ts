@@ -4,7 +4,7 @@ import type { AbsenceMockFallbacks } from './remoteAbsenceActions';
 import type { ExtraMockFallbacks } from './remoteExtraActions';
 import type { MockFallbacks } from './remoteActions';
 import type { SwapMockFallbacks } from './remoteSwapActions';
-import { CURRENT_USER_ID } from './seed';
+import { CURRENT_USER_ID } from './emptyState';
 import type { MockState } from '../types';
 
 export interface MockFallbackDeps {
@@ -15,7 +15,7 @@ export interface MockFallbackDeps {
   decided: (fn: (s: MockState) => MockState) => ActionResult;
 }
 
-/** Versões só-mock das ações que também existem remotas (alternativa para os grupos de exemplo). */
+/** Versões só-mock das ações que também existem remotas (alternativa quando não há grupo real). */
 export function createMockFallbacks({
   getPersisted,
   update,

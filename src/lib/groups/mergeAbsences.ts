@@ -34,7 +34,7 @@ export function toLeaveRequest(row: LeaveRequestRow, authUserId: string): LeaveR
 
 /**
  * Faltas e pedidos de folga de grupo real vêm do banco. Os locais de grupo real (feitos antes da Fase 6, nunca vistos
- * pelo gerente) são descartados (T-08); os dos grupos de exemplo ficam.
+ * pelo gerente) são descartados (T-08); os locais de outros grupos ficam.
  */
 export function mergeAbsences(
   state: MockState,

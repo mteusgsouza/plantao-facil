@@ -1,21 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { isLocalDev } from '@/lib/env';
+import { useEffect, useState } from 'react';
 import { lookupInvite, type InviteLookup } from '@/lib/groups/invite';
-import { membersOfGroup } from '@/lib/mock/selectors';
-import { useMockStore } from '@/lib/mock/store';
 import type { InviteInfo, InviteStatus } from './StepGroupSetup';
 
 const DEBOUNCE_MS = 300;
 
-/** Procura o grupo do convite digitado (com debounce): Supabase e, em dev local, os grupos de exemplo. */
+/** Procura o grupo do convite digitado (com debounce): só no Supabase (G-08). */
 export function useInviteLookup(input: string) {
-  const { state } = useMockStore();
-  const groupsRef = useRef(state.groups);
-  useEffect(() => {
-    groupsRef.current = state.groups;
-  }, [state.groups]);
   const [debounced, setDebounced] = useState(input);
   const [result, setResult] = useState<{ input: string; value: InviteLookup } | null>(null);
 
@@ -27,7 +19,7 @@ export function useInviteLookup(input: string) {
   useEffect(() => {
     if (!debounced.trim()) return;
     let alive = true;
-    void lookupInvite(debounced, { localGroups: groupsRef.current, localDev: isLocalDev }).then((value) => {
+    void lookupInvite(debounced).then((value) => {
       if (alive) setResult({ input: debounced, value });
     });
     return () => {
@@ -40,25 +32,13 @@ export function useInviteLookup(input: string) {
   if (!v) return { status: 'searching' as InviteStatus, invite: null, error: undefined };
   if (v.kind === 'none') return { status: 'notfound' as InviteStatus, invite: null, error: undefined };
   if (v.kind === 'error') return { status: 'error' as InviteStatus, invite: null, error: v.error };
-  let invite: InviteInfo;
-  if (v.kind === 'remote') {
-    const m = v.match;
-    invite = {
-      groupId: m.id,
-      groupName: m.name,
-      members: m.memberCount,
-      manager: m.managerName ?? '—',
-      code: v.code,
-    };
-  } else {
-    const members = membersOfGroup(state, v.group.id);
-    invite = {
-      groupId: v.group.id,
-      groupName: v.group.name,
-      members: members.length,
-      manager: members.find((x) => x.role === 'manager')?.user.name ?? '—',
-      code: v.code,
-    };
-  }
+  const m = v.match;
+  const invite: InviteInfo = {
+    groupId: m.id,
+    groupName: m.name,
+    members: m.memberCount,
+    manager: m.managerName ?? '—',
+    code: v.code,
+  };
   return { status: 'found' as InviteStatus, invite, error: undefined };
 }

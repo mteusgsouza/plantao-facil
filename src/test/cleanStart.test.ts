@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { withoutUserData } from './cleanStart';
-import { CURRENT_USER_ID, createSeedState, defaultPrefs } from './seed';
+import { CURRENT_USER_ID, createSeedState, defaultPrefs } from '@/lib/mock/seed';
 
 const seed = createSeedState();
 const clean = withoutUserData(seed, CURRENT_USER_ID);
