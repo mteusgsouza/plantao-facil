@@ -6,9 +6,13 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || '',
   },
-  // O service worker (push) nunca pode ficar em cache, senão uma versão nova demora a valer (guia de PWA do Next).
+  // O service worker e seus arquivos (política de cache e página offline, A-05) nunca ficam em cache HTTP, senão uma versão
+  // nova demora a valer (guia de PWA do Next).
   async headers() {
+    const noCache = [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }];
     return [
+      { source: '/cache-policy.js', headers: noCache },
+      { source: '/offline.html', headers: noCache },
       {
         source: '/sw.js',
         headers: [

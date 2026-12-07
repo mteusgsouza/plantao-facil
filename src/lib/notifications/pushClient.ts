@@ -4,6 +4,7 @@ import {
   hasPushSubscriptionRemote,
   savePushSubscriptionRemote,
 } from '../groups/notificationsApi';
+import { serviceWorkerUrl } from '../pwa/serviceWorker';
 import { pushSupport, serializeSubscription, urlBase64ToUint8Array, type PushSupport } from './push';
 
 /** Estado dos avisos neste aparelho. `subscribed` = o navegador está inscrito E a inscrição está guardada na conta. */
@@ -28,7 +29,11 @@ const support = (): PushSupport =>
     hasNotification: 'Notification' in window,
   });
 
-const registerWorker = () => navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
+const registerWorker = () =>
+  navigator.serviceWorker.register(serviceWorkerUrl(process.env.NODE_ENV === 'production'), {
+    scope: '/',
+    updateViaCache: 'none',
+  });
 
 /** Lê o estado atual (não pede permissão nem registra nada além de consultar a inscrição existente). */
 export async function readPushState(): Promise<PushState> {

@@ -40,8 +40,13 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   description de `/` citam "Meu Plantão" e a finalidade. A Política tem a seção "Dados de usuário do Google" em
   subseções fixas (quais dados/escopos, como usamos, armazenamos, compartilhamos, retenção e exclusão, Uso Limitado). Textos em
   `views/landing/landingContent.ts` e nas seções.
-- **M-05** As cores do app (botões, `--brand`, `theme_color`) continuam azul/índigo. Levar âmbar/marinho para a UI é
-  decisão em aberto, não fazer sem pedido.
+- **M-05** Cores da marca na UI (H-02, substitui a decisão anterior de manter azul/índigo): marinho `#24306e` e âmbar
+  `#ffb347` da logo (M-02). **Claro:** `--primary`, `--brand`, `--sidebar-primary` = marinho (texto branco sobre ele,
+  12,2:1), `--accent` = âmbar bem suave com texto marinho (10,8:1), anel de foco marinho médio (5,6:1). **Escuro:**
+  `--primary`, `--brand` = âmbar com texto marinho (6,8:1; âmbar sobre o fundo 10,7:1), anel âmbar, fundos com leve
+  tom marinho. Tudo por tokens em `globals.css`; os únicos hex ficam em `src/lib/ui/theme.ts` (`theme_color`: marinho
+  `#24306e` no claro, `#0b0f1a` no escuro = `--background`) e em `public/offline.html` (estático). Pares de texto novos
+  ≥ 4,5:1 (AA). Cores semânticas de turno/status (`tone-*`, `--grp-*`) não mudaram.
 - **M-06** "Escala" continua sendo usado quando significa escala de plantão (aba do menu, "Escala do grupo",
   onboarding). Só a marca mudou.
 
@@ -335,7 +340,14 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   versão (hoje `escala-mock-v11`). **Uma chave por usuário logado** (`escala-mock-vN:<uuid>`, `ownerStorage.ts`): quem
   entra com outra conta no mesmo navegador não vê os dados da anterior, e sair **não apaga** nada (os dados dos grupos de exemplo ficam no aparelho; trocas, faltas, atestados, folgas e extras de grupo real e compromissos pessoais ficam na conta, A-13 a A-16); ao voltar, a pessoa encontra os seus. O estado só é lido depois de saber quem está logado.
   Falha de rede não conta como saída. Dados da antiga chave única ficam com a primeira conta que entrar.
-- **A-05** PWA: manifest + ícones + service worker **só de push** (`public/sw.js`, A-17: recebe o push e abre o app, sem cache nem interceptar requisições); offline (serwist) fica para depois.
+- **A-05** PWA: manifest + ícones + service worker `public/sw.js` com **push** (A-17) e **offline seguro** (H-03). Abordagem: sw.js
+  escrito à mão (sem serwist: o necessário é pequeno e evita plugin de build), com política em `public/cache-policy.js`
+  (testada, `src/lib/pwa/cachePolicy.test.ts`). Cache só de `/_next/static/**`, ícones e `/offline.html`; navegação vai à
+  rede e, sem rede, mostra a página offline em pt-BR. **Nunca** cacheia HTML de página logada, `/api/**`, `/auth/**`, RSC
+  nem respostas do Supabase (aparelho de plantão pode ser compartilhado e são dados de saúde/escala). Cache versionado
+  (`CACHE_VERSION`), `activate` apaga versões antigas. O registro com `?offline=1` é feito só em produção
+  (`ServiceWorkerRegister`); em dev o worker só trata push. O push registra o mesmo arquivo. Sem uso offline dos dados:
+  ver a escala exige internet.
 - **A-06** Testes rodam sempre no fuso `America/Sao_Paulo` (fixado em `vitest.config.mts`), igual em qualquer
   máquina e no CI.
 - **A-07** Backend: **Supabase** (decidido em 2026-12-01, comparado com Neon). Login com Google é o Supabase Auth com
@@ -542,21 +554,24 @@ insert/update` na tabela do evento, que chama `notify_user`/`notify_managers`: n
 
 ---
 
+- **A-20** Testes e2e (H-01): Playwright (`npm run test:e2e`, pasta `e2e/`, Chromium 375×812), **fora** do `npm run check`/pre-push/CI
+  porque precisa de Docker. Só local: `next build` + `next start` em porta própria (3200) contra o Supabase local, nunca
+  produção (URL fora de 127.0.0.1/localhost aborta). Sessão de teste: usuários criados no banco local no setup (admin API
+  com a service role local, só no código de teste) e cookies do `@supabase/ssr` injetados no `storageState`; o app não
+  tem login alternativo. Fluxos: grupo e escala + entrada por código, troca, extra, sem rolagem horizontal, offline.
+
 ## Horizonte de melhorias
 
 Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a em regra acima e tire daqui.
 
-- **H-01 Quality gate de testes** — hoje o gate só mede cobertura de `src/lib` e passa com testes que dependem da
+- **H-01 Quality gate de testes** — (e2e Playwright dos fluxos principais em 375px **feito**: `npm run test:e2e`, fora do `check`, ver README › Testes e2e e A-20.) hoje o gate só mede cobertura de `src/lib` e passa com testes que dependem da
   máquina (caso real: testes de silêncio quebraram no CI em UTC). A melhorar:
   - CI roda a suíte em mais de um fuso (ex.: `TZ=UTC` e `TZ=Asia/Tokyo`, além do padrão) para pegar dependência
     escondida de fuso;
   - regra de lint/helper que impeça montar horários de teste com `new Date(y, m, d, h)` sem passar pelo fuso do
     projeto (`zonedTime`);
   - testes de componentes (jsdom + Testing Library) para fluxos críticos: aceitar extra/troca com emenda, pedidos;
-  - e2e (Playwright) dos fluxos principais em 375px, previstos no plano original;
   - testes rodando em ordem aleatória (`sequence.shuffle`) para pegar dependência entre testes.
-- **H-02 Cores da marca na UI** — levar âmbar/marinho da logo para botões, `--brand` e `theme_color` (ver M-05).
-- **H-03 PWA offline** — cache/offline com serwist (ver A-05); o service worker de hoje só trata push.
 
 ---
 
@@ -599,3 +614,5 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 | Onboarding ligava o Google Agenda com um switch                                                                    | Só informa; liga em Preferências (redirecionamento de consentimento, A-18)                                                                                                                        | —         |
 | O app editava e apagava qualquer compromisso próprio (A-13)                                                        | Só os `manual`; importado do Google é só leitura (A-13, A-18)                                                                                                                                     | —         |
 | Google Agenda de mão dupla: exportava plantões (`calendar.app.created`), com opções, vínculos e triggers de "sujo" | Só importação (`calendar.events.readonly`). Motivo: plantões só no app, fonte única; exportar criava uma segunda agenda para manter atualizada sem necessidade; avisos já vêm do app (V-05, A-18) | 9b        |
+| Cores do app (botões, `--brand`, `theme_color`) em azul/índigo (M-05 antiga)                                       | Marinho `#24306e` e âmbar `#ffb347` da logo por tokens (M-05, H-02)                                                                                                                               | —         |
+| Service worker só de push, sem cache nem offline (A-05 antiga)                                                     | Push + offline seguro: só assets estáticos e página offline (A-05, H-03)                                                                                                                          | —         |

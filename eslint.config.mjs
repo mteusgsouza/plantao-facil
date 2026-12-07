@@ -67,6 +67,7 @@ const eslintConfig = defineConfig([
     'next-env.d.ts',
     // Service worker em JS puro (roda fora do bundle, com globais do worker) e Edge Functions (Deno, `npm:`/`Deno`).
     'public/sw.js',
+    'public/cache-policy.js',
     'supabase/functions/**',
   ]),
   {
