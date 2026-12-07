@@ -44,8 +44,8 @@ export function LandingHero({ className, classNames, ...props }: LandingHeroProp
             )}
           >
             O Meu Plantão é um aplicativo gratuito para profissionais e equipes de saúde organizarem a escala de
-            plantões. Cada pessoa vê seus plantões no calendário, troca plantões com colegas, pede folga ou extra, e o
-            gestor acompanha quem está de plantão.
+            plantões. Use sozinho ou com a sua equipe: veja seus plantões no calendário, troque plantões com colegas,
+            peça folga ou extra, e o gestor acompanha quem está de plantão.
           </p>
           <div
             className={cn('flex flex-col gap-3 sm:flex-row sm:justify-center md:justify-start', classNames?.actions)}
@@ -55,7 +55,9 @@ export function LandingHero({ className, classNames, ...props }: LandingHeroProp
               Ver funcionalidades
             </LandingCtaButton>
           </div>
-          <p className="text-sm text-muted-foreground">Entre com sua conta Google. Sem senha, sem cartão.</p>
+          <p className="text-sm text-muted-foreground">
+            Entre com sua conta Google. Sem senha, sem cartão. Abre como aplicativo no celular.
+          </p>
         </div>
         <div className={cn('relative flex items-center justify-center', classNames?.visual)}>
           <LandingPhone className="relative" />

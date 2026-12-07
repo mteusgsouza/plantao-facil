@@ -7,7 +7,7 @@ import {
   FileSpreadsheet,
   Gauge,
   Link2,
-  Smartphone,
+  User,
   UserCheck,
   UserPlus,
   type LucideIcon,
@@ -62,10 +62,10 @@ export const FEATURES: LandingItem[] = [
     tone: 'warn',
   },
   {
-    icon: Smartphone,
-    title: 'Direto na tela do celular',
-    text: 'Abra como qualquer aplicativo, no modo claro ou escuro.',
-    tone: 'off',
+    icon: User,
+    title: 'Sua equipe ainda não usa o app?',
+    text: 'Use sozinho: cadastre suas escalas, anote folgas e trocas, e entre num grupo quando a equipe chegar.',
+    tone: 'personal',
   },
 ];
 
@@ -111,5 +111,8 @@ export const MANAGER_BENEFITS: LandingItem[] = [
 export const STEPS = [
   { title: 'Entre com sua conta Google', text: 'Sem criar senha nem preencher cadastro.' },
   { title: 'Conte como é sua escala', text: 'O app preenche seu calendário dos próximos meses.' },
-  { title: 'Crie seu grupo ou aceite um convite', text: 'O gestor cria o grupo e manda o link para a equipe.' },
+  {
+    title: 'Crie seu grupo, aceite um convite ou use sozinho',
+    text: 'O gestor cria o grupo e manda o link para a equipe. Sem grupo, a escala é só sua.',
+  },
 ] as const;

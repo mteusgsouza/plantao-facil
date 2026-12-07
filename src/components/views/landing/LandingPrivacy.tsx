@@ -21,7 +21,7 @@ const POINTS: LandingItem[] = [
   {
     icon: Lock,
     title: 'Visível só para você',
-    text: 'Seus compromissos, inclusive os do Google Agenda, ficam guardados só para você. Ninguém mais vê, nem o gestor.',
+    text: 'Seus compromissos, os do Google Agenda e as escalas que você cadastra sozinho ficam guardados só para você. Ninguém mais vê, nem o gestor.',
     tone: 'ok',
   },
 ];
