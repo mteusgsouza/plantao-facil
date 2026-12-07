@@ -2,7 +2,7 @@
 
 # Escala — regras do projeto
 
-App PWA **Meu Plantão** — escalas de plantão (Next.js 16 + React 19 + Tailwind v4 + shadcn base-nova). Hoje é um mock só front-end (`src/lib/mock/`); depois vira Supabase. Plano completo: `docs/` e README.
+App PWA **Meu Plantão** — escalas de plantão (Next.js 16 + React 19 + Tailwind v4 + shadcn base-nova). Roda no Supabase (login Google, RLS, RPCs, Edge Functions); `src/lib/mock/` é só o store local da UI (snapshot do Supabase mesclado), sem dados de exemplo. Plano completo: `docs/` e README.
 
 ## Regras de produto e decisões
 
@@ -49,3 +49,5 @@ Todo componente em `src/components/**` (exceto `ui/`, que já segue o padrão) d
 - Números/horários com a classe `.num`; títulos com `font-display`.
 - Datas: `date-fns` + helpers de `src/lib/format.ts`; fuso America/Sao_Paulo.
 - Páginas em `src/app/**/page.tsx` são finas: só montam a view.
+- Escala pessoal (P-09, V-08) é um grupo oculto `kind = 'personal'`: toda tela ou ação de grupo (seletor, gerente, trocas, extras, membros) usa `teamGroupsForUser`/`isPersonalGroupId`, nunca `groupsForUser`, que inclui as pessoais.
+- Migration nova: teste antes no Supabase local (`npx supabase test db`); nada em produção (`--remote`, `db push`) sem aprovação explícita do usuário.
