@@ -526,8 +526,14 @@ insert/update` na tabela do evento, que chama `notify_user`/`notify_managers`: n
   `googleFreeBusyImport` foram removidas e o onboarding só informa (liga-se depois, em Preferências, porque o
   consentimento é um redirecionamento). **Limites conhecidos:** edição manual de um evento na agenda "Plantões" é
   sobrescrita só quando o plantão mudar; evento apagado à mão lá não volta até o plantão mudar; convites recusados no
-  Google ainda são importados (não lemos convidados, V-05). Testes: `google_calendar.test.sql` (pgTAP) e
-  `src/lib/google/*.test.ts` (Vitest).
+  Google ainda são importados (não lemos convidados, V-05). **Trava e nova tentativa (decisão, após o teste em
+  produção):** cada rodada pega `google_try_lock` (coluna `sync_lock_until`, expira em 3 min; também empurra o cron
+  15 min) e solta com `google_unlock`, então o app e o cron nunca sincronizam a mesma pessoa juntos (`busy` →
+  "Já estamos sincronizando"); `google_claim_due` pula quem está travado. As chamadas ao Google repetem até 3 vezes
+  com espera de 1 s, 2 s e 4 s em limite de taxa (403 `rateLimitExceeded`/`userRateLimitExceeded`, 429) e 5xx
+  (`_shared/googleRetry.ts`), porque a primeira sincronização perdia eventos logo após criar a agenda. Erros vão ao log
+  da função só como status e motivo do Google. Testes: `google_calendar.test.sql`, `google_sync_lock.test.sql`
+  (pgTAP) e `src/lib/google/*.test.ts` (Vitest).
 - **A-19** Agendamentos econômicos (`supabase/migrations/20261211000000_google_cron_toggle.sql`, `supabase/cron/*.sql`).
   **Decisão (pedido do usuário):** o job `google-sync` só fica **ativo** enquanto houver ao menos uma agenda conectada:
   a trigger de `google_integrations` (insert, delete ou mudança de `status`) chama `google_sync_cron_refresh()`, que

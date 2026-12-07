@@ -52,6 +52,10 @@ export interface SyncStore {
   saveResult(userId: string, patch: ResultPatch): Promise<void>;
   /** `google_purge`: apaga token e importados; `forgetCalendar` esquece também a agenda e os vínculos. */
   purge(userId: string, forgetCalendar: boolean, reason: string | null): Promise<void>;
+  /** `google_try_lock`: `false` se outra rodada já sincroniza esta pessoa (app e cron nunca juntos). */
+  tryLock(userId: string): Promise<boolean>;
+  /** `google_unlock`: solta a trava no fim da rodada (ela também expira sozinha). */
+  unlock(userId: string): Promise<void>;
 }
 
 export interface SyncDeps {
@@ -62,9 +66,11 @@ export interface SyncDeps {
   now: Date;
   /** Sincronização pedida pelo usuário: ignora se acabou de sincronizar (evita rajada de chamadas). */
   minIntervalMs?: number;
+  /** Registro técnico do erro (status e motivo do Google; nunca dado pessoal). Na Edge Function: `console.error`. */
+  log?: (message: string) => void;
 }
 
-export type SyncStatus = 'skipped' | 'recent' | 'revoked' | 'ok';
+export type SyncStatus = 'skipped' | 'recent' | 'busy' | 'revoked' | 'ok';
 export interface SyncResult {
   status: SyncStatus;
   created: number;
@@ -202,15 +208,27 @@ async function importStep(ctx: Ctx): Promise<Partial<SyncResult>> {
   return { imported: rows.length, importRemoved: plan.removeIds.length };
 }
 
+/** Descrição técnica curta do erro para o log: status e motivo do Google, ou o tipo do erro. */
+export function describeError(e: unknown): string {
+  if (e instanceof GoogleApiError) return `google ${e.status} ${e.reason}`;
+  return e instanceof Error ? e.name : 'unknown';
+}
+
 /** Roda um passo e devolve o resultado, ou a mensagem de erro (um passo que falha não derruba o outro). */
-async function guarded<T>(fn: () => Promise<T>): Promise<{ value?: T; error?: string }> {
+async function guarded<T>(
+  step: string,
+  fn: () => Promise<T>,
+  log?: (m: string) => void,
+): Promise<{ value?: T; error?: string }> {
   try {
     return { value: await fn() };
   } catch (e) {
+    log?.(`google-sync ${step}: ${describeError(e)}`);
     return { error: messageFor(e) };
   }
 }
 
+/** Sincroniza uma pessoa sob a trava `google_try_lock`: se outra rodada já está nela, devolve `busy` sem tocar em nada. */
 export async function syncUser(userId: string, deps: SyncDeps): Promise<SyncResult> {
   const { store, now } = deps;
   const integ = await store.loadIntegration(userId);
@@ -222,6 +240,16 @@ export async function syncUser(userId: string, deps: SyncDeps): Promise<SyncResu
   ) {
     return empty('recent');
   }
+  if (!(await store.tryLock(userId))) return empty('busy');
+  try {
+    return await syncLocked(userId, integ, deps);
+  } finally {
+    await store.unlock(userId);
+  }
+}
+
+async function syncLocked(userId: string, integ: Integration, deps: SyncDeps): Promise<SyncResult> {
+  const { store, now } = deps;
   const refreshToken = await store.getRefreshToken(userId);
   if (!refreshToken) {
     await store.purge(userId, false, MSG_REVOKED);
@@ -241,6 +269,7 @@ export async function syncUser(userId: string, deps: SyncDeps): Promise<SyncResu
       await store.purge(userId, false, MSG_REVOKED);
       return empty('revoked', MSG_REVOKED);
     }
+    deps.log?.(`google-sync token: ${describeError(e)}`);
     const error = messageFor(e);
     await store.saveResult(userId, { lastError: error });
     return empty('ok', error);
@@ -254,14 +283,14 @@ export async function syncUser(userId: string, deps: SyncDeps): Promise<SyncResu
   let requeue = false;
 
   if (canExport) {
-    const r = await guarded(() => exportStep(ctx));
+    const r = await guarded('export', () => exportStep(ctx), deps.log);
     Object.assign(result, r.value);
     requeue = !!r.value?.requeue;
     if (r.error) errors.push(r.error);
   } else if (integ.exportEnabled) errors.push(MSG_EXPORT_SCOPE);
 
   if (canImport && integ.importEnabled) {
-    const r = await guarded(() => importStep(ctx));
+    const r = await guarded('import', () => importStep(ctx), deps.log);
     Object.assign(result, r.value);
     if (r.error) errors.push(r.error);
   } else if (integ.importEnabled) errors.push(MSG_IMPORT_SCOPE);

@@ -137,6 +137,8 @@ export function createFakeStore(
     results: [] as ResultPatch[],
     purges: [] as { forget: boolean; reason: string | null }[],
     seq: 0,
+    locked: false,
+    locks: 0,
   };
   const store: SyncStore = {
     loadIntegration: async () => data.integration,
@@ -162,6 +164,15 @@ export function createFakeStore(
       data.imported.clear();
       data.token = null;
       if (forget) data.links.clear();
+    },
+    tryLock: async () => {
+      if (data.locked) return false;
+      data.locked = true;
+      data.locks++;
+      return true;
+    },
+    unlock: async () => {
+      data.locked = false;
     },
   };
   return { store, data };

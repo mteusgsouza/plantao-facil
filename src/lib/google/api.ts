@@ -5,7 +5,7 @@ export interface SyncOutcome {
   ok: boolean;
   /** Mensagem do servidor (ex.: "O acesso foi revogado no Google…") ou erro de rede. */
   error?: string;
-  status?: 'skipped' | 'recent' | 'revoked' | 'ok';
+  status?: 'skipped' | 'recent' | 'busy' | 'revoked' | 'ok';
 }
 
 /** Linha da integração do próprio usuário (o RLS garante); `null` se nunca conectou. */
