@@ -48,7 +48,9 @@ select cron.schedule(
   )
   -- Só chama a função se alguém estiver vencido (sem isso, uma chamada por minuto à toa).
   where exists (
-    select 1 from public.google_integrations gi where gi.status = 'connected' and gi.next_sync_at <= now()
+    select 1 from public.google_integrations gi
+     where gi.status = 'connected' and gi.next_sync_at <= now()
+       and (gi.sync_lock_until is null or gi.sync_lock_until <= now())
   );
   $job$
 );

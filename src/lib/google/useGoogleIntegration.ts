@@ -35,6 +35,7 @@ export function useGoogleIntegration() {
     setBusy(null);
     if (!r.ok && r.error) toast.error(r.error);
     else if (r.status === 'ok') toast('Google Agenda sincronizado');
+    else if (r.status === 'busy') toast('Já estamos sincronizando. Em instantes fica pronto.');
   }, [reload, refreshRemote]);
 
   // Volta do consentimento: `?google=conectado` → avisa, limpa a URL e sincroniza uma vez.

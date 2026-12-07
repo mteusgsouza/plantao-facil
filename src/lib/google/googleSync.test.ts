@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SCOPE_EXPORT, SCOPE_IMPORT } from '../../../supabase/functions/_shared/googleApi';
 import { eventIdFor } from '../../../supabase/functions/_shared/googleExport';
 import {
+  describeError,
   disconnectUser,
   messageFor,
   MSG_REVOKED,
@@ -224,6 +225,48 @@ describe('falhas e permissões', () => {
     expect(r.status).toBe('ok');
     expect(r.error).toMatch(/tentar de novo/);
     expect(t.data.purges).toEqual([]);
+  });
+});
+
+describe('trava por usuário e log', () => {
+  it('outra rodada já sincroniza a pessoa: devolve busy sem chamar o Google', async () => {
+    const t = setup({ store: { shifts: [shiftRow(0)] } });
+    t.data.locked = true;
+    expect((await t.run()).status).toBe('busy');
+    expect(t.google.calls).toEqual([]);
+  });
+
+  it('solta a trava no fim, inclusive quando a rodada falha', async () => {
+    const t = setup({ store: { shifts: [shiftRow(0)] } });
+    await t.run();
+    expect(t.data.locks).toBe(1);
+    expect(t.data.locked).toBe(false);
+
+    const failing = setup();
+    failing.store.getRefreshToken = async () => Promise.reject(new Error('banco fora'));
+    await expect(failing.run()).rejects.toThrow('banco fora');
+    expect(failing.data.locked).toBe(false);
+  });
+
+  it('duas rodadas ao mesmo tempo: só uma escreve no Google', async () => {
+    const t = setup({ store: { shifts: [shiftRow(0), shiftRow(2)] } });
+    const [a, b] = await Promise.all([t.run(), t.run()]);
+    expect([a.status, b.status].sort()).toEqual(['busy', 'ok']);
+    expect(t.google.calendars.size).toBe(1);
+  });
+
+  it('registra status e motivo do Google, sem dado pessoal', async () => {
+    const logs: string[] = [];
+    const t = setup({
+      google: { eventsStatus: 403, eventsReason: 'rateLimitExceeded', primaryPages: [[meeting('a')]] },
+      store: { shifts: [shiftRow(0)] },
+      deps: { log: (m) => logs.push(m) },
+    });
+    await t.run();
+    expect(logs).toContain('google-sync import: google 403 rateLimitExceeded');
+    expect(logs.every((m) => /^google-sync \w+: google \d+ \w+$/.test(m))).toBe(true);
+    expect(describeError(new TypeError('x'))).toBe('TypeError');
+    expect(describeError('?')).toBe('unknown');
   });
 });
 

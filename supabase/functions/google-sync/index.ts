@@ -11,6 +11,7 @@
 // cliente OAuth do login com Google) e CRON_SECRET (o mesmo da `dispatch-notifications`). SUPABASE_URL e
 // SUPABASE_SERVICE_ROLE_KEY o Supabase já injeta. O refresh token vem do Vault pela RPC `google_get_refresh_token`.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { withRetry } from '../_shared/googleRetry.ts';
 import { disconnectUser, syncUser, type Integration, type ResultPatch, type SyncStore } from '../_shared/googleSync.ts';
 
 const CORS = {
@@ -134,6 +135,13 @@ function makeStore(sb: SupabaseClient): SyncStore {
     async purge(userId, forgetCalendar, reason) {
       must(await sb.rpc('google_purge', { p_user: userId, p_forget_calendar: forgetCalendar, p_reason: reason }));
     },
+    async tryLock(userId) {
+      const { data } = must(await sb.rpc('google_try_lock', { p_user: userId }));
+      return data === true;
+    },
+    async unlock(userId) {
+      must(await sb.rpc('google_unlock', { p_user: userId }));
+    },
   };
 }
 
@@ -178,9 +186,11 @@ Deno.serve(async (req) => {
   const sb = createClient(url, serviceKey, { auth: { persistSession: false } });
   const deps = {
     store: makeStore(sb),
-    fetch: (i: string, init?: RequestInit) => fetch(i, init),
+    // Limite de taxa (403/429) e 5xx do Google: tenta de novo com espera (1 s, 2 s, 4 s).
+    fetch: withRetry((i: string, init?: RequestInit) => fetch(i, init)),
     clientId,
     clientSecret,
+    log: (m: string) => console.error(m),
   };
 
   const cronSecret = Deno.env.get('CRON_SECRET') ?? '';
