@@ -25,8 +25,10 @@ select ok(
 
 select is(
   (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public' and p.prosecdef and p.prosrc ilike '%personal_events%'),
-  0, 'nenhuma função security definer toca em personal_events'
+    where n.nspname = 'public' and p.prosecdef and p.prosrc ilike '%personal_events%'
+      -- Fase 9: só a limpeza do próprio usuário ao desligar o Google (apaga os `source = 'google'` dele; não lê nada).
+      and p.proname not in ('google_purge', 'set_google_options')),
+  0, 'nenhuma função security definer lê personal_events (só a limpeza do Google apaga os importados do próprio usuário)'
 );
 
 set local role authenticated;

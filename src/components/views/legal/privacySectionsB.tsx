@@ -59,7 +59,8 @@ export const PRIVACY_SECTIONS_B: LegalSection[] = [
           <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">
             myaccount.google.com/permissions
           </a>
-          . Se você desligar a integração com o Google Agenda ou revogar o acesso, apagamos os eventos trazidos de lá.
+          . Se você desligar a integração com o Google Agenda ou revogar o acesso, apagamos os eventos trazidos de lá e
+          a credencial de acesso guardada.
         </p>
       </>
     ),

@@ -1,34 +1,86 @@
 'use client';
 
-import type { ComponentProps } from 'react';
-import { SettingSwitchRow } from '@/components/common/SettingRow';
-import type { NotificationPrefs } from '@/lib/types';
+import { Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { useState, type ComponentProps } from 'react';
+import { GoogleLogo } from '@/components/common/GoogleLogo';
+import { Button } from '@/components/ui/button';
+import { googleState } from '@/lib/google/integration';
+import { useGoogleIntegration } from '@/lib/google/useGoogleIntegration';
 import { cn } from '@/lib/utils';
+import { GoogleConnectedPanel } from './GoogleConnectedPanel';
+import { GoogleDisconnectDialog } from './GoogleDisconnectDialog';
 
-export interface GoogleCalendarCardProps extends Omit<ComponentProps<'section'>, 'children'> {
-  prefs: NotificationPrefs;
-  onPatch: (patch: Partial<NotificationPrefs>) => void;
-}
+export type GoogleCalendarCardProps = Omit<ComponentProps<'section'>, 'children'>;
 
-/** Preferências de sincronização com o Google Agenda. */
-export function GoogleCalendarCard({ prefs, onPatch, className, ...props }: GoogleCalendarCardProps) {
+/** Google Agenda (V-05): conecta, escolhe o que enviar e trazer, sincroniza e desconecta. Textos conforme a Política. */
+export function GoogleCalendarCard({ className, ...props }: GoogleCalendarCardProps) {
+  const g = useGoogleIntegration();
+  const [confirming, setConfirming] = useState(false);
+  const state = googleState(g.row);
+  const connecting = g.busy === 'connect';
+
   return (
-    <section data-slot="google-calendar-card" {...props} className={cn('rounded-xl border bg-card px-4', className)}>
+    <section
+      data-slot="google-calendar-card"
+      data-state={g.loading ? 'loading' : state}
+      {...props}
+      className={cn('rounded-xl border bg-card px-4', className)}
+    >
       <h2 className="pt-3 font-display text-base font-semibold">Google Agenda</h2>
-      <div className="divide-y">
-        <SettingSwitchRow
-          title="Sincronizar com o Google Agenda"
-          description="Seus plantões aparecem na sua agenda do Google"
-          checked={prefs.googleCalendarSync}
-          onCheckedChange={(v) => onPatch({ googleCalendarSync: v })}
+      {g.loading ? (
+        <p className="py-4 text-sm text-muted-foreground">Carregando…</p>
+      ) : g.row && state === 'on' ? (
+        <GoogleConnectedPanel
+          row={g.row}
+          busy={g.busy !== null}
+          onOptions={(o) => void g.setOptions(o)}
+          onSync={() => void g.syncNow()}
+          onDisconnect={() => setConfirming(true)}
         />
-        <SettingSwitchRow
-          title="Importar horários ocupados"
-          description="Só marca você como indisponível; ninguém vê os detalhes"
-          checked={prefs.googleFreeBusyImport}
-          onCheckedChange={(v) => onPatch({ googleFreeBusyImport: v })}
+      ) : (
+        <div className="pb-4">
+          {g.row?.last_error ? (
+            <p data-slot="google-warning" role="alert" className="tone-warn mt-2 rounded-lg border p-3 text-sm">
+              {g.row.last_error}
+            </p>
+          ) : null}
+          <p className="mt-1 text-sm text-muted-foreground">
+            Seus plantões vão para uma agenda separada chamada Plantões, no seu Google Agenda, e seus eventos do Google
+            aparecem aqui, só para você. É opcional e você desliga quando quiser.
+          </p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+            <li>O app só mexe na agenda Plantões que ele mesmo cria, nunca nas suas outras agendas.</li>
+            <li>Lemos só título, horário e se é o dia todo dos eventos da sua agenda principal.</li>
+            <li>
+              Ninguém do grupo vê seus eventos, nem o gerente.{' '}
+              <Link href="/privacy-policy" className="underline underline-offset-2">
+                Política de Privacidade
+              </Link>
+            </li>
+          </ul>
+          <Button
+            variant="outline"
+            className="mt-3 h-12 w-full gap-3 rounded-xl"
+            disabled={connecting}
+            onClick={() => void g.connect()}
+          >
+            {connecting ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <GoogleLogo />}
+            {state === 'off' ? 'Conectar com o Google' : 'Conectar de novo'}
+          </Button>
+        </div>
+      )}
+      {confirming ? (
+        <GoogleDisconnectDialog
+          open
+          onOpenChange={setConfirming}
+          busy={g.busy === 'disconnect'}
+          onConfirm={async (del) => {
+            await g.disconnect(del);
+            setConfirming(false);
+          }}
         />
-      </div>
+      ) : null}
     </section>
   );
 }

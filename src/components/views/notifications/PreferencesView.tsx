@@ -16,7 +16,7 @@ export function PreferencesView() {
     <div>
       <PageHeader title="Preferências" subtitle="Quando e como avisar você" back="/notificacoes" />
       <QuietHoursCard prefs={state.prefs} onPatch={updatePrefs} />
-      <GoogleCalendarCard className="mt-4" prefs={state.prefs} onPatch={updatePrefs} />
+      <GoogleCalendarCard className="mt-4" />
       <ReminderPreview className="mt-4" />
       <PushCard className="mt-4" />
     </div>

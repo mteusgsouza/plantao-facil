@@ -34,15 +34,7 @@ function StepContent({ o }: { o: Onboarding }) {
         />
       );
     case 2:
-      return (
-        <StepPermissions
-          notif={o.notif}
-          onNotif={o.setNotif}
-          gcal={o.gcal}
-          onGcal={o.setGcal}
-          showGcal={!o.managerOnly}
-        />
-      );
+      return <StepPermissions notif={o.notif} onNotif={o.setNotif} showGcal={!o.managerOnly} />;
     default:
       return <StepReady name={o.shownName} join={o.form.mode === 'join'} managerOnly={o.managerOnly} />;
   }

@@ -2,14 +2,13 @@
 
 import { endOfMonth, format, startOfMonth } from 'date-fns';
 import { CalendarOff, CalendarPlus, Lock } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { MonthSwitcher } from '@/components/common/MonthSwitcher';
 import { PageHeader } from '@/components/common/PageHeader';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
 import { personalEventsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { TONES } from '@/lib/ui/colors';
@@ -20,25 +19,23 @@ import { GoogleMark } from './GoogleMark';
 import { NewEventDialog } from './NewEventDialog';
 
 function GoogleImportCard() {
-  const { state, updatePrefs } = useMockStore();
   return (
     <aside data-slot="google-import-card" className="h-fit rounded-xl border bg-card p-3">
       <div className="flex items-start gap-3">
         <GoogleMark className="mt-0.5" />
         <div className="min-w-0 flex-1">
-          <div className="font-medium">Google Agenda: importar horários ocupados</div>
+          <div className="font-medium">Google Agenda</div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Importamos só se você está ocupado ou livre, sem títulos nem detalhes dos eventos.
+            Traga seus eventos do Google para cá: aparecem só para você e o app avisa quando baterem com um plantão.
+            Eventos trazidos do Google não se editam aqui.
           </p>
+          <Link
+            href="/notificacoes/preferencias"
+            className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-2"
+          >
+            Ligar ou desligar nas Preferências
+          </Link>
         </div>
-        <Switch
-          aria-label="Importar horários ocupados do Google Agenda"
-          checked={state.prefs.googleFreeBusyImport}
-          onCheckedChange={(v) => {
-            updatePrefs({ googleFreeBusyImport: v });
-            toast(v ? 'Importação ativada' : 'Importação desativada');
-          }}
-        />
       </div>
     </aside>
   );

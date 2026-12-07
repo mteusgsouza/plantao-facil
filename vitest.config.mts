@@ -14,7 +14,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
-      include: ['src/lib/**/*.{ts,tsx}'],
+      // _shared = lógica pura da Edge Function `google-sync` (A-18), importada pelo Deno e testada aqui.
+      include: ['src/lib/**/*.{ts,tsx}', 'supabase/functions/_shared/**/*.ts'],
       exclude: [
         'src/lib/mock/seed.ts',
         'src/lib/utils.ts',
@@ -40,6 +41,10 @@ export default defineConfig({
         'src/lib/notifications/usePushState.ts',
         'src/lib/groups/notificationsApi.ts',
         'src/lib/ui/useBusy.ts',
+        // Google Agenda no navegador: chamadas ao Supabase e hook de UI (cola). Regras puras em google/integration.ts e
+        // google/connectReturn.ts (testadas); a sincronização é a Edge Function (supabase/functions/_shared, testada).
+        'src/lib/google/api.ts',
+        'src/lib/google/useGoogleIntegration.ts',
         '**/*.test.{ts,tsx}',
         '**/*.d.ts',
       ],

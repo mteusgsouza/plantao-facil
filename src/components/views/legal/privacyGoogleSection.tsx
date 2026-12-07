@@ -19,16 +19,23 @@ export const PRIVACY_GOOGLE_SECTION: LegalSection = {
           receber seu nome, e-mail e foto de perfil. Não dão acesso a nenhum outro dado da sua conta.
         </li>
         <li>
-          <code>calendar.app.created</code> (só se você ligar a integração com o Google Agenda): permite criar e manter
-          uma agenda separada chamada “Plantões”, onde colocamos os seus plantões. Não alteramos nem apagamos eventos
-          das suas outras agendas.
+          <code>https://www.googleapis.com/auth/calendar.app.created</code> (só se você ligar a integração com o Google
+          Agenda): permite criar uma agenda separada chamada “Plantões” e criar, alterar e apagar eventos{' '}
+          <strong>somente nessa agenda</strong>, que o próprio app criou. Esse escopo não dá acesso às suas outras
+          agendas nem aos eventos que não são do app.
         </li>
         <li>
-          <code>calendar.events.readonly</code> (só se você ligar a integração com o Google Agenda): permite ler os
-          eventos das suas agendas (título, data, horário e local). É só leitura: não criamos, editamos nem apagamos
-          esses eventos.
+          <code>https://www.googleapis.com/auth/calendar.events.readonly</code> (só se você ligar a integração com o
+          Google Agenda): permite ler os eventos da sua agenda principal. É só leitura. Dos eventos lemos apenas o{' '}
+          <strong>título, a data, o horário e se dura o dia todo</strong>; pedimos ao Google só esses campos e{' '}
+          <strong>não lemos</strong> convidados, descrição, local, links de reunião nem anexos. Lemos de um mês antes de
+          hoje até quatro meses à frente.
         </li>
       </ul>
+      <p>
+        Os escopos de agenda são pedidos só quando você toca em “Conectar com o Google” em Preferências, nunca no login.
+        Se você marcar só um deles, o app funciona só com aquela parte.
+      </p>
 
       <h3>Como usamos</h3>
       <ul>
@@ -36,17 +43,29 @@ export const PRIVACY_GOOGLE_SECTION: LegalSection = {
         <li>
           Eventos lidos do Google Agenda: mostrar tudo junto na sua agenda pessoal dentro do app e avisar você, antes de
           aceitar uma troca ou extra, quando já existe outro compromisso no mesmo horário. Não são usados para nenhuma
-          outra finalidade.
+          outra finalidade. Eles não podem ser editados no app: para mudar, edite no Google.
         </li>
-        <li>Agenda “Plantões”: mostrar os seus plantões no Google Agenda.</li>
+        <li>
+          Agenda “Plantões”: enviamos ao seu Google os seus plantões atuais (os da sua escala, trocas e extras que você
+          aceitou; sem faltas, folgas nem plantões passados), cada um com um título curto (por exemplo “Plantão diurno ·
+          nome do grupo”), o horário e um lembrete nos horários que você escolheu nas Preferências. O nome do grupo vai
+          junto no título; nenhum dado de colegas é enviado.
+        </li>
+        <li>
+          A sincronização roda quando você pede (“Sincronizar agora”), quando sua escala muda e, de tempos em tempos, a
+          cada 15 minutos.
+        </li>
       </ul>
 
       <h3>Como armazenamos e protegemos</h3>
       <p>
         Os dados ficam no banco de dados do Supabase, com acesso controlado linha a linha (RLS): cada pessoa só acessa o
         que tem permissão para ver, e os eventos do Google Agenda só podem ser lidos por você. A conexão com o app usa
-        HTTPS. Chaves secretas e, se você ligar a integração, as credenciais de acesso à sua conta Google ficam apenas
-        no servidor, nunca no navegador.
+        HTTPS. Se você ligar a integração, a credencial de acesso contínuo à sua agenda (o “refresh token” do Google) é
+        guardada <strong>cifrada</strong>, no cofre do Supabase (Vault), apenas no servidor: nunca vai para o navegador
+        nem fica numa tabela que o app consiga ler. Os eventos trazidos do Google ficam na sua agenda pessoal (tabela
+        protegida por RLS, só você acessa); o vínculo entre cada plantão e o evento criado no Google fica numa tabela
+        que só o servidor lê.
       </p>
 
       <h3>Com quem compartilhamos</h3>
@@ -58,13 +77,19 @@ export const PRIVACY_GOOGLE_SECTION: LegalSection = {
 
       <h3>Por quanto tempo guardamos e como excluir</h3>
       <ul>
-        <li>Ao desligar a integração com o Google Agenda no app, apagamos os eventos que trouxemos de lá.</li>
+        <li>
+          Ao desligar a integração em Preferências, apagamos na hora os eventos que trouxemos do Google e a credencial
+          de acesso (e a revogamos no Google). O app pergunta se você quer remover também a agenda “Plantões” do seu
+          Google; se você preferir mantê-la, ela continua no seu Google até você apagá-la por lá, e o app deixa de mexer
+          nela.
+        </li>
         <li>
           Você pode revogar o acesso do app à sua conta Google a qualquer momento em{' '}
           <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">
             myaccount.google.com/permissions
           </a>
-          ; nesse caso também apagamos os eventos trazidos do Google Agenda.
+          ; o app percebe na próxima sincronização (em até 15 minutos), mostra um aviso de “desconectado” e apaga os
+          eventos trazidos do Google Agenda e a credencial.
         </li>
         <li>
           Para excluir sua conta e todos os seus dados, escreva para{' '}

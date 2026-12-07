@@ -29,7 +29,7 @@ export function mergeNotifications(local: AppNotification[], rows: NotificationR
   return [...local.filter((n) => !isRemoteNotificationId(n.id)), ...rows.map(toAppNotification)];
 }
 
-/** Preferências do banco por cima das locais (as do Google Agenda continuam locais). Sem linha: as locais valem. */
+/** Preferências do banco por cima das locais. Sem linha: as locais valem. */
 export function toPrefs(current: NotificationPrefs, row: NotificationPrefsRow | null | undefined): NotificationPrefs {
   if (!row) return current;
   return {
@@ -52,7 +52,7 @@ const SERVER_KEYS = [
   'postNightSilence',
 ] as const;
 
-/** Só as preferências que o servidor guarda (sem as do Google Agenda); `null` se o patch não toca nenhuma. */
+/** Só as preferências que o servidor guarda; `null` se o patch não toca nenhuma. */
 export function prefsToRpc(patch: Partial<NotificationPrefs>): Record<string, unknown> | null {
   const out: Record<string, unknown> = {};
   for (const k of SERVER_KEYS) if (patch[k] !== undefined) out[k] = patch[k];

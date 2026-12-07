@@ -79,8 +79,10 @@ export const TERMS_SECTIONS: LegalSection[] = [
         </p>
         <p>
           Sua agenda pessoal, incluindo os eventos trazidos do Google Agenda se você ligar a integração, é visível só
-          para você. O aviso de compromisso no mesmo horário de um plantão é uma ajuda: ele não impede nada, e aceitar
-          ou não uma troca ou extra é sempre decisão sua.
+          para você, e eventos trazidos do Google não se editam no app. A integração com o Google Agenda é opcional e
+          você a desliga quando quiser. A agenda “Plantões” que ela cria no seu Google é mantida pelo app: mudanças
+          feitas à mão nela podem ser substituídas na próxima sincronização. O aviso de compromisso no mesmo horário de
+          um plantão é uma ajuda: ele não impede nada, e aceitar ou não uma troca ou extra é sempre decisão sua.
         </p>
       </>
     ),

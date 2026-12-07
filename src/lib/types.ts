@@ -228,8 +228,6 @@ export interface NotificationPrefs {
   nightShiftReminder: 'same_day_15h' | 'same_day_12h' | 'same_day_17h' | 'off';
   allowUrgent: boolean;
   postNightSilence: boolean;
-  googleCalendarSync: boolean;
-  googleFreeBusyImport: boolean;
 }
 
 /** Estado completo do mock (tudo que é persistido em localStorage, exceto UI). */

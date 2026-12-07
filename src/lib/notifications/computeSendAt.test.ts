@@ -9,8 +9,6 @@ const prefs: NotificationPrefs = {
   nightShiftReminder: 'same_day_15h',
   allowUrgent: true,
   postNightSilence: true,
-  googleCalendarSync: false,
-  googleFreeBusyImport: false,
 };
 // America/Sao_Paulo = UTC-3 (sem horário de verão)
 const at = (iso: string) => new Date(`${iso}-03:00`);
