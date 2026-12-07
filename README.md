@@ -1,6 +1,8 @@
 # Meu Plantão
 
-PWA de escalas de plantão (pt-BR). Fase 9 em andamento: login real com Google (Supabase Auth), grupos, membros e convites, as regras de escala (com aprovação do gerente), a agenda pessoal (compromissos) e as trocas entre colegas (trocar, desfazer, pedir de volta, com aceite transacional), as faltas e atestados de plantão e os pedidos de folga (decididos pelo gerente), o plantão extra (convites com aceite transacional) e as ofertas de extra no Supabase, as notificações (criadas no servidor, lembretes de plantão e Web Push) e agora a integração opcional com o Google Agenda (mão dupla); só os grupos de exemplo seguem em `src/lib/mock/`. Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
+PWA de escalas de plantão (pt-BR). **Versão 0.9.0**: Fases 1 a 9 do plano concluídas e em produção (https://meu-plantao.mateusgsouza.com.br); falta a Fase 10 (polimento e verificação OAuth do Google). Tudo roda no Supabase (login Google, banco com RLS, Edge Functions, pg_cron); só os grupos de exemplo seguem em `src/lib/mock/`. Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
+
+**Versão:** fica em `package.json` (`version`). Convenção: `0.<fase concluída>.<correção>`; a `1.0.0` sai com a Fase 10.
 
 ```
 npm run dev     # http://localhost:3000  (sem sessão vai para /login)
@@ -9,6 +11,32 @@ npm test        # vitest
 ```
 
 "Hoje" = o relógio real (`src/lib/clock.ts`; `now` do store, que se atualiza a cada minuto e ao voltar o foco). Os **dados de exemplo** (seed) têm datas fixas em torno de **2026-12-01 09:00** (`SEED_NOW`), que também é o relógio fixo dos testes. Usuário atual = `u1` Mateus Lima (membro em UTI Adulto `g1` e Pronto-Socorro `g2`); `u2` Carla Souza é gerente da UTI, `u9` Helena é gerente do PS. O toggle "Ver como: Membro/Gerente" no header só aparece em ambiente local (`isLocalDev`) e só muda a navegação/visão (`viewAs`), não o usuário; em produção a visão segue o papel no grupo ativo (`effectiveViewAs`).
+
+## O que o app faz
+
+**Previsto no plano:**
+
+- **Login com Google** (Supabase Auth), perfil com fuso e horário de silêncio; onboarding guiado.
+- **Grupos:** criar, entrar por código de convite (com aprovação do gerente), papéis membro/gerente.
+- **Escalas:** regra por pessoa (12x36, 24x72, dias da semana…) com pré-visualização; plantões gerados a partir da regra; calendário pessoal (todos os grupos) e do grupo (dia, semana, lista, mês, com quem está em cada turno).
+- **Agenda pessoal** (compromissos) e aviso de conflito com plantão.
+- **Trocas** entre colegas com aceite transacional e "trocado com" no plantão.
+- **Faltas e atestados** (o colega vê só "ausente", V-06) e **Meu mês** (plantões, horas, trocas, extras, faltas, atestados, folgas).
+- **Gerente:** painel de lotação (ok/atenção/crítico), plantão extra convidando quem está livre, relatório com export CSV.
+- **Notificações:** sininho no app, lembretes de plantão respeitando o silêncio e Web Push no navegador/PWA.
+- **Google Agenda (mão dupla):** exporta os plantões para a agenda "Plantões" (com lembrete) e importa a agenda principal como compromissos só leitura.
+
+**A mais, além do plano original:**
+
+- **Desfazer troca e pedir o plantão de volta**, com a cadeia de transferências (linha do tempo com fotos, visível só para quem está nela e o gerente, T-06) e antecedência mínima configurável pelo gerente.
+- **Pedidos de folga** (gerente aprova vendo como fica a lotação) e **ofertas de extra** (o membro se oferece para um turno descoberto).
+- **Pedidos de mudança de escala:** a entrada no grupo e cada mudança de regra passam pelo gerente; quem pediu vê o aviso "aguardando aprovação".
+- **Gerente só de gestão:** o gerente pode não fazer plantão no grupo (`on_duty`).
+- **Emenda (24h seguidas):** detectada e sinalizada no plantão e para o gerente, com aviso antes de aceitar extra ou troca que gere emenda.
+- **Indicadores visuais:** plantão passado adiante fica apagado no calendário; ausência e folga aparecem com rótulo na escala do grupo; o botão de extra some quando o turno já começou.
+- **Landing page pública** (`/`), **Política de Privacidade** e **Termos de Uso** (exigidos pela verificação OAuth do Google).
+- **Tema claro/escuro** e **dados de exemplo** (Mais › "Carregar dados de exemplo" / "Começar do zero") para conhecer o app sem grupo real.
+- **Agendamentos econômicos** (A-19): o cron do Google só fica ativo com alguém conectado, e os jobs só chamam Edge Function quando há trabalho.
 
 ## Estrutura
 
@@ -115,7 +143,8 @@ dados do Google e o RLS. Aplicar: colar no SQL Editor do painel e rodar, ou pela
 
 **Grupos (Fase 2):** `supabase/migrations/20261202000000_groups.sql` cria `groups`, `group_members` e
 `group_join_requests` com RLS e as RPCs `create_group`, `find_group_by_invite`, `request_join`, `cancel_join_request`,
-`decide_join_request`, `set_member_role` e `group_people` (regra A-10). No cliente, `src/lib/groups/`: `rows.ts`
+`decide_join_request`, `set_member_role` e `group_people` (regra A-10). `20261202010000_member_on_duty.sql` adiciona
+`group_members.on_duty` (gerente pode não fazer plantão, G-09). No cliente, `src/lib/groups/`: `rows.ts`
 (linhas), `api.ts` (wrappers finos, `groupPatchToRow`), `merge.ts` (`mergeRemote`, `groupFromInvite`, puros e
 testados), `ids.ts` (uuid do usuário logado ↔ `u1`) e `useRemoteGroupsSync.ts` (busca o snapshot e aplica no store).
 Contrato da fase em `docs/briefs/fase-2-grupos.md`.
@@ -182,7 +211,7 @@ Nada disto roda sozinho; as chaves **nunca** vão para o repositório.
    `npx supabase secrets set --project-ref <ref> VAPID_PUBLIC_KEY=<pública> VAPID_PRIVATE_KEY=<privada> VAPID_SUBJECT=mailto:<seu e-mail> CRON_SECRET=<segredo do cron>`
 4. **Vercel:** crie a variável `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (Production e Preview) com a chave **pública** e faça um novo deploy (é lida no navegador ao ativar os avisos).
 5. **Deploy da função:** `npx supabase functions deploy dispatch-notifications --no-verify-jwt --project-ref <ref>` (sem JWT porque quem chama é o cron; a função se protege pelo cabeçalho `x-cron-secret`).
-6. **Agendamento:** abra `supabase/cron/notifications.cron.sql`, troque `<URL_DO_PROJETO>` e `<CRON_SECRET>` (o mesmo do passo 3; não commite com os valores) e rode no SQL Editor. Se `create extension` falhar, ligue `pg_cron` e `pg_net` em Database › Extensions. Ele agenda o push (a cada minuto), os lembretes (a cada hora) e a expiração de pedidos de troca (a cada minuto).
+6. **Agendamento:** abra `supabase/cron/notifications.cron.sql`, troque `<URL_DO_PROJETO>` e `<CRON_SECRET>` (o mesmo do passo 3; não commite com os valores) e rode no SQL Editor. Se `create extension` falhar, ligue `pg_cron` e `pg_net` em Database › Extensions. Ele agenda o push (a cada minuto, mas só chama a função se houver notificação vencida, A-19), os lembretes (a cada hora) e a expiração de pedidos de troca (a cada minuto). Pode ser rodado de novo: os segredos do Vault só são criados se ainda não existem.
 7. **Conferir:** em Mais › Notificações › Preferências ligue "Avisos neste aparelho" (no iPhone: iOS 16.4+, "Adicionar à Tela de Início" e abrir pelo ícone); crie um pedido de teste para si mesmo/colega; `select jobname, status, return_message from cron.job_run_details order by start_time desc limit 10;` e `select status_code, error_msg from net._http_response order by created desc limit 10;` mostram as execuções.
 
 **Local:** `npx supabase db reset` aplica as migrations; `npx supabase test db` roda o pgTAP (inclui as notificações). Para a função: `npx supabase functions serve --env-file supabase/functions/.env --no-verify-jwt` (o `.env` local é ignorado pelo git; gere chaves de teste com o script do passo 2 e defina `CRON_SECRET`, `VAPID_SUBJECT`) e `curl -X POST -H "x-cron-secret: <segredo>" http://127.0.0.1:54321/functions/v1/dispatch-notifications`.
@@ -212,18 +241,18 @@ Nada disto roda sozinho; client ID/secret e chaves **nunca** vão para o reposit
 1. **Google Cloud Console** (o mesmo projeto do login com Google): em APIs e serviços › Biblioteca, **ative a "Google Calendar API"**.
 2. **Tela de consentimento OAuth** (Google Auth Platform › Acesso a dados): adicione os escopos `https://www.googleapis.com/auth/calendar.app.created` e `https://www.googleapis.com/auth/calendar.events.readonly`. **Atenção:** são escopos **sensíveis**: para o público em geral o Google exige **verificação do app** (vídeo de demonstração, política de privacidade com o texto de Uso Limitado já presente em `/privacy-policy`, domínio verificado). Até ser verificado, o app fica em modo "Teste" e **só os usuários de teste** (adicione os e-mails em Público) conseguem conectar, com a tela de "app não verificado".
 3. **Redirect URIs:** nenhuma nova. O consentimento passa pelo Supabase Auth, que usa o mesmo redirect do login (`https://<ref>.supabase.co/auth/v1/callback`, já cadastrado no cliente OAuth). Em Supabase › Authentication › URL Configuration, mantenha `https://<seu domínio>/**` nas Redirect URLs (a volta `/auth/callback?connect=google_calendar` está dentro disso).
-4. **Migration:** aplique `20261210000000_google_calendar.sql` (SQL Editor, ou `npx supabase db push --remote` com o projeto linkado). Ela usa o Vault, que já vem ativo no Supabase.
+4. **Migrations:** aplique `20261210000000_google_calendar.sql` e `20261211000000_google_cron_toggle.sql` (SQL Editor, ou `npx supabase db push --remote` com o projeto linkado). Ela usa o Vault, que já vem ativo no Supabase.
 5. **Segredos da função** (o client ID/secret são os do provedor Google do Supabase Auth, o mesmo cliente OAuth; o `CRON_SECRET` é o mesmo da `dispatch-notifications`):
    `npx supabase secrets set --project-ref <ref> GOOGLE_CLIENT_ID=<client id> GOOGLE_CLIENT_SECRET=<client secret> CRON_SECRET=<segredo do cron>`
 6. **Deploy da função:** `npx supabase functions deploy google-sync --no-verify-jwt --project-ref <ref>` (sem verificação automática de JWT porque a função atende o app e o cron; ela confere o JWT do usuário ou o `x-cron-secret` dentro do código).
-7. **Agendamento:** abra `supabase/cron/google-sync.cron.sql`, troque `<URL_DO_PROJETO>` e `<CRON_SECRET>` (só se você ainda não rodou o `notifications.cron.sql`: os dois segredos do Vault são reaproveitados; não commite com valores) e rode no SQL Editor. Agenda `google-sync` a cada minuto.
+7. **Agendamento:** abra `supabase/cron/google-sync.cron.sql`, troque `<URL_DO_PROJETO>` e `<CRON_SECRET>` (só se você ainda não rodou o `notifications.cron.sql`: os dois segredos do Vault são reaproveitados; não commite com valores) e rode no SQL Editor. Agenda `google-sync` a cada minuto e deixa o job ativo só se houver agenda conectada (A-19: a trigger de `google_integrations` liga/desliga sozinha depois; o job só chama a função se alguém estiver vencido).
 8. **Conferir:** com um usuário de teste, em Mais › Notificações › Preferências toque em "Conectar com o Google", marque as duas permissões e confira a agenda "Plantões" no Google e os eventos em Agenda pessoal; `select jobname, status, return_message from cron.job_run_details order by start_time desc limit 10;` e `select status_code, error_msg from net._http_response order by created desc limit 10;` mostram as execuções do cron.
 
-**Local:** `npx supabase db reset` + `npx supabase test db` (`google_calendar.test.sql`). Para a função: `npx supabase functions serve --env-file supabase/functions/.env --no-verify-jwt` (o `.env` local é ignorado pelo git; defina `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `CRON_SECRET`). O fluxo real do Google precisa de credenciais e de um usuário de teste: os testes automáticos usam `fetch` simulado.
+**Local:** `npx supabase db reset` + `npx supabase test db` (`google_calendar.test.sql`, `google_cron_toggle.test.sql`). Para a função: `npx supabase functions serve --env-file supabase/functions/.env --no-verify-jwt` (o `.env` local é ignorado pelo git; defina `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `CRON_SECRET`). O fluxo real do Google precisa de credenciais e de um usuário de teste: os testes automáticos usam `fetch` simulado.
 
 ## Rotas
 
-Fora do shell: `/login` (pública; mostra aviso com `?erro=login`), `/auth/callback` (pública), `/privacy-policy` e `/terms-of-service` (públicas, estáticas; exigidas pela verificação OAuth do Google; texto em `src/components/views/legal/`), `/onboarding`, `/escala/nova` (aceita `?group=<id>`, `?from=onboarding&join=1`). Dentro de `(app)` (shell com bottom nav no mobile / sidebar em md+): `/calendario`, `/escala` (Minha escala), `/grupo`, `/plantao/[id]`, `/pedidos` (abas Trocas/Folgas/Extras; `/trocas` redireciona), `/pedidos/folga/nova`, `/pedidos/extra/nova`, `/trocas/nova`, `/gerente/pedidos`, `/agenda`, `/meu-mes`, `/notificacoes`, `/notificacoes/preferencias`, `/gerente`, `/gerente/extra`, `/gerente/relatorio`, `/gerente/membros`, `/mais` (pronta). `/` é a landing page pública (quem já tem sessão é redirecionado para `/calendario`, assim como em `/login`). Tudo exceto `/`, `/login`, `/auth/callback`, `/privacy-policy` e `/terms-of-service` exige sessão (`src/proxy.ts`). Todas as demais são `Placeholder` ("Em construção"): troque o conteúdo mantendo o caminho.
+Fora do shell: `/login` (pública; mostra aviso com `?erro=login`), `/auth/callback` (pública), `/privacy-policy` e `/terms-of-service` (públicas, estáticas; exigidas pela verificação OAuth do Google; texto em `src/components/views/legal/`), `/onboarding`, `/escala/nova` (aceita `?group=<id>`, `?from=onboarding&join=1`). Dentro de `(app)` (shell com bottom nav no mobile / sidebar em md+): `/calendario`, `/escala` (Minha escala), `/grupo`, `/plantao/[id]`, `/pedidos` (abas Trocas/Folgas/Extras; `/trocas` redireciona), `/pedidos/folga/nova`, `/pedidos/extra/nova`, `/trocas/nova`, `/gerente/pedidos`, `/agenda`, `/meu-mes`, `/notificacoes`, `/notificacoes/preferencias`, `/gerente`, `/gerente/extra`, `/gerente/relatorio`, `/gerente/membros`, `/mais`. `/` é a landing page pública (quem já tem sessão é redirecionado para `/calendario`, assim como em `/login`). Tudo exceto `/`, `/login`, `/auth/callback`, `/privacy-policy` e `/terms-of-service` exige sessão (`src/proxy.ts`). Todas as rotas têm tela real; o `common/Placeholder` ("Em construção") continua disponível para rotas novas.
 
 Dicas Next 16 (`cacheComponents`): hooks de URL (`usePathname`, `useSearchParams`) em componentes cliente precisam estar dentro de `<Suspense>`; em `plantao/[id]` use `useParams()` num componente cliente (ou `await params` dentro de Suspense).
 
