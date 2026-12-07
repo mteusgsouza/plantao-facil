@@ -4,16 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useMockStore } from '../mock/store';
 import { useAuthProfile } from '../auth/useAuthProfile';
-import {
-  connectGoogle,
-  disconnectGoogleRemote,
-  fetchGoogleIntegration,
-  setGoogleOptionsRemote,
-  syncGoogleNow,
-} from './api';
+import { connectGoogle, disconnectGoogleRemote, fetchGoogleIntegration, syncGoogleNow } from './api';
 import { googleReturnMessage, type GoogleIntegrationRow } from './integration';
 
-export type GoogleBusy = 'connect' | 'sync' | 'options' | 'disconnect' | null;
+export type GoogleBusy = 'connect' | 'sync' | 'disconnect' | null;
 
 /** Estado e ações da integração com o Google Agenda (Preferências). Mostra avisos e atualiza a agenda pessoal. */
 export function useGoogleIntegration() {
@@ -71,27 +65,14 @@ export function useGoogleIntegration() {
     }
   };
 
-  const setOptions = async (opts: { exportEnabled: boolean; importEnabled: boolean }) => {
-    setBusy('options');
-    const r = await setGoogleOptionsRemote(opts);
-    await Promise.all([reload(), refreshRemote()]);
-    setBusy(null);
-    if (!r.ok) return toast.error(r.error ?? 'Não foi possível salvar.');
-    void syncNow();
-  };
-
-  const disconnect = async (deleteCalendar: boolean) => {
+  const disconnect = async () => {
     setBusy('disconnect');
-    const r = await disconnectGoogleRemote(deleteCalendar);
+    const r = await disconnectGoogleRemote();
     await Promise.all([reload(), refreshRemote()]);
     setBusy(null);
     if (!r.ok) return toast.error(r.error ?? 'Não foi possível desconectar.');
-    toast(
-      deleteCalendar && !r.calendarDeleted
-        ? 'Desconectado. Não deu para remover a agenda Plantões do Google: apague-a por lá.'
-        : 'Google Agenda desconectado',
-    );
+    toast('Google Agenda desconectado');
   };
 
-  return { row, loading, busy, connect, syncNow, setOptions, disconnect };
+  return { row, loading, busy, connect, syncNow, disconnect };
 }

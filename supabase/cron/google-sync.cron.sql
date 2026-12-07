@@ -5,9 +5,8 @@
 --
 -- O que agenda:
 --   `google-sync`  a cada minuto  → (só fica ativo enquanto houver agenda conectada, A-19, e só chama a função se
---                                   houver alguém vencido) chama a Edge Function, que sincroniza quem está "vencido": quem teve mudança de
---                                   escala, troca, falta, folga, extra ou lembrete (a trigger marca o usuário para
---                                   agora) e, no mínimo, a cada 15 min (para trazer os eventos novos do Google).
+--                                   houver alguém vencido) chama a Edge Function, que importa os eventos do Google
+--                                   de quem está "vencido": a cada 15 min desde a última vez (só leitura, A-18).
 --                                   A função só responde ao cabeçalho x-cron-secret.
 --
 -- ANTES DE RODAR, troque os dois valores entre < > (só se você ainda NÃO rodou supabase/cron/notifications.cron.sql;

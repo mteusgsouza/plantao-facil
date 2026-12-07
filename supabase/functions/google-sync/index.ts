@@ -1,9 +1,8 @@
-// Edge Function `google-sync` (Deno): sincroniza a integração com o Google Agenda (V-05, A-18, V-03).
+// Edge Function `google-sync` (Deno): importa os eventos do Google Agenda (SÓ LEITURA; V-05, A-18, V-03).
 //   * Chamada pelo APP (JWT do usuário): `{ "action": "sync" }` (padrão) sincroniza o próprio usuário agora;
-//     `{ "action": "disconnect", "deleteCalendar": true|false }` desliga (revoga, apaga token e importados e,
-//     se pedido, a agenda "Plantões").
+//     `{ "action": "disconnect" }` desliga (revoga o acesso no Google e apaga token e eventos importados).
 //   * Chamada pelo pg_cron/pg_net (cabeçalho `x-cron-secret`, supabase/cron/google-sync.cron.sql) a cada minuto:
-//     sincroniza quem está vencido (`google_claim_due`: mudou a escala, ou 15 min desde a última vez).
+//     sincroniza quem está vencido (`google_claim_due`: 15 min desde a última vez).
 // Deploy com `--no-verify-jwt` (o JWT do app e o segredo do cron são conferidos aqui dentro). Toda a lógica está em
 // ../_shared (pura, testada no Vitest); este arquivo só liga o banco e o `fetch`.
 //
@@ -43,19 +42,12 @@ function makeStore(sb: SupabaseClient): SyncStore {
   return {
     async loadIntegration(userId) {
       const { data } = must(
-        await sb
-          .from('google_integrations')
-          .select('status, calendar_id, export_enabled, import_enabled, last_sync_at')
-          .eq('user_id', userId)
-          .maybeSingle(),
+        await sb.from('google_integrations').select('status, last_sync_at').eq('user_id', userId).maybeSingle(),
       );
       if (!data) return null;
       const { data: profile } = await sb.from('profiles').select('timezone').eq('id', userId).maybeSingle();
       return {
         status: data.status,
-        calendarId: data.calendar_id,
-        exportEnabled: data.export_enabled,
-        importEnabled: data.import_enabled,
         lastSyncAt: data.last_sync_at,
         tz: profile?.timezone ?? 'America/Sao_Paulo',
       } as Integration;
@@ -63,38 +55,6 @@ function makeStore(sb: SupabaseClient): SyncStore {
     async getRefreshToken(userId) {
       const { data } = must(await sb.rpc('google_get_refresh_token', { p_user: userId }));
       return (data as string | null) ?? null;
-    },
-    async shifts(userId, from, to) {
-      const { data } = must(
-        await sb.rpc('google_sync_shifts', { p_user: userId, p_from: from.toISOString(), p_to: to.toISOString() }),
-      );
-      return data ?? [];
-    },
-    async links(userId) {
-      const { data } = must(
-        await sb
-          .from('google_event_links')
-          .select('shift_id, google_event_id, content_hash, ends_at')
-          .eq('user_id', userId),
-      );
-      return data ?? [];
-    },
-    async upsertLinks(userId, rows) {
-      must(
-        await sb.from('google_event_links').upsert(
-          rows.map((r) => ({ ...r, user_id: userId })),
-          { onConflict: 'user_id,shift_id' },
-        ),
-      );
-    },
-    async deleteLinks(userId, shiftIds) {
-      if (shiftIds === 'all') {
-        must(await sb.from('google_event_links').delete().eq('user_id', userId));
-        return;
-      }
-      for (const part of chunks(shiftIds)) {
-        must(await sb.from('google_event_links').delete().eq('user_id', userId).in('shift_id', part));
-      }
     },
     async importedEvents(userId) {
       const { data } = must(
@@ -124,16 +84,14 @@ function makeStore(sb: SupabaseClient): SyncStore {
     },
     async saveResult(userId, patch: ResultPatch) {
       const row: Record<string, unknown> = {};
-      if (patch.calendarId !== undefined) row.calendar_id = patch.calendarId;
       if (patch.grantedScopes) row.granted_scopes = patch.grantedScopes;
       if (patch.lastSyncAt) row.last_sync_at = patch.lastSyncAt;
       if (patch.lastError !== undefined) row.last_error = patch.lastError;
       if (patch.status) row.status = patch.status;
-      if (patch.requeue) row.next_sync_at = new Date().toISOString();
       if (Object.keys(row).length) must(await sb.from('google_integrations').update(row).eq('user_id', userId));
     },
-    async purge(userId, forgetCalendar, reason) {
-      must(await sb.rpc('google_purge', { p_user: userId, p_forget_calendar: forgetCalendar, p_reason: reason }));
+    async purge(userId, reason) {
+      must(await sb.rpc('google_purge', { p_user: userId, p_reason: reason }));
     },
     async tryLock(userId) {
       const { data } = must(await sb.rpc('google_try_lock', { p_user: userId }));
@@ -204,10 +162,10 @@ Deno.serve(async (req) => {
   const { data: auth } = jwt ? await sb.auth.getUser(jwt) : { data: { user: null } };
   if (!auth.user) return json({ error: 'Faça login para continuar.' }, 401);
 
-  const body = (await req.json().catch(() => ({}))) as { action?: string; deleteCalendar?: boolean };
+  const body = (await req.json().catch(() => ({}))) as { action?: string };
   try {
     if (body.action === 'disconnect') {
-      return json(await disconnectUser(auth.user.id, { ...deps, deleteCalendar: body.deleteCalendar === true }));
+      return json(await disconnectUser(auth.user.id, deps));
     }
     return json(await syncUser(auth.user.id, { ...deps, now: new Date(), minIntervalMs: 10_000 }));
   } catch {

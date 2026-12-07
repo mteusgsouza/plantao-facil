@@ -15,7 +15,7 @@ const POINTS: LandingItem[] = [
   {
     icon: CalendarSync,
     title: 'Conecte com o Google Agenda',
-    text: 'Traga os eventos que você já tem no Google Agenda e leve seus plantões para lá, numa agenda separada chamada "Plantões".',
+    text: 'Traga para o app os compromissos da sua agenda principal do Google, sem cadastrar tudo à mão. O app só lê: nada é escrito no seu Google.',
     tone: 'night',
   },
   {
@@ -52,10 +52,11 @@ export function LandingPrivacy({ className, classNames, ...props }: LandingSecti
           perfil.
         </p>
         <p>
-          Só se você ligar a integração com o Google Agenda, o Meu Plantão também lê o título e o horário dos eventos da
-          sua agenda principal, para mostrá-los junto com os plantões, e cria uma agenda separada chamada “Plantões” com
-          a sua escala (sem mexer nas suas outras agendas). Esses eventos ficam visíveis só para você, não são vendidos
-          nem usados para publicidade, e você pode desligar a integração quando quiser, apagando o que trouxemos.
+          Só se você ligar a integração com o Google Agenda, o Meu Plantão também lê o título, o horário e se é o dia
+          todo dos eventos da sua agenda principal (somente leitura, com a permissão calendar.events.readonly), para
+          mostrá-los junto com os plantões. O app não escreve nada no seu Google. Esses eventos ficam visíveis só para
+          você, não são vendidos nem usados para publicidade, e você pode desligar a integração quando quiser, apagando
+          o que trouxemos.
         </p>
       </div>
       <p className="mt-6 text-sm text-muted-foreground">

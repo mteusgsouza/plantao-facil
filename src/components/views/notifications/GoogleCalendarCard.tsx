@@ -13,7 +13,7 @@ import { GoogleDisconnectDialog } from './GoogleDisconnectDialog';
 
 export type GoogleCalendarCardProps = Omit<ComponentProps<'section'>, 'children'>;
 
-/** Google Agenda (V-05): conecta, escolhe o que enviar e trazer, sincroniza e desconecta. Textos conforme a Política. */
+/** Google Agenda (V-05): só leitura: conecta, traz os eventos da agenda principal, sincroniza e desconecta. Textos conforme a Política. */
 export function GoogleCalendarCard({ className, ...props }: GoogleCalendarCardProps) {
   const g = useGoogleIntegration();
   const [confirming, setConfirming] = useState(false);
@@ -34,7 +34,6 @@ export function GoogleCalendarCard({ className, ...props }: GoogleCalendarCardPr
         <GoogleConnectedPanel
           row={g.row}
           busy={g.busy !== null}
-          onOptions={(o) => void g.setOptions(o)}
           onSync={() => void g.syncNow()}
           onDisconnect={() => setConfirming(true)}
         />
@@ -46,11 +45,12 @@ export function GoogleCalendarCard({ className, ...props }: GoogleCalendarCardPr
             </p>
           ) : null}
           <p className="mt-1 text-sm text-muted-foreground">
-            Seus plantões vão para uma agenda separada chamada Plantões, no seu Google Agenda, e seus eventos do Google
-            aparecem aqui, só para você. É opcional e você desliga quando quiser.
+            Traga os compromissos da sua agenda principal do Google para o Meu Plantão. Eles aparecem na sua Agenda
+            pessoal, só para leitura, e o app avisa quando baterem com um plantão. É opcional e você desliga quando
+            quiser.
           </p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-            <li>O app só mexe na agenda Plantões que ele mesmo cria, nunca nas suas outras agendas.</li>
+            <li>O app só lê: não escreve, não cria e não apaga nada no seu Google Agenda.</li>
             <li>Lemos só título, horário e se é o dia todo dos eventos da sua agenda principal.</li>
             <li>
               Ninguém do grupo vê seus eventos, nem o gerente.{' '}
@@ -75,8 +75,8 @@ export function GoogleCalendarCard({ className, ...props }: GoogleCalendarCardPr
           open
           onOpenChange={setConfirming}
           busy={g.busy === 'disconnect'}
-          onConfirm={async (del) => {
-            await g.disconnect(del);
+          onConfirm={async () => {
+            await g.disconnect();
             setConfirming(false);
           }}
         />

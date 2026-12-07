@@ -7,15 +7,12 @@ import {
   googleState,
   lastSyncLabel,
   scopeGranted,
-  SCOPE_EXPORT,
   SCOPE_IMPORT,
   type GoogleIntegrationRow,
 } from './integration';
 
 const row = (over: Partial<GoogleIntegrationRow> = {}): GoogleIntegrationRow => ({
   status: 'connected',
-  export_enabled: true,
-  import_enabled: true,
   granted_scopes: [],
   last_sync_at: null,
   last_error: null,
@@ -23,17 +20,18 @@ const row = (over: Partial<GoogleIntegrationRow> = {}): GoogleIntegrationRow => 
 });
 
 describe('escopos', () => {
-  it('o cliente pede exatamente os escopos que o servidor usa', () => {
-    expect(SCOPE_EXPORT).toBe(shared.SCOPE_EXPORT);
+  it('o cliente pede exatamente o escopo (só leitura) que o servidor usa', () => {
     expect(SCOPE_IMPORT).toBe(shared.SCOPE_IMPORT);
+    expect(SCOPE_IMPORT).toBe('https://www.googleapis.com/auth/calendar.events.readonly');
   });
 });
 
 describe('connectOAuthOptions', () => {
-  it('pede os dois escopos, refresh token (offline + consent) e volta marcando "conectar"', () => {
+  it('pede só o escopo de leitura, refresh token (offline + consent) e volta marcando "conectar"', () => {
     const o = connectOAuthOptions({ origin: 'https://app.test', email: 'ana@x.test' });
     expect(o.provider).toBe('google');
-    expect(o.options.scopes).toBe(`${SCOPE_EXPORT} ${SCOPE_IMPORT}`);
+    expect(o.options.scopes).toBe(SCOPE_IMPORT);
+    expect(o.options.scopes).not.toContain('app.created');
     expect(o.options.queryParams).toMatchObject({
       access_type: 'offline',
       prompt: 'consent',
@@ -59,8 +57,8 @@ describe('googleState', () => {
     expect(googleState(row({ status: 'error' }))).toBe('error');
   });
   it('escopo concedido: vazio (ainda não sincronizou) não bloqueia; depois vale o que o Google concedeu', () => {
-    expect(scopeGranted(row(), SCOPE_EXPORT)).toBe(true);
-    expect(scopeGranted(row({ granted_scopes: [SCOPE_IMPORT] }), SCOPE_EXPORT)).toBe(false);
+    expect(scopeGranted(row(), SCOPE_IMPORT)).toBe(true);
+    expect(scopeGranted(row({ granted_scopes: ['openid'] }), SCOPE_IMPORT)).toBe(false);
     expect(scopeGranted(row({ granted_scopes: [SCOPE_IMPORT] }), SCOPE_IMPORT)).toBe(true);
   });
 });

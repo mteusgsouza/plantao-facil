@@ -1,9 +1,7 @@
 // Chamadas à API do Google (OAuth e Calendar v3) com `fetch` injetado: testável com fetch simulado e idêntico no Deno.
-// Escopos pedidos (A-18): só agenda criada pelo app (escrever) e eventos (ler).
+// Escopo pedido (A-18): só leitura dos eventos. O app nunca escreve no Google.
 import { EVENT_FIELDS, type GoogleEventItem } from './googleImport.ts';
-import type { GoogleEventBody } from './googleExport.ts';
 
-export const SCOPE_EXPORT = 'https://www.googleapis.com/auth/calendar.app.created';
 export const SCOPE_IMPORT = 'https://www.googleapis.com/auth/calendar.events.readonly';
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -86,78 +84,6 @@ export async function revokeToken(fetchFn: FetchFn, token: string): Promise<void
   } catch {
     // Sem rede: o token já foi apagado do nosso lado; o usuário ainda pode revogar em myaccount.google.com.
   }
-}
-
-export async function createCalendar(fetchFn: FetchFn, token: string, timeZone: string): Promise<string> {
-  const res = await expectOk(
-    await fetchFn(`${CAL}/calendars`, {
-      method: 'POST',
-      headers: authHeaders(token),
-      body: JSON.stringify({
-        summary: 'Plantões',
-        description: 'Criada pelo Meu Plantão. Não edite: o app mantém seus plantões aqui.',
-        timeZone,
-      }),
-    }),
-  );
-  return ((await res.json()) as { id: string }).id;
-}
-
-/** Apaga a agenda secundária (o app só consegue apagar agendas que ele mesmo criou). 404 = já não existe. */
-export async function deleteCalendar(fetchFn: FetchFn, token: string, calendarId: string): Promise<void> {
-  const res = await fetchFn(`${CAL}/calendars/${encodeURIComponent(calendarId)}`, {
-    method: 'DELETE',
-    headers: authHeaders(token),
-  });
-  if (!res.ok && res.status !== 404 && res.status !== 410) throw new GoogleApiError(res.status, await reasonOf(res));
-}
-
-const eventUrl = (calendarId: string, eventId?: string) =>
-  `${CAL}/calendars/${encodeURIComponent(calendarId)}/events${eventId ? `/${eventId}` : ''}`;
-
-/**
- * Cria o evento (id determinístico). Se o id já existe (409: criado antes, ou apagado e "cancelado" no Google), atualiza.
- * 404 = a agenda não existe mais: `GoogleApiError(404)` para quem chamou recriar a agenda.
- */
-export async function insertEvent(args: { fetch: FetchFn; token: string; calendarId: string; body: GoogleEventBody }) {
-  const { fetch: fetchFn, token, calendarId, body } = args;
-  const res = await fetchFn(eventUrl(calendarId), {
-    method: 'POST',
-    headers: authHeaders(token),
-    body: JSON.stringify(body),
-  });
-  if (res.status === 409) {
-    await expectOk(
-      await fetchFn(eventUrl(calendarId, body.id), {
-        method: 'PUT',
-        headers: authHeaders(token),
-        body: JSON.stringify(body),
-      }),
-    );
-    return;
-  }
-  await expectOk(res);
-}
-
-/** Atualiza o evento; se ele não existe mais (apagado à mão no Google), cria de novo. */
-export async function updateEvent(args: { fetch: FetchFn; token: string; calendarId: string; body: GoogleEventBody }) {
-  const { fetch: fetchFn, token, calendarId, body } = args;
-  const res = await fetchFn(eventUrl(calendarId, body.id), {
-    method: 'PUT',
-    headers: authHeaders(token),
-    body: JSON.stringify(body),
-  });
-  if (res.status === 404) return insertEvent(args);
-  await expectOk(res);
-}
-
-/** Exclui o evento; já excluído (404/410) conta como feito. */
-export async function deleteEvent(args: { fetch: FetchFn; token: string; calendarId: string; eventId: string }) {
-  const res = await args.fetch(eventUrl(args.calendarId, args.eventId), {
-    method: 'DELETE',
-    headers: authHeaders(args.token),
-  });
-  if (!res.ok && res.status !== 404 && res.status !== 410) throw new GoogleApiError(res.status, await reasonOf(res));
 }
 
 /**

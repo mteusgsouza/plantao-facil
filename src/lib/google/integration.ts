@@ -3,9 +3,7 @@
 import { formatDistanceStrict } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
-/** Escrever só na agenda "Plantões" que o app cria (não mexe em nenhuma outra agenda). */
-export const SCOPE_EXPORT = 'https://www.googleapis.com/auth/calendar.app.created';
-/** Ler os eventos da agenda principal (só leitura). */
+/** Único escopo de agenda: ler os eventos da agenda principal (só leitura; o app nunca escreve no Google). */
 export const SCOPE_IMPORT = 'https://www.googleapis.com/auth/calendar.events.readonly';
 
 /** `?connect=` que o `/auth/callback` reconhece: a volta é de "conectar o Google Agenda", não de um login comum. */
@@ -15,17 +13,15 @@ export const GOOGLE_RETURN_PATH = '/notificacoes/preferencias';
 
 export interface GoogleIntegrationRow {
   status: 'connected' | 'disconnected' | 'error';
-  export_enabled: boolean;
-  import_enabled: boolean;
   granted_scopes: string[];
   last_sync_at: string | null;
   last_error: string | null;
 }
 
-export const GOOGLE_COLUMNS = 'status, export_enabled, import_enabled, granted_scopes, last_sync_at, last_error';
+export const GOOGLE_COLUMNS = 'status, granted_scopes, last_sync_at, last_error';
 
 /**
- * Opções do `signInWithOAuth` para pedir os escopos de agenda (consentimento incremental). `access_type=offline` +
+ * Opções do `signInWithOAuth` para pedir o escopo de leitura da agenda (consentimento incremental). `access_type=offline` +
  * `prompt=consent` fazem o Google devolver o refresh token; `include_granted_scopes` mantém os escopos do login e
  * `login_hint` pré-seleciona a conta que a pessoa já usa (evita entrar em outra conta sem querer).
  */
@@ -37,7 +33,7 @@ export function connectOAuthOptions(args: { origin: string; email?: string | nul
     provider: 'google' as const,
     options: {
       redirectTo: redirect.toString(),
-      scopes: `${SCOPE_EXPORT} ${SCOPE_IMPORT}`,
+      scopes: SCOPE_IMPORT,
       queryParams: {
         access_type: 'offline',
         prompt: 'consent',
