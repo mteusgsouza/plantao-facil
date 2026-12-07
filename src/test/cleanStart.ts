@@ -1,5 +1,5 @@
-import type { MockState, Shift } from '../types';
-import { defaultPrefs } from './seed';
+import type { MockState, Shift } from '@/lib/types';
+import { defaultPrefs } from '@/lib/mock/emptyState';
 
 const touchesUser = (s: Shift, userId: string) =>
   s.originalUserId === userId ||

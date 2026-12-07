@@ -1,6 +1,6 @@
 # Meu Plantão
 
-PWA de escalas de plantão (pt-BR). **Versão 0.9.0**: Fases 1 a 9 do plano concluídas e em produção (https://meu-plantao.mateusgsouza.com.br); falta a Fase 10 (polimento e verificação OAuth do Google). Tudo roda no Supabase (login Google, banco com RLS, Edge Functions, pg_cron); só os grupos de exemplo seguem em `src/lib/mock/`. Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
+PWA de escalas de plantão (pt-BR). **Versão 0.9.0**: Fases 1 a 9 do plano concluídas e em produção (https://meu-plantao.mateusgsouza.com.br); falta a Fase 10 (polimento e verificação OAuth do Google). Tudo roda no Supabase (login Google, banco com RLS, Edge Functions, pg_cron); `src/lib/mock/` é o store local da UI (snapshot do Supabase mesclado), sem nenhum dado de exemplo (A-21). Next 16 (App Router, `cacheComponents` ligado), React 19, Tailwind v4, shadcn/ui (estilo **base-nova**, baseado em `@base-ui/react`: use a prop `render` em vez de `asChild`; `cn` vem do pacote `cn`, reexportado em `@/lib/utils`).
 
 **Versão:** fica em `package.json` (`version`). Convenção: `0.<fase concluída>.<correção>`; a `1.0.0` sai com a Fase 10.
 
@@ -10,7 +10,7 @@ npm run build
 npm test        # vitest
 ```
 
-"Hoje" = o relógio real (`src/lib/clock.ts`; `now` do store, que se atualiza a cada minuto e ao voltar o foco). Os **dados de exemplo** (seed) têm datas fixas em torno de **2026-12-01 09:00** (`SEED_NOW`), que também é o relógio fixo dos testes. Usuário atual = `u1` Mateus Lima (membro em UTI Adulto `g1` e Pronto-Socorro `g2`); `u2` Carla Souza é gerente da UTI, `u9` Helena é gerente do PS. O toggle "Ver como: Membro/Gerente" no header só aparece em ambiente local (`isLocalDev`) e só muda a navegação/visão (`viewAs`), não o usuário; em produção a visão segue o papel no grupo ativo (`effectiveViewAs`).
+"Hoje" = o relógio real (`src/lib/clock.ts`; `now` do store, que se atualiza a cada minuto e ao voltar o foco). O `seed.ts` é **só fixture dos testes Vitest** (nunca chega à UI; A-21), com datas fixas em torno de **2026-12-01 09:00** (`SEED_NOW`), que também é o relógio fixo dos testes. No estado local o usuário logado é sempre `u1` (`CURRENT_USER_ID`, em `mock/emptyState.ts`; o uuid do Auth é mapeado para ele), com nome e foto do perfil real. Não há seletor "Ver como": a visão segue o papel no grupo ativo (`effectiveViewAs`). Nos fixtures de teste, `u1` é Mateus Lima, membro em UTI Adulto `g1` e Pronto-Socorro `g2`.
 
 ## O que o app faz
 
@@ -35,7 +35,7 @@ npm test        # vitest
 - **Emenda (24h seguidas):** detectada e sinalizada no plantão e para o gerente, com aviso antes de aceitar extra ou troca que gere emenda.
 - **Indicadores visuais:** plantão passado adiante fica apagado no calendário; ausência e folga aparecem com rótulo na escala do grupo; o botão de extra some quando o turno já começou.
 - **Landing page pública** (`/`), **Política de Privacidade** e **Termos de Uso** (exigidos pela verificação OAuth do Google).
-- **Tema claro/escuro** e **dados de exemplo** (Mais › "Carregar dados de exemplo" / "Começar do zero") para conhecer o app sem grupo real.
+- **Tema claro/escuro.** Não há dados de exemplo: só dado real (A-21); quem entra começa sem grupos e cria o seu ou entra por convite.
 - **Agendamentos econômicos** (A-19): o cron do Google só fica ativo com alguém conectado, e os jobs só chamam Edge Function quando há trabalho.
 
 ## Estrutura
@@ -47,17 +47,18 @@ npm test        # vitest
 - `src/lib/notifications/computeSendAt.ts` `computeShiftReminder(shift, prefs, userShifts, { tz?, now? }?)`, `computeEventSendAt(createdAt, prefs, userShifts, { urgent?, tz? }?)`, `zonedTime({ y, m, d }, minutesOfDay, tz?)`. Fonte de verdade do cálculo; o servidor tem o porte em SQL (`notif_event_send_at`, `notif_reminder_at`), com o mesmo conjunto de casos em pgTAP. `push.ts` (`pushSupport`, `urlBase64ToUint8Array`, `serializeSubscription`, tipo `PushPayload`) são as regras puras do Web Push no navegador.
 - `src/lib/format.ts` formatadores pt-BR: `formatDayShort` ("seg, 02/12"), `formatHour` ("07h"), `formatRange` ("07h–19h"), `formatMonth` ("dezembro 2026"), `formatDayLong`, `formatShiftWhen`, `formatRelative`, `firstName`, `initials`...
 - `src/lib/ui/colors.ts` `TONES[tone]` (`soft`, `solid`, `text`, `bg`, `border`, `dot`), `PERIOD_TONE`, `LEVEL_TONE`, `STATUS_TONE`, rótulos. Tons: `day night swapped absent medical extra personal ok warn critical`. Em `globals.css` cada tom tem vars `--tone-X`, `-soft`, `-fg`, `-border` (claro/escuro via `prefers-color-scheme`), cores Tailwind (`bg-day-soft text-day-fg border-day-border bg-day`) e utilitários `.tone-day`, `.tone-day-solid`...
-- `src/lib/mock/seed.ts` `createSeedState()`, `SEED_NOW`, `CURRENT_USER_ID` (escalas de exemplo geradas de nov/2026 a fev/2027). Seed: trocas `sw1`(aceita, passada) `sw2`(aceita, u1↔u6, 09–10/12) `sw3`(pendente recebida pelo u1, de u5) `sw4`(pendente enviada pelo u1 a u6) `sw5`(recusada); falta `ab1` (u5, 04/12 diurno) e atestado `ab2` (u6, 02/12, com `attachmentName`); extra `x1` (UTI, 04/12 diurno, 2 vagas, u3 já aceitou); 4 eventos pessoais do u1 (1 `google`); 10 notificações (algumas com `sendAt` futuro: filtre por `sendAt <= now`). Dezembro na UTI tem dias ok, warn e critical. Grupos do seed e códigos de convite (G-08): `g1` UTI Adulto `UTI-4821`, `g2` Pronto-Socorro `PS-3170`, `g3` Maternidade Odete Valadares (MOV) `MOV-2026` (gerente u14 Renata Quintela; u15–u19; só escalas, sem trocas/extras de exemplo; sem o `u1`). `src/lib/invite.ts` `findGroupByInvite`/`generateInviteCode`.
+- `src/lib/mock/emptyState.ts` `CURRENT_USER_ID`, `defaultPrefs`, `createEmptyState()` (estado inicial: só a pessoa logada, sem nome). `src/test/cleanStart.ts` `withoutUserData` (fixture de teste).
+- `src/lib/mock/seed.ts` (**só testes**) `createSeedState()`, `SEED_NOW`, `CURRENT_USER_ID` (escalas de exemplo geradas de nov/2026 a fev/2027). Seed: trocas `sw1`(aceita, passada) `sw2`(aceita, u1↔u6, 09–10/12) `sw3`(pendente recebida pelo u1, de u5) `sw4`(pendente enviada pelo u1 a u6) `sw5`(recusada); falta `ab1` (u5, 04/12 diurno) e atestado `ab2` (u6, 02/12, com `attachmentName`); extra `x1` (UTI, 04/12 diurno, 2 vagas, u3 já aceitou); 4 eventos pessoais do u1 (1 `google`); 10 notificações (algumas com `sendAt` futuro: filtre por `sendAt <= now`). Dezembro na UTI tem dias ok, warn e critical. Grupos do seed e códigos de convite (G-08): `g1` UTI Adulto `UTI-4821`, `g2` Pronto-Socorro `PS-3170`, `g3` Maternidade Odete Valadares (MOV) `MOV-2026` (gerente u14 Renata Quintela; u15–u19; só escalas, sem trocas/extras de exemplo; sem o `u1`). `src/lib/invite.ts` `findGroupByInvite`/`generateInviteCode`.
 - `src/lib/mock/actions/` transições puras `(state, ...) => state` (testáveis sem React), por assunto e reexportadas em `actions/index.ts`: `patterns` (createPattern), `swaps`, `absences`, `events` (eventos pessoais), `extras`, `settings` (notificações lidas, prefs, grupo, papel), `base` (`nowDate`, `newId`, `notif({ userId, type, title, body, link? })`).
 - `src/lib/mock/persist.ts` lógica pura do store: `parsePersisted`, `initialPersisted`, `acceptSwapResult`, `respondExtraResult` (o provider em `store.tsx` fica só com a cola React e fora da cobertura).
 - `src/lib/ui/theme.ts` `THEME_COLORS` e `MANIFEST_BACKGROUND`: únicas cores literais (themeColor/manifest). O resto usa tokens (`--on-solid` = texto sobre fundo sólido de tom, classe `text-on-solid`).
-- `src/lib/mock/store.tsx` `MockStoreProvider` (já no `app/layout.tsx`) + `useMockStore()`; persiste em `localStorage` (`escala-mock-v11`); o estado inicial é **limpo** (a pessoa logada sem grupos/plantões, `withoutUserData`), SSR renderiza esse mesmo estado e troca para o salvo ao hidratar (`hydrated`). Em Mais: "Começar do zero" (`resetMock`) e "Carregar dados de exemplo" (`loadExample`, seed completo).
+- `src/lib/mock/store.tsx` `MockStoreProvider` (já no `app/layout.tsx`) + `useMockStore()`; persiste em `localStorage` (`escala-mock-v12`); o estado inicial é **limpo** (`createEmptyState`: só a pessoa logada, sem grupos/plantões), SSR renderiza esse mesmo estado e troca para o salvo ao hidratar (`hydrated`).
 - `src/lib/mock/selectors.ts` seletores puros (recebem `state`).
 - `src/components/` `calendar/MonthGrid`, `calendar/AgendaList`, `shift/ShiftChip`, `shift/ShiftCard`, `common/{UserAvatar,StatusBadge,PageHeader,EmptyState,StatTile,Placeholder}`, `shell/{AppShell,nav}`, `ui/*` (shadcn).
 
 ## Store: `useMockStore()`
 
-Estado: `state` (`users groups members patterns shifts swaps absences personalEvents extras notifications prefs`), `now`, `hydrated`, `currentUserId`, `viewAs`/`setViewAs`, `activeGroupId`/`setActiveGroupId`. Ações:
+Estado: `state` (`users groups members patterns shifts swaps absences personalEvents extras notifications prefs`), `now`, `hydrated`, `currentUserId`, `viewAs` (segue o papel no grupo ativo), `activeGroupId`/`setActiveGroupId`. Ações:
 
 `createPattern({groupId, anchorStart, dutyHours, cycleHours, label}) -> id` (gera plantões; desativa padrão anterior do mesmo grupo e remove seus plantões futuros) ·
 `requestSwap({requesterShiftId, targetId, offeredShiftIds, message}) -> Promise<{id, error?}>` (mensagem obrigatória; em grupo real vai ao banco) ·
@@ -66,7 +67,7 @@ Estado: `state` (`users groups members patterns shifts swaps absences personalEv
 `addPersonalEvent({title, startsAt, endsAt, allDay?, source?}) -> id` · `removePersonalEvent(id)` ·
 `createExtra({groupId, startsAt, endsAt, period, slots, note?, inviteUserIds?}) -> id` (sem `inviteUserIds` convida todos os livres) ·
 `respondExtra(extraId, userId, 'accepted'|'declined'|'pending')` (aceitar cria Shift `kind:'extra'` com id `extra_<extraId>_<userId>` se houver vaga; em grupo real o id é `rx_<extra>_<pessoa>` e a resposta é do próprio usuário) · `cancelExtra(extraId)` (só grupo real) · todas as ações de extra e de oferta de extra são assíncronas (`Promise<{ id, error? }>` / `Promise<ActionResult>`) ·
-`markNotificationRead(id)` · `markAllNotificationsRead()` · `updatePrefs(patch)` · `updateGroup(groupId, patch)` · `setMemberRole(groupId, userId, role)` · `resetMock()` (também exportada avulsa) · `loadExample()` · `createGroup({name, dayStart, nightStart, minStaffDay, minStaffNight})` (cria o grupo com a pessoa como gerente e o torna ativo; action pura em `mock/actions/groups.ts`).
+`markNotificationRead(id)` · `markAllNotificationsRead()` · `updatePrefs(patch)` · `updateGroup(groupId, patch)` · `setMemberRole(groupId, userId, role)` · `createGroup({name, dayStart, nightStart, minStaffDay, minStaffNight})` (cria o grupo com a pessoa como gerente e o torna ativo; action pura em `mock/actions/groups.ts`).
 
 ## Seletores (`@/lib/mock/selectors`)
 
@@ -180,7 +181,7 @@ antecedência (T-05), regras de desfazer/devolver e a sobreposição de quem rec
 (`user_shifts_between`/`has_shift_overlap`), grava overrides + cadeia e invalida os outros pedidos pendentes dos mesmos plantões.
 Pedido pendente cujo plantão começou expira (`expire_swap_requests`; a Fase 8 pode agendá-la no `pg_cron`). No cliente:
 `src/lib/groups/swapsApi.ts` (leituras e RPCs), `rpc.ts` (`callRpc`), `mergeTransfers.ts` (puro: `toOverrideShift`, `toSwapRequest`,
-`markPendingSwaps`) e `mock/remoteSwapActions.ts` (grupo real vai ao banco, exemplo segue o mock). O snapshot
+`markPendingSwaps`) e `mock/remoteSwapActions.ts` (grupo real vai ao banco; sem grupo real cai no mock local). O snapshot
 traz overrides (com a cadeia que o RLS permite) e pedidos; `mergeRemote` aplica (override vence o gerado, descarta trocas locais
 de grupo real). Testes: `swaps_rls.test.sql` (pgTAP), `mergeTransfers.test.ts`, `remoteSwapActions.test.ts`.
 Regra A-14.
@@ -281,7 +282,7 @@ Antes de commitar/enviar rode `npm run check` (typecheck, lint, format:check, te
 - Em grupo real, `history` vem de `shift_transfers` (só quem está na cadeia e o gerente recebem; para os demais o plantão chega sem `history` e com `originalUserId` = quem está com ele) e `swaps` vem de `swap_requests` (A-14).
 - `SwapRequest.kind?: 'swap'|'undo'|'return'` (ausente = swap), no mesmo fluxo/aba Trocas de `/pedidos`. `undo`: `undoOfSwapId`, só troca direta aceita cujo último evento, nos dois plantões, é ela; aceitar reverte os dois (entradas `undo`). `return`: `requesterShiftId` é o plantão com quem está hoje (`targetId`), `offeredShiftIds` são plantões do solicitante dados em contrapartida; aceitar devolve só esse plantão (`return`). Mensagem obrigatória; `requestUndo`/`requestReturn` e `acceptSwap` (despacha por tipo) em `mock/actions/transfers.ts`; notificações via `quietNotif` (silêncio).
 - `Group.minChangeNoticeHours` (padrão 48, editável em `/gerente/membros`): só dá para pedir se faltar MAIS que isso; passado/iniciado nunca. Botões desabilitados com explicação; `NegotiationNotice` (common) aparece antes de enviar (troca, desfazer, devolver).
-- UI: `shift/TransferTimeline` (linha do tempo com fotos), `views/calendar/{TransferActions,TransferRequestDialog}`, `views/swaps/TransferRequestCard` (recebidos/enviados, com "Simular aceite/recusa" só nos grupos de exemplo), `views/swaps/OfferedDates`.
+- UI: `shift/TransferTimeline` (linha do tempo com fotos), `views/calendar/{TransferActions,TransferRequestDialog}`, `views/swaps/TransferRequestCard` (recebidos/enviados), `views/swaps/OfferedDates`.
 
 ## Folgas e ofertas de extra
 

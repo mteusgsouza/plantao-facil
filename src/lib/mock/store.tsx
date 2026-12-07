@@ -6,14 +6,7 @@ import { loadRemoteSession, type RemoteSession } from '../groups/sync';
 import { useRemoteGroupsSync } from '../groups/useRemoteGroupsSync';
 import type { MockState } from '../types';
 import * as A from './actions';
-import {
-  effectiveActiveGroupId,
-  examplePersisted,
-  initialPersisted as initial,
-  type ActionResult,
-  type Persisted,
-} from './persist';
-import { isLocalDev } from '../env';
+import { effectiveActiveGroupId, initialPersisted as initial, type ActionResult, type Persisted } from './persist';
 import { effectiveViewAs } from '../viewAs';
 import { readOwned, storageKeyFor } from './ownerStorage';
 import { createLocalMigration } from './localMigration';
@@ -26,7 +19,7 @@ import { createRemoteNotificationActions } from './remoteNotifications';
 import { createRemoteSwapActions } from './remoteSwapActions';
 import type { MockStore, ProviderOnly, RemoteAware } from './storeTypes';
 import { roleIn } from './selectors';
-import { CURRENT_USER_ID } from './seed';
+import { CURRENT_USER_ID } from './emptyState';
 import { useNow } from '../useNow';
 
 export type { ActionResult } from './persist';
@@ -186,7 +179,6 @@ const remoteExtraActions = createRemoteExtraActions({
 });
 
 const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
-  setViewAs: (viewAs) => commit({ ...current, viewAs }),
   setActiveGroupId: (activeGroupId) => commit({ ...current, activeGroupId }),
   createPattern: (input) => {
     const id = A.newId('p');
@@ -206,19 +198,6 @@ const actions: Omit<MockStore, ProviderOnly | RemoteAware> = {
   updatePrefs: (patch) => {
     update((s) => A.updatePrefs(s, patch));
     remoteNotifications.savePrefs(patch);
-  },
-  resetMock: () => {
-    try {
-      if (typeof owner === 'string') window.localStorage.removeItem(storageKeyFor(owner));
-    } catch {
-      /* ignora */
-    }
-    commit(initial());
-    reapplyRemote();
-  },
-  loadExample: () => {
-    commit(examplePersisted());
-    reapplyRemote();
   },
 };
 
@@ -255,11 +234,7 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
       state: snap.state,
       now,
       currentUserId: CURRENT_USER_ID,
-      viewAs: effectiveViewAs({
-        saved: snap.viewAs,
-        isManagerOfActive: roleIn(snap.state, activeGroupId, CURRENT_USER_ID) === 'manager',
-        devToolsEnabled: isLocalDev,
-      }),
+      viewAs: effectiveViewAs(roleIn(snap.state, activeGroupId, CURRENT_USER_ID) === 'manager'),
       activeGroupId,
       remoteReady,
       ...allActions,
@@ -274,6 +249,3 @@ export function useMockStore(): MockStore {
   if (!v) throw new Error('useMockStore deve ser usado dentro de <MockStoreProvider>');
   return v;
 }
-
-/** Função avulsa (fora de componentes React), p.ex. para botões de debug. */
-export const resetMock = actions.resetMock;

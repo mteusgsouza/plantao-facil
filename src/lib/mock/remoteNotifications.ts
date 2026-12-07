@@ -18,7 +18,7 @@ export interface RemoteNotificationDeps {
 /**
  * Cola do store (A-17): as notificações e as preferências de aviso de quem tem sessão vivem no banco. O store aplica a
  * mudança no estado local na hora (otimista) e estas funções a enviam; se o banco recusar, a próxima busca (já
- * disparada aqui) devolve o estado real. Nos grupos de exemplo (sem sessão) nada vai ao banco.
+ * disparada aqui) devolve o estado real. Sem sessão nada vai ao banco.
  */
 export function createRemoteNotificationActions(d: RemoteNotificationDeps) {
   const migrated = new Set<string>();

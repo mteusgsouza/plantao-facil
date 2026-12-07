@@ -5,7 +5,7 @@ import { parseSlotDate, sameSlot, shiftRange } from '../../schedule/slots';
 import { historyOf } from '../../schedule/transfers';
 import type { ExtraOffer, ExtraSlot, LeaveReason, LeaveRequest, MockState, Shift } from '../../types';
 import { fmtName } from '../internal';
-import { CURRENT_USER_ID } from '../seed';
+import { CURRENT_USER_ID } from '../emptyState';
 import { nowIso } from './base';
 import { managersOf, quietNotif } from './requestNotify';
 

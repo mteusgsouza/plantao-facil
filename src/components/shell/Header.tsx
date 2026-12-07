@@ -4,17 +4,15 @@ import Link from 'next/link';
 import { Bell } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { BrandLogo } from '@/components/common/BrandLogo';
-import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { isLocalDev } from '@/lib/env';
 import { cn } from '@/lib/utils';
 import { CountBadge } from './NavLink';
 import { useShellState } from './useShellState';
 
 export type HeaderProps = Omit<ComponentProps<'header'>, 'children'>;
 
-/** Topo do app: marca (mobile), grupo ativo, "Ver como" e sino de notificações. */
+/** Topo do app: marca (mobile), grupo ativo e sino de notificações. */
 export function Header({ className, ...props }: HeaderProps) {
-  const { groups, activeGroupId, setActiveGroupId, viewAs, setViewAs, unread } = useShellState();
+  const { groups, activeGroupId, setActiveGroupId, unread } = useShellState();
   return (
     <header
       data-slot="app-header"
@@ -48,23 +46,6 @@ export function Header({ className, ...props }: HeaderProps) {
           </>
         ) : null}
         <div className="ml-auto flex items-center gap-2">
-          {isLocalDev ? (
-            <div className="flex items-center gap-1.5">
-              <span className="hidden text-xs text-muted-foreground sm:inline" aria-hidden>
-                Ver como:
-              </span>
-              <SegmentedControl
-                variant="compact"
-                label="Ver como"
-                value={viewAs}
-                onChange={setViewAs}
-                options={[
-                  { value: 'member', label: 'Membro' },
-                  { value: 'manager', label: 'Gerente' },
-                ]}
-              />
-            </div>
-          ) : null}
           <Link
             href="/notificacoes"
             aria-label={unread ? `Notificações (${unread} não lidas)` : 'Notificações'}

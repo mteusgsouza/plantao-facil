@@ -1,7 +1,7 @@
 import type { ExtraInviteStatus, ExtraRequest, MockState, Period } from '../../types';
 import { isAvailable } from '../../schedule/availability';
 import { fmtName, freeMembersForState } from '../internal';
-import { CURRENT_USER_ID } from '../seed';
+import { CURRENT_USER_ID } from '../emptyState';
 import { nowIso, notif } from './base';
 
 export interface CreateExtraInput {

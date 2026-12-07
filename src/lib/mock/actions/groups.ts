@@ -1,6 +1,6 @@
 import type { Group, GroupColor, MockState, Shift } from '../../types';
 import { generateInviteCode } from '../../invite';
-import { CURRENT_USER_ID } from '../seed';
+import { CURRENT_USER_ID } from '../emptyState';
 import { nowDate } from './base';
 
 const COLORS: GroupColor[] = ['teal', 'rose', 'violet', 'sky', 'lime', 'orange'];

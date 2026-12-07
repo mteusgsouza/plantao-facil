@@ -5,7 +5,7 @@ import type { ShiftOverrideRow, SwapRequestRow } from './rows';
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const REMOTE_SHIFT_ID = new RegExp(`^sh_${UUID}_[0-9]{10}$`);
 
-/** Id de plantão gerado por regra de grupo real (`sh_<uuid da regra>_<yyyyMMddHH>`); os do exemplo usam outro formato. */
+/** Id de plantão gerado por regra de grupo real (`sh_<uuid da regra>_<yyyyMMddHH>`); os locais usam outro formato. */
 export const isRemoteShiftId = (id: string): boolean => REMOTE_SHIFT_ID.test(id);
 
 /** Eventos que não mudam quem é dono original: `extra` e `leave` só registram o contexto. */

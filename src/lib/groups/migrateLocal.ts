@@ -1,5 +1,5 @@
 import type { MockState, PatternDraft, SchedulePattern } from '../types';
-import { CURRENT_USER_ID } from '../mock/seed';
+import { CURRENT_USER_ID } from '../mock/emptyState';
 import type { ApiResult, RequestPatternReply } from './api';
 import type { RemoteSnapshot } from './rows';
 

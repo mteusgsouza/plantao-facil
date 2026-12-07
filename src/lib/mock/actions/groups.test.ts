@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CURRENT_USER_ID, createSeedState } from '../seed';
-import { withoutUserData } from '../cleanStart';
+import { withoutUserData } from '@/test/cleanStart';
 import { groupsForUser, roleIn } from '../selectors';
 import { createGroup } from './groups';
 import { decidePattern, requestPattern } from './patternRequests';

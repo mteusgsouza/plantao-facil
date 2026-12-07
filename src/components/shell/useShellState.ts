@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { DEFAULT_VIEW_AS, effectiveActiveGroupId, initialPersisted } from '@/lib/mock/persist';
 import { pendingCountForGroup, pendingRequestsForUser } from '@/lib/mock/requestSelectors';
 import { groupsForUser, unreadNotifications } from '@/lib/mock/selectors';
-import { CURRENT_USER_ID } from '@/lib/mock/seed';
+import { CURRENT_USER_ID } from '@/lib/mock/emptyState';
 import { useMockStore } from '@/lib/mock/store';
 import type { Role } from '@/lib/types';
 import { navFor, type NavItem } from './nav';
@@ -25,13 +25,12 @@ export function useIsClient() {
   );
 }
 
-/** Estado que o servidor renderiza: o mesmo começo limpo do store (sem grupos de exemplo piscando). */
+/** Estado que o servidor renderiza: o mesmo começo limpo do store (sem grupos piscando). */
 const SERVER = initialPersisted();
 const SERVER_ACTIVE_GROUP_ID = effectiveActiveGroupId(SERVER.state, CURRENT_USER_ID, SERVER.activeGroupId);
 
 export interface ShellState {
   viewAs: Role;
-  setViewAs: (r: Role) => void;
   activeGroupId: string;
   setActiveGroupId: (id: string) => void;
   groups: { id: string; name: string }[];
@@ -55,7 +54,6 @@ export function useShellState(): ShellState {
   const viewAs = isClient ? store.viewAs : DEFAULT_VIEW_AS;
   return {
     viewAs,
-    setViewAs: store.setViewAs,
     activeGroupId: isClient ? store.activeGroupId : SERVER_ACTIVE_GROUP_ID,
     setActiveGroupId: store.setActiveGroupId,
     groups: (isClient ? groupsForUser(state, currentUserId) : groupsForUser(SERVER.state, currentUserId)).map((g) => ({

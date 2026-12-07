@@ -9,11 +9,11 @@ export interface MockStore {
   /** false durante SSR/hidratação e até sabermos quem está logado (dados = estado limpo); true depois de ler o localStorage do dono. */
   hydrated: boolean;
   state: MockState;
-  /** "Hoje" fixo do mock (2026-12-01 09:00). */
+  /** "Hoje" (relógio real, atualizado a cada minuto). */
   now: Date;
   currentUserId: string;
+  /** Segue o papel da pessoa no grupo ativo (gerente ou membro). */
   viewAs: Role;
-  setViewAs: (r: Role) => void;
   activeGroupId: string;
   setActiveGroupId: (id: string) => void;
 
@@ -70,10 +70,6 @@ export interface MockStore {
   refreshRemote: () => Promise<void>;
   /** false até a primeira busca dos grupos reais terminar (ou logo, se não houver sessão). */
   remoteReady: boolean;
-  /** Volta ao começo limpo (sem grupos, plantões nem pedidos) e limpa o localStorage. */
-  resetMock: () => void;
-  /** Carrega o seed completo (grupos, plantões e pedidos de exemplo) no lugar do estado atual. */
-  loadExample: () => void;
 }
 
 /** Partes do `MockStore` que só o Provider fornece. */

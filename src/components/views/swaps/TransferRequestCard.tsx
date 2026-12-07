@@ -9,7 +9,6 @@ import { TransferTimeline } from '@/components/shift/TransferTimeline';
 import { Button } from '@/components/ui/button';
 import { firstName, formatDateTime } from '@/lib/format';
 import { shiftById, userById } from '@/lib/mock/selectors';
-import { isRemoteShiftId } from '@/lib/groups/mergeTransfers';
 import { useMockStore } from '@/lib/mock/store';
 import { historyOf, noticeLabel, swapKind } from '@/lib/schedule/transfers';
 import type { MockState, PersonalEvent, Shift, SwapRequest } from '@/lib/types';
@@ -145,15 +144,7 @@ export function TransferRequestCard({ swap, side, className, ...props }: Transfe
           onReject={() => reject('Pedido recusado')}
         />
       ) : (
-        <SentActions
-          busy={busy}
-          /* A simulação da resposta só existe nos grupos de exemplo; em grupo real quem responde é a outra pessoa. */
-          demo={!isRemoteShiftId(swap.requesterShiftId)}
-          onCancel={cancel}
-          onAccept={() => accept()}
-          onReject={() => reject('Recusa simulada')}
-          who={first(state, swap.targetId)}
-        />
+        <SentActions busy={busy} onCancel={cancel} />
       )}
       {needsChoice && !choice ? (
         <p className="mt-1.5 text-xs text-muted-foreground">Escolha uma data para aceitar.</p>
@@ -200,40 +191,13 @@ function ChainBox({ shift, users, viewerId }: { shift: Shift; users: MockState['
   );
 }
 
-/** Enviado: cancelar + simulação da resposta da outra pessoa (só no protótipo, não dá para logar como ela). */
-function SentActions({
-  busy,
-  demo,
-  onCancel,
-  onAccept,
-  onReject,
-  who,
-}: {
-  busy: boolean;
-  demo: boolean;
-  onCancel: () => void;
-  onAccept: () => void;
-  onReject: () => void;
-  who: string;
-}) {
+/** Enviado: só cancelar (a resposta é da outra pessoa). */
+function SentActions({ busy, onCancel }: { busy: boolean; onCancel: () => void }) {
   return (
-    <div className="mt-3 space-y-2">
+    <div className="mt-3">
       <Button variant="outline" className="h-11 w-full" disabled={busy} onClick={onCancel}>
         Cancelar pedido
       </Button>
-      {demo ? (
-        <div data-slot="demo-actions" className="rounded-lg border border-dashed p-2">
-          <p className="mb-1.5 text-xs text-muted-foreground">Protótipo: simule a resposta de {who}.</p>
-          <div className="flex gap-2">
-            <Button variant="outline" className="h-11 flex-1 px-2 text-xs" onClick={onAccept}>
-              Simular aceite
-            </Button>
-            <Button variant="outline" className="h-11 flex-1 px-2 text-xs" onClick={onReject}>
-              Simular recusa
-            </Button>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

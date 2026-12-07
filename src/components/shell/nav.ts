@@ -26,7 +26,7 @@ export const MEMBER_NAV: NavItem[] = [
   { href: '/mais', label: 'Mais', icon: Menu },
 ];
 
-/** Navegação quando "Ver como: Gerente" — só ferramentas do gerente (5 itens, cabe na barra inferior). */
+/** Navegação de quem é gerente do grupo ativo — só ferramentas do gerente (5 itens, cabe na barra inferior). */
 export const MANAGER_NAV: NavItem[] = [
   { href: '/gerente', label: 'Lotação', icon: LayoutDashboard },
   { href: '/grupo', label: 'Escala', icon: Users },

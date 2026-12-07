@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGroup, createPattern, setMemberRole, setMyOnDuty } from './actions';
-import { withoutUserData } from './cleanStart';
+import { withoutUserData } from '@/test/cleanStart';
 import { freeMembersForState } from './internal';
 import { scheduleOverview } from './scheduleSelectors';
 import { CURRENT_USER_ID, createSeedState, SEED_NOW } from './seed';

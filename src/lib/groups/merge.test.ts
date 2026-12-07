@@ -85,6 +85,7 @@ describe('mergeRemote', () => {
     expect(s.members).toContainEqual({ groupId: G, userId: OTHER, role: 'member', status: 'active', onDuty: true });
     expect(s.users.find((u) => u.id === OTHER)?.name).toBe('Sem nome');
     expect(s.users.find((u) => u.id === 'u1')?.avatarUrl).toBe('http://x/me.png');
+    expect(s.users.find((u) => u.id === 'u1')?.name).toBe('Eu');
     expect(s.users.some((u) => u.id === ME)).toBe(false);
   });
 

@@ -74,8 +74,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   os plantões futuros dela. Quando a troca vem de um pedido (G-05), a regra só é aplicada na **aprovação** do
   gerente. Nos grupos reais (A-11) o banco guarda só a regra e cada aparelho gera os plantões; só o plantão que **mudou
   de mãos** é gravado (`shift_overrides`, A-14), vence o gerado e **continua existindo mesmo se a regra mudar depois**
-  (trocar a regra remove só os futuros que nunca tiveram troca). No mock (grupos de exemplo) os plantões continuam
-  materializados no estado local.
+  (trocar a regra remove só os futuros que nunca tiveram troca). No estado local (cliente) os plantões ficam
+  materializados a partir das regras do banco.
 - **P-03** Cadastro de escala: no 12x36 pergunta "Você trabalha hoje ou amanhã?"; ciclos > 48h perguntam "Quando é
   seu próximo plantão?". O conceito de "turma" foi removido.
 - **P-04** Usuário pode estar em vários grupos; calendário pessoal unifica todos, e conflito/disponibilidade cruza
@@ -121,8 +121,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **T-05** Antecedência mínima `Group.minChangeNoticeHours` (padrão 48h, editável pelo gerente): só dá para pedir
   se faltar **mais** que isso. Plantão passado ou já iniciado nunca. Botão desabilitado sempre com explicação. Em grupo
   real o banco exige isso **também no pedido de troca comum** e **de novo no aceite** (vale para todos os plantões
-  que mudam de mãos); a tela já esconde os plantões e datas que não passam. No grupo de exemplo o mock continua
-  não exigindo antecedência na troca comum.
+  que mudam de mãos); a tela já esconde os plantões e datas que não passam. O mock local (só lógica pura) não exige antecedência na troca comum.
 - **T-06** A cadeia de transferências é visível só para quem está nela e para o gerente do grupo. No banco isso é
   RLS: `shift_transfers` só entrega a cadeia a quem aparece nela (e ao gerente); `shift_overrides` é legível pelos
   membros do grupo (a lotação precisa de quem está com o plantão) mas **sem o dono original**. Quem está fora da
@@ -138,7 +137,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   foram vistos pelo colega e não são migrados; ao sincronizar, o app os descarta (o banco manda). O mesmo vale, desde a
   Fase 6, para **faltas, atestados e pedidos de folga locais de grupo real** (decisão da Fase 6: descartados, não
   migrados; o gerente nunca os viu e a regra de tempo/antecedência do banco não os valida). Desde a Fase 7, **extras e ofertas de extra locais de grupo
-  real também são descartados** (A-16); só os grupos de exemplo guardam extras no aparelho.
+  real também são descartados** (A-16).
 
 ## Pedidos de folga e extra
 
@@ -159,7 +158,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   convidado, com o turno ainda não iniciado, vaga livre (o extra é travado: os aceites nunca passam do número de
   vagas) e **sem plantão sobreposto em qualquer grupo** (P-05). Emenda (D-02) só avisa na tela; compromisso pessoal
   nunca bloqueia (V-04). Recusar vale também depois de aceitar, até o turno começar, e devolve a vaga. Só a própria
-  pessoa responde por si (os botões "Simular aceite/recusa" existem só nos grupos de exemplo). **Cancelar**
+  pessoa responde por si. **Cancelar**
   (`cancel_extra`): só o gerente, só extra **aberto** (ainda com vaga e antes de começar); quem já tinha aceitado deixa
   de ter o plantão; extra preenchido não é cancelado pelo app. **Oferta do membro** (`create_extra_offer`): pessoa que
   faz plantão no grupo escolhe turnos futuros em que está livre; o gerente decide (`decide_extra_offer`, transação):
@@ -170,9 +169,9 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 ## Gerente e lotação
 
 - **G-01** Lotação por turno: escalados × mínimo. `ok` ≥ mín; `warn` = mín − 1; `critical` ≤ mín − 2.
-- **G-02** O "Ver como: Membro/Gerente" existe **só em ambiente local** (`isLocalDev`, `src/lib/env.ts`) e muda só a
-  visão/navegação (`viewAs`), não o usuário. Em produção não há seletor nem "Ver como gerente": a visão segue o papel
-  da pessoa (gerente ativo) no grupo ativo (`effectiveViewAs`, `src/lib/viewAs.ts`).
+- **G-02** Não existe "Ver como: Membro/Gerente" (removido em 2026-12-07, junto com os dados de exemplo): a visão
+  segue o papel da pessoa (gerente ativo) no grupo ativo (`effectiveViewAs`, `src/lib/viewAs.ts`). Quem não é gerente
+  vê, nas telas do gerente, só a explicação "Elas são para o gerente do grupo" (`ManagerGate`).
 - **G-03** Relatório com contadores por pessoa e exportação CSV. Em grupo real os contadores (faltas, atestados,
   folgas) saem dos plantões mesclados do snapshot (`monthlyStats`, cliente): o gerente recebe as faltas/atestados de
   todo o grupo (RLS de `shift_absences`) e o membro só as dele em "Meu mês". Não há view `monthly_stats` no banco: os
@@ -180,9 +179,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **G-04** Entrar num grupo exige informar a escala e a **aprovação do gerente**. Enquanto pendente a pessoa não é
   membro ativo (`GroupMember.status = 'pending'`): sem plantões, fora das listas de membros/lotação, e vê
   "Entrada aguardando aprovação" no calendário e em Pedidos (que também mostra a mudança de escala pendente,
-  pois os dois contam no badge de Pedidos). Recusar remove o pedido de entrada. No protótipo o aviso traz "Simular
-  aprovação" e "Simular recusa" (decide como o gerente do grupo), **só para grupos de exemplo do mock**. Em grupo
-  real (A-10) o pedido fica em `group_join_requests` com a escala desejada (`jsonb`); o gerente decide em
+  pois os dois contam no badge de Pedidos). Recusar remove o pedido de entrada. O aviso não tem botões: quem decide é o gerente
+  de verdade. O pedido (A-10) fica em `group_join_requests` com a escala desejada (`jsonb`); o gerente decide em
   `/gerente/pedidos?tab=escalas` (`decide_join_request`) e, aprovado, o banco já cria a regra de escala da pessoa
   (A-11). O onboarding leva o grupo do convite ao assistente
   (`&group=<id>`), que o enxerga mesmo sem a pessoa ser membro; "Criar grupo" cria o grupo de verdade
@@ -204,7 +202,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **G-08** Cada grupo tem um **código de convite** (`Group.inviteCode`, ex. `UTI-4821`, `PS-3170`, `MOV-2026`;
   gerado no servidor por `create_group`: iniciais + 4 dígitos aleatórios, único). No onboarding o código (qualquer
   caixa/espaços, ou um link que termine nele) é procurado no Supabase (`find_group_by_invite`, que só devolve nome,
-  cor, horários, nº de membros e gerente); grupos de exemplo do mock só são achados em ambiente local (`isLocalDev`).
+  cor, horários, nº de membros e gerente); só grupos reais têm código (não há grupo de exemplo).
   **Código desconhecido não acha grupo**: "Nenhum grupo com esse código. Confira com o gerente." e "Pedir para
   entrar" fica desabilitado. O link de convite é `<origem>/onboarding?code=<código>`, que já preenche o código.
 - **G-09** **Gerente só de gestão** (pedido do usuário em 2026-12-01): cada vínculo tem `onDuty` (faz plantão no
@@ -256,9 +254,9 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   OU atestado) e `day_off`; o tipo e a nota ficam em `shift_absences`, com RLS só da pessoa e dos gerentes do grupo
   (gerente de outro grupo não vê). Folga aprovada aparece aos colegas como "Folga"; motivo, observação e nota do
   gerente ficam em `leave_requests` (só a pessoa e os gerentes). **Sem upload de arquivo de atestado** em grupo real:
-  só o tipo e uma observação curta (≤ 500); o campo de anexo do mock só existe nos grupos de exemplo. Quem registra,
+  só o tipo e uma observação curta (≤ 500); não há campo de anexo (dado de saúde). Quem registra,
   corrige ou remove: a pessoa (do plantão que está com ela) e qualquer gerente do grupo (de qualquer membro). Regra de
-  tempo: **falta só depois que o plantão começa; atestado a qualquer momento** (também no mock, na tela). Plantão
+  tempo: **falta só depois que o plantão começa; atestado a qualquer momento**. Plantão
   ausente ou de folga não pode receber outro registro. O aviso de falta/atestado vai aos gerentes (ou à pessoa, se o gerente registrou) e **nunca diz o tipo**: só "Ausência registrada" (N-07).
 - **V-03** Páginas legais públicas: `/privacy-policy` (Política de Privacidade, LGPD) e `/terms-of-service` (Termos de Uso),
   em `https://meu-plantao.mateusgsouza.com.br/…`, sem login (fora de `PROTECTED_PREFIXES`), estáticas, linkadas na
@@ -289,8 +287,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   decisão (a pessoa); falta/atestado registrado pela pessoa (gerentes) ou pelo gerente (a pessoa); convite de extra
   (convidados), extra preenchido (gerentes e quem aceitou) e cancelado (quem aceitou e quem ainda não respondeu); oferta
   de extra (gerentes) e decisão (a pessoa). Quem fez a ação não é avisado de si mesmo, e terceiros não recebem nada. O
-  app lê as suas já vencidas (`send_at <= now()`) no snapshot (sininho e lista) e marca como lidas por RPC; os grupos de
-  exemplo continuam gerando notificações locais. **Push (Web Push, VAPID)** é opt-in por aparelho em Mais ›
+  app lê as suas já vencidas (`send_at <= now()`) no snapshot (sininho e lista) e marca como lidas por RPC; **Push (Web Push, VAPID)** é opt-in por aparelho em Mais ›
   Notificações › Preferências; o envio é a Edge Function `dispatch-notifications`, chamada a cada minuto pelo `pg_cron`.
   No iPhone só funciona com o app na Tela de Início (iOS 16.4+); a tela explica. Lembretes de plantão (N-01, N-02) são
   gerados de hora em hora pelo servidor para os próximos 3 dias (regras + trocas + extras aceitos; ausente, folga,
@@ -337,8 +334,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **A-03** Fluxo de trabalho: Opus planeja/revisa, subagentes Sonnet escrevem o código com briefs autocontidos;
   paralelismo só em pastas disjuntas.
 - **A-04** Persistência do mock em `localStorage` com versão (`escala-mock-vN`): mudou o formato do estado → suba a
-  versão (hoje `escala-mock-v11`). **Uma chave por usuário logado** (`escala-mock-vN:<uuid>`, `ownerStorage.ts`): quem
-  entra com outra conta no mesmo navegador não vê os dados da anterior, e sair **não apaga** nada (os dados dos grupos de exemplo ficam no aparelho; trocas, faltas, atestados, folgas e extras de grupo real e compromissos pessoais ficam na conta, A-13 a A-16); ao voltar, a pessoa encontra os seus. O estado só é lido depois de saber quem está logado.
+  versão (hoje `escala-mock-v12`, que descartou os estados salvos com dados de exemplo). **Uma chave por usuário logado** (`escala-mock-vN:<uuid>`, `ownerStorage.ts`): quem
+  entra com outra conta no mesmo navegador não vê os dados da anterior, e sair **não apaga** nada (trocas, faltas, atestados, folgas e extras de grupo real e compromissos pessoais ficam na conta, A-13 a A-16); ao voltar, a pessoa encontra os seus. O estado só é lido depois de saber quem está logado.
   Falha de rede não conta como saída. Dados da antiga chave única ficam com a primeira conta que entrar.
 - **A-05** PWA: manifest + ícones + service worker `public/sw.js` com **push** (A-17) e **offline seguro** (H-03). Abordagem: sw.js
   escrito à mão (sem serwist: o necessário é pequeno e evita plugin de build), com política em `public/cache-policy.js`
@@ -364,11 +361,10 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   por teste pgTAP em `supabase/tests/database/profiles_rls.test.sql`). O app usa só a chave publicável; a chave
   secreta/service role nunca vai para o código. "Sair" em Mais encerra a sessão e volta ao login.
 - **A-09** Migração gradual do mock: nome, e-mail e foto do usuário logado vêm do perfil real (`withProfile` em Mais
-  e no onboarding); grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13, inclusive os importados do Google, A-18); notificações e preferências de aviso de quem tem sessão vêm do banco (A-17); os grupos de exemplo (com as trocas, faltas, folgas, extras e notificações deles) continuam em `src/lib/mock/`; extras e ofertas de extra de grupo real vêm do banco (A-16); trocas de grupo real vêm do banco (A-14). **A
+  e no onboarding); grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13, inclusive os importados do Google, A-18); notificações e preferências de aviso de quem tem sessão vêm do banco (A-17); extras e ofertas de extra de grupo real vêm do banco (A-16); trocas de grupo real vêm do banco (A-14). **A
   pessoa logada começa limpa**: sem grupos, escalas, plantões, pedidos, compromissos e notificações
-  (`withoutUserData` em `cleanStart.ts`); os grupos e pessoas de exemplo continuam no mock para ela entrar por convite
-  (só em ambiente local, G-08) ou criar o seu. Em Mais, "Começar do zero" volta a esse estado e "Carregar dados de exemplo" carrega o seed
-  completo no lugar do usuário de exemplo. O servidor renderiza o mesmo estado limpo (sem grupos piscando) e o grupo
+  (`createEmptyState` em `mock/emptyState.ts`: só a pessoa logada, sem nome, que vem do perfil); não há grupos nem
+  pessoas de exemplo (A-21). O servidor renderiza o mesmo estado limpo (sem grupos piscando) e o grupo
   ativo é sempre um grupo do qual a pessoa participa (`effectiveActiveGroupId`).
 - **A-10** Grupos reais (Fase 2): `groups`, `group_members` (só ativos) e `group_join_requests` no Supabase
   (`supabase/migrations/20261202000000_groups.sql`), com RLS: só membro vê o grupo e os membros; quem pediu entrada vê
@@ -377,7 +373,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   `cancel_join_request`, `decide_join_request`, `set_member_role`). Nome e foto dos colegas vêm de `group_people()`;
   o RLS de `profiles` continua só-dono (e-mail e silêncio são privados). O store do mock continua sendo a fonte da UI:
   `src/lib/groups/` busca o snapshot remoto (ao abrir, ao voltar o foco e a cada 60 s) e o mescla por função pura
-  (`mergeRemote`); grupo real tem `Group.remote`, e o usuário logado vira `u1` dentro do mock. Trocas vieram para o banco na Fase 5 (A-14), faltas, atestados e folgas na Fase 6 (A-15), extras na Fase 7 (A-16) e notificações na Fase 8 (A-17). "Começar do zero" e "Carregar dados de exemplo" não apagam os grupos reais. Testes pgTAP
+  (`mergeRemote`); grupo real tem `Group.remote`, e o usuário logado vira `u1` dentro do mock (nome e foto vêm do perfil, `mergeUsers`). Trocas vieram para o banco na Fase 5 (A-14), faltas, atestados e folgas na Fase 6 (A-15), extras na Fase 7 (A-16) e notificações na Fase 8 (A-17). Testes pgTAP
   em `supabase/tests/database/groups_rls.test.sql`.
 - **A-11** Escalas reais (Fase 3, `supabase/migrations/20261205000000_schedules.sql`): o banco guarda a **regra**, não os
   plantões. `schedule_patterns` (uma regra ativa por pessoa e grupo; a anterior fica inativa) e `pattern_requests`
@@ -400,8 +396,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   (o Next 16 com `cacheComponents` proíbe `new Date()` ao pré-renderizar) e só passa ao relógio real quando `hydrated`;
   telas que guardam mês/dia no estado inicial montam esse estado só depois de hidratar. Janela de geração dos plantões
   (`schedule/window.ts`): início = começo do mês anterior ao de hoje; fim = max(hoje, âncora) + 4 meses. A consulta de
-  regras inativas usa `ended_at >= início da janela`. Os **dados de exemplo** (seed) continuam com datas fixas em torno de
-  `SEED_NOW` (nov/2026–fev/2027); depois dessa janela o exemplo fica velho, o que só afeta "Carregar dados de exemplo".
+  regras inativas usa `ended_at >= início da janela`. Os dados do seed (fixture de teste) têm datas fixas em torno de
+  `SEED_NOW` (nov/2026–fev/2027) e servem só de fixture dos testes (`src/test/`, Vitest): a UI nunca os carrega (A-21).
 - **A-13** Agenda pessoal na conta (Fase 4, `supabase/migrations/20261205020000_personal_events.sql`): `personal_events`
   (`id`, `user_id` = quem criou, `title` ≤ 120, `starts_at`, `ends_at` > início, `all_day`, `note` ≤ 500, `source`
   `manual`|`google`; a Fase 9 usa `google`, A-18) com RLS **só do dono** para ler, criar, editar e apagar (V-01): colega e gerente do
@@ -409,7 +405,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   sempre `manual`; desde a Fase 9 o app também só edita e apaga os `manual` (A-18). Nenhuma função `security definer` lê a tabela, e `group_people` continua sem tocá-la. O snapshot traz os
   compromissos que terminam desde o começo do mês anterior (janela de A-12; sem limite no futuro) e `mergeRemote`
   (`src/lib/agenda/personalEvents.ts`) troca os do usuário logado pelos do banco, de forma pura e idempotente; ficam os de
-  outros usuários (exemplo), os de exemplo do seed (`pe1`…), os pendentes e os antigos ainda não enviados. Criar com sessão
+  outros usuários, os pendentes e os antigos ainda não enviados. Criar com sessão
   guarda no aparelho como `pending` (id uuid) e envia na hora; falha não perde nada (fica local e pendente, aviso discreto,
   nova tentativa na próxima sessão). Os compromissos antigos do aparelho (`pe_…`) sobem **uma única vez** com um uuid
   determinístico (`migratedEventId`: reenviar é inofensivo e a mesclagem não duplica). Apagar tira do aparelho na hora e do
@@ -433,7 +429,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   `mergeTransfers.ts`) traz overrides, a cadeia permitida e os pedidos no snapshot; override vence o gerado; quem está
   fora da cadeia recebe o plantão sem histórico. Ações do store (`requestSwap`, `requestUndo`, `requestReturn`,
   `acceptSwap`, `rejectSwap`, `cancelSwap`) viram assíncronas e vão ao banco quando o plantão/pedido é de grupo real
-  (`remoteSwapActions.ts`); nos grupos de exemplo seguem o mock, com "Simular aceite/recusa" só neles. V-04 não muda
+  (`remoteSwapActions.ts`); sem grupo real o código cai no mock local; não há "Simular aceite/recusa". V-04 não muda
   (compromisso só avisa). O aviso ao alvo e ao solicitante nasce no servidor (A-17). Testes: `swaps_rls.test.sql` (pgTAP), `mergeTransfers.test.ts`,
   `remoteSwapActions.test.ts`, `swapsApi.test.ts`.
 - **A-15** Faltas, atestados e folgas reais (Fase 6, `supabase/migrations/20261207000000_absences_leaves.sql`):
@@ -450,7 +446,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   terminam desde o mês anterior) e `leave_requests` (pendentes e recentes); `mergeAbsences.ts` os converte e
   `applyAbsenceTypes` aplica o tipo; `mergeRemote` descarta faltas/folgas locais de grupo real (T-08). Ações do store
   (`markAbsence`, `clearAbsence`, `requestLeave`, `cancelLeave`, `decideLeave`) viram assíncronas e vão ao banco quando o
-  plantão/pedido é de grupo real (`remoteAbsenceActions.ts`); nos grupos de exemplo seguem o mock. Na tela, o gerente
+  plantão/pedido é de grupo real (`remoteAbsenceActions.ts`); sem grupo real cai no mock local. Na tela, o gerente
   marca/corrige/remove falta e atestado de qualquer membro pelo detalhe do plantão; colegas comuns veem "Ausente"
   (`isMaskedAbsence`, `lib/schedule/absenceRules.ts`). A cadeia de transferências (`shift_transfers`) não ganha evento
   `leave` em grupo real: o status `day_off` já registra a folga. Testes: `absences_leaves_rls.test.sql` (pgTAP),
@@ -502,7 +498,7 @@ insert/update` na tabela do evento, que chama `notify_user`/`notify_managers`: n
   `x-cron-secret`, envia, apaga inscrição que responde 404/410 e devolve o resumo. **Agendamento**:
   `supabase/cron/notifications.cron.sql` (pg_cron + pg_net + Vault), que o usuário roda à mão em produção (README). **No
   app**: `fetchSnapshot` traz `notifications` e `notification_prefs`, `mergeRemote` os aplica (`mergeNotifications.ts`;
-  as notificações locais dos grupos de exemplo ficam); `markNotificationRead`, `markAllNotificationsRead` e
+  as notificações locais ficam); `markNotificationRead`, `markAllNotificationsRead` e
   `updatePrefs` aplicam no estado na hora e enviam ao banco (`mock/remoteNotifications.ts`); sem linha de preferências
   no banco, as locais sobem **uma única vez** (migração). Push no navegador: `public/sw.js`, `lib/notifications/push.ts`
   (puro), `pushClient.ts` e o cartão `PushCard` em Preferências. **Desvios do plano:** o cron guarda a URL e o segredo
@@ -559,6 +555,16 @@ insert/update` na tabela do evento, que chama `notify_user`/`notify_managers`: n
   produção (URL fora de 127.0.0.1/localhost aborta). Sessão de teste: usuários criados no banco local no setup (admin API
   com a service role local, só no código de teste) e cookies do `@supabase/ssr` injetados no `storageState`; o app não
   tem login alternativo. Fluxos: grupo e escala + entrada por código, troca, extra, sem rolagem horizontal, offline.
+- **A-21** **Só dado real** (decisão do usuário em 2026-12-07: "agora só vai ter dado real em produção"): o app não
+  oferece dados fictícios nem grupos de exemplo, em nenhum ambiente. O estado inicial é `createEmptyState`
+  (`mock/emptyState.ts`: só a pessoa logada, sem nome; o nome e a foto vêm do perfil via `group_people()` em
+  `mergeUsers` e `withProfile`); saíram "Começar do zero"/"Carregar dados de exemplo" (`resetMock`, `loadExample`), o
+  seletor "Ver como" (`setViewAs`, `isLocalDev`, `lib/env.ts`), o rodapé "Mock · dados fictícios", a busca de convite em
+  grupos locais, os botões "Simular aceite/recusa/aprovação" e o anexo simulado de atestado. `STORAGE_KEY` foi a
+  `escala-mock-v12` (descarta o que foi salvo antes). O `seed.ts` (e `src/test/cleanStart.ts`) ficou **só como fixture
+  dos testes Vitest** e não é importado por código de produção; os `remote*Actions` ainda têm o caminho "sem grupo
+  real" (mock local) por serem a mesma lógica pura testada, mas nenhum grupo local existe para acioná-lo. A landing
+  (`views/landing/*`) mantém prévias estáticas de marketing, que são ilustração da página pública.
 
 ## Horizonte de melhorias
 
@@ -577,42 +583,44 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 
 ## Decisões substituídas
 
-| Antes                                                                                                              | Agora                                                                                                                                                                                             | Ref.      |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Nome "Escala", ícone de calendário genérico                                                                        | "Meu Plantão" com logo dia/noite (M-01, M-02)                                                                                                                                                     | `da0ce6d` |
-| "Aceitar gera uma dobra de 24h (07h → 07h)"                                                                        | Frase explicando a emenda com dia e hora (L-02, L-03)                                                                                                                                             | `6e3026d` |
-| Gerente via "em dobra" / "disponível para dobra"                                                                   | "24h seguidas" / "pode emendar com outro plantão" (D-04, L-02)                                                                                                                                    | —         |
-| Conceito de "turma" no cadastro de escala                                                                          | "Hoje ou amanhã" no 12x36 / "próximo plantão" (P-03)                                                                                                                                              | `da949b7` |
-| Selo de dobra sobreposto na célula                                                                                 | Chip compacto "24h" (D-03)                                                                                                                                                                        | `714f290` |
-| Hoje como círculo no número                                                                                        | Célula inteira contornada (C-02)                                                                                                                                                                  | `1f44df1` |
-| Checkbox/radio nativos                                                                                             | `SelectableRow` (C-05)                                                                                                                                                                            | `19ca471` |
-| Evento pessoal bloqueava troca/extra; outros viam "indisponível"                                                   | Só aviso ao próprio usuário; invisível aos outros (V-01, V-04)                                                                                                                                    | —         |
-| Google Agenda só exportava plantões (+ freebusy opcional)                                                          | Só leitura: traz eventos do usuário; nada é escrito no Google (V-05)                                                                                                                              | —         |
-| Usuário logado herdava os grupos e plantões do usuário de exemplo `u1`                                             | Começa limpo; exemplo só por "Carregar dados de exemplo" (A-09)                                                                                                                                   | —         |
-| "Dobra" permitido como termo de código/comentário                                                                  | Termo banido do projeto inteiro (L-02)                                                                                                                                                            | —         |
-| "Ver como: Membro/Gerente" visível para todos (G-02)                                                               | Só em ambiente local; em produção a visão segue o papel (G-02)                                                                                                                                    | —         |
-| Convite achava grupos de exemplo do mock em qualquer ambiente (G-08)                                               | Código procurado no Supabase; exemplo só em ambiente local                                                                                                                                        | —         |
-| Grupo real (Fase 2): mudança de escala aplicava direto e só local (G-05)                                           | Pedido com aprovação do gerente no banco; gerente aplica direto (A-11)                                                                                                                            | —         |
-| Grupo real: cada pessoa só via os próprios plantões (A-10, provisório)                                             | Regras no banco; todos do grupo veem os plantões de todos (A-11)                                                                                                                                  | —         |
-| Aprovar entrada gerava a escala local no aparelho (`jr-<id>`)                                                      | `decide_join_request` cria a regra no banco (A-11)                                                                                                                                                | —         |
-| Compromissos pessoais só no `localStorage` do aparelho (A-04, A-09)                                                | Guardados na conta (`personal_events`), só o dono vê (A-13)                                                                                                                                       | —         |
-| "Hoje" fixo do mock (2026-12-01 09:00) e janela de geração fixa (`SEED_FROM`/`SEED_TO`)                            | Relógio real e janela relativa a hoje (A-12)                                                                                                                                                      | —         |
-| Trocas, desfazer e pedir de volta só locais (o colega nunca via o pedido)                                          | Pedidos, plantões trocados e cadeia no banco; aceite transacional (A-14)                                                                                                                          | —         |
-| Mensagem opcional na troca comum (T-04) e antecedência só em desfazer/devolver (T-05)                              | Mensagem obrigatória e antecedência em todo pedido de grupo real (T-04, T-05)                                                                                                                     | —         |
-| Mesclagem preservava plantões com troca local de grupo real (A-11)                                                 | Trocas locais de grupo real descartadas; o banco decide (T-08, A-14)                                                                                                                              | —         |
-| Faltas, atestados e folgas de grupo real só no aparelho (T-08, A-11)                                               | No banco; locais de grupo real descartados; tipo só para a pessoa e gerentes                                                                                                                      | —         |
-| Colegas viam "falta" ou "atestado" do plantão de outro (mock)                                                      | Colegas comuns veem só "Ausente" (V-06)                                                                                                                                                           | —         |
-| Anexo de atestado simulado em qualquer grupo                                                                       | Sem anexo em grupo real; só nos grupos de exemplo (V-06)                                                                                                                                          | —         |
-| Extras e ofertas de extra só locais; convite simulado pelo gerente                                                 | No banco, com aceite transacional; cada pessoa responde por si (E-04, A-16)                                                                                                                       | —         |
-| Extras locais de grupo real preservados na mesclagem (A-11)                                                        | Descartados; o banco manda (T-08, A-16)                                                                                                                                                           | —         |
-| Notificações criadas no estado local de quem agiu (o colega nunca recebia)                                         | Criadas no servidor, na transação do evento, para a pessoa certa (N-06, A-17)                                                                                                                     | —         |
-| Preferências de aviso e silêncio só no aparelho (e `profiles.quiet_*`)                                             | `notification_prefs` no banco; as locais sobem uma vez (A-17)                                                                                                                                     | —         |
-| Lembrete de plantão calculado só no cliente                                                                        | Gerado pelo servidor de hora em hora, idempotente, com push (N-06, A-17)                                                                                                                          | —         |
-| Falta/atestado: aviso ao gerente mostrava o tipo (mock)                                                            | Aviso nunca diz o tipo: "Ausência registrada" (N-07, V-06)                                                                                                                                        | —         |
-| Switches locais "Sincronizar" e "Importar horários ocupados" (mock, sem efeito)                                    | Integração real por consentimento incremental (V-05, A-18)                                                                                                                                        | —         |
-| Política descrevia a integração como planejada e citava o "local" do evento                                        | Escopos exatos; só título, horário e dia inteiro lidos (V-03, A-18)                                                                                                                               | —         |
-| Onboarding ligava o Google Agenda com um switch                                                                    | Só informa; liga em Preferências (redirecionamento de consentimento, A-18)                                                                                                                        | —         |
-| O app editava e apagava qualquer compromisso próprio (A-13)                                                        | Só os `manual`; importado do Google é só leitura (A-13, A-18)                                                                                                                                     | —         |
-| Google Agenda de mão dupla: exportava plantões (`calendar.app.created`), com opções, vínculos e triggers de "sujo" | Só importação (`calendar.events.readonly`). Motivo: plantões só no app, fonte única; exportar criava uma segunda agenda para manter atualizada sem necessidade; avisos já vêm do app (V-05, A-18) | 9b        |
-| Cores do app (botões, `--brand`, `theme_color`) em azul/índigo (M-05 antiga)                                       | Marinho `#24306e` e âmbar `#ffb347` da logo por tokens (M-05, H-02)                                                                                                                               | —         |
-| Service worker só de push, sem cache nem offline (A-05 antiga)                                                     | Push + offline seguro: só assets estáticos e página offline (A-05, H-03)                                                                                                                          | —         |
+| Antes                                                                                                                                                   | Agora                                                                                                                                                                                             | Ref.      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Nome "Escala", ícone de calendário genérico                                                                                                             | "Meu Plantão" com logo dia/noite (M-01, M-02)                                                                                                                                                     | `da0ce6d` |
+| "Aceitar gera uma dobra de 24h (07h → 07h)"                                                                                                             | Frase explicando a emenda com dia e hora (L-02, L-03)                                                                                                                                             | `6e3026d` |
+| Gerente via "em dobra" / "disponível para dobra"                                                                                                        | "24h seguidas" / "pode emendar com outro plantão" (D-04, L-02)                                                                                                                                    | —         |
+| Conceito de "turma" no cadastro de escala                                                                                                               | "Hoje ou amanhã" no 12x36 / "próximo plantão" (P-03)                                                                                                                                              | `da949b7` |
+| Selo de dobra sobreposto na célula                                                                                                                      | Chip compacto "24h" (D-03)                                                                                                                                                                        | `714f290` |
+| Hoje como círculo no número                                                                                                                             | Célula inteira contornada (C-02)                                                                                                                                                                  | `1f44df1` |
+| Checkbox/radio nativos                                                                                                                                  | `SelectableRow` (C-05)                                                                                                                                                                            | `19ca471` |
+| Evento pessoal bloqueava troca/extra; outros viam "indisponível"                                                                                        | Só aviso ao próprio usuário; invisível aos outros (V-01, V-04)                                                                                                                                    | —         |
+| Google Agenda só exportava plantões (+ freebusy opcional)                                                                                               | Só leitura: traz eventos do usuário; nada é escrito no Google (V-05)                                                                                                                              | —         |
+| Usuário logado herdava os grupos e plantões do usuário de exemplo `u1`                                                                                  | Começa limpo; sem exemplo nenhum (A-09, A-21)                                                                                                                                                     | —         |
+| "Dobra" permitido como termo de código/comentário                                                                                                       | Termo banido do projeto inteiro (L-02)                                                                                                                                                            | —         |
+| "Ver como: Membro/Gerente" visível para todos (G-02)                                                                                                    | Removido; a visão segue o papel (G-02, A-21)                                                                                                                                                      | —         |
+| Convite achava grupos de exemplo do mock em qualquer ambiente (G-08)                                                                                    | Código procurado só no Supabase (G-08, A-21)                                                                                                                                                      | —         |
+| Grupo real (Fase 2): mudança de escala aplicava direto e só local (G-05)                                                                                | Pedido com aprovação do gerente no banco; gerente aplica direto (A-11)                                                                                                                            | —         |
+| Grupo real: cada pessoa só via os próprios plantões (A-10, provisório)                                                                                  | Regras no banco; todos do grupo veem os plantões de todos (A-11)                                                                                                                                  | —         |
+| Aprovar entrada gerava a escala local no aparelho (`jr-<id>`)                                                                                           | `decide_join_request` cria a regra no banco (A-11)                                                                                                                                                | —         |
+| Compromissos pessoais só no `localStorage` do aparelho (A-04, A-09)                                                                                     | Guardados na conta (`personal_events`), só o dono vê (A-13)                                                                                                                                       | —         |
+| "Hoje" fixo do mock (2026-12-01 09:00) e janela de geração fixa (`SEED_FROM`/`SEED_TO`)                                                                 | Relógio real e janela relativa a hoje (A-12)                                                                                                                                                      | —         |
+| Trocas, desfazer e pedir de volta só locais (o colega nunca via o pedido)                                                                               | Pedidos, plantões trocados e cadeia no banco; aceite transacional (A-14)                                                                                                                          | —         |
+| Mensagem opcional na troca comum (T-04) e antecedência só em desfazer/devolver (T-05)                                                                   | Mensagem obrigatória e antecedência em todo pedido de grupo real (T-04, T-05)                                                                                                                     | —         |
+| Mesclagem preservava plantões com troca local de grupo real (A-11)                                                                                      | Trocas locais de grupo real descartadas; o banco decide (T-08, A-14)                                                                                                                              | —         |
+| Faltas, atestados e folgas de grupo real só no aparelho (T-08, A-11)                                                                                    | No banco; locais de grupo real descartados; tipo só para a pessoa e gerentes                                                                                                                      | —         |
+| Colegas viam "falta" ou "atestado" do plantão de outro (mock)                                                                                           | Colegas comuns veem só "Ausente" (V-06)                                                                                                                                                           | —         |
+| Anexo de atestado simulado em qualquer grupo                                                                                                            | Sem anexo (V-06, A-21)                                                                                                                                                                            | —         |
+| Extras e ofertas de extra só locais; convite simulado pelo gerente                                                                                      | No banco, com aceite transacional; cada pessoa responde por si (E-04, A-16)                                                                                                                       | —         |
+| Extras locais de grupo real preservados na mesclagem (A-11)                                                                                             | Descartados; o banco manda (T-08, A-16)                                                                                                                                                           | —         |
+| Notificações criadas no estado local de quem agiu (o colega nunca recebia)                                                                              | Criadas no servidor, na transação do evento, para a pessoa certa (N-06, A-17)                                                                                                                     | —         |
+| Preferências de aviso e silêncio só no aparelho (e `profiles.quiet_*`)                                                                                  | `notification_prefs` no banco; as locais sobem uma vez (A-17)                                                                                                                                     | —         |
+| Lembrete de plantão calculado só no cliente                                                                                                             | Gerado pelo servidor de hora em hora, idempotente, com push (N-06, A-17)                                                                                                                          | —         |
+| Falta/atestado: aviso ao gerente mostrava o tipo (mock)                                                                                                 | Aviso nunca diz o tipo: "Ausência registrada" (N-07, V-06)                                                                                                                                        | —         |
+| Switches locais "Sincronizar" e "Importar horários ocupados" (mock, sem efeito)                                                                         | Integração real por consentimento incremental (V-05, A-18)                                                                                                                                        | —         |
+| Política descrevia a integração como planejada e citava o "local" do evento                                                                             | Escopos exatos; só título, horário e dia inteiro lidos (V-03, A-18)                                                                                                                               | —         |
+| Onboarding ligava o Google Agenda com um switch                                                                                                         | Só informa; liga em Preferências (redirecionamento de consentimento, A-18)                                                                                                                        | —         |
+| O app editava e apagava qualquer compromisso próprio (A-13)                                                                                             | Só os `manual`; importado do Google é só leitura (A-13, A-18)                                                                                                                                     | —         |
+| Google Agenda de mão dupla: exportava plantões (`calendar.app.created`), com opções, vínculos e triggers de "sujo"                                      | Só importação (`calendar.events.readonly`). Motivo: plantões só no app, fonte única; exportar criava uma segunda agenda para manter atualizada sem necessidade; avisos já vêm do app (V-05, A-18) | 9b        |
+| Cores do app (botões, `--brand`, `theme_color`) em azul/índigo (M-05 antiga)                                                                            | Marinho `#24306e` e âmbar `#ffb347` da logo por tokens (M-05, H-02)                                                                                                                               | —         |
+| Service worker só de push, sem cache nem offline (A-05 antiga)                                                                                          | Push + offline seguro: só assets estáticos e página offline (A-05, H-03)                                                                                                                          | —         |
+| "Começar do zero" / "Carregar dados de exemplo" em Mais; grupos de exemplo e "Simular aceite/recusa"; rodapé "Mock · dados fictícios"; "Ver como" local | Nada de dado fictício em nenhum ambiente (A-21)                                                                                                                                                   | —         |
+| Nome do usuário atual vinha do usuário de exemplo `u1` ("Mateus Lima (você)")                                                                           | Nome e foto do perfil real em todo lugar (A-21)                                                                                                                                                   | —         |

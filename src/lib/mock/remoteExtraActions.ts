@@ -13,9 +13,9 @@ import type { CreateExtraInput, DecideExtraOfferInput, OfferExtraInput } from '.
 import { freeMembersForState } from './internal';
 import type { ActionResult } from './persist';
 import type { SwapSendResult } from './remoteSwapActions';
-import { CURRENT_USER_ID } from './seed';
+import { CURRENT_USER_ID } from './emptyState';
 
-/** Versões só-mock (grupo de exemplo); o store as fornece. */
+/** Versões só-mock (sem grupo real); o store as fornece. */
 export interface ExtraMockFallbacks {
   createExtra: (input: CreateExtraInput) => string;
   respondExtra: (extraId: string, userId: string, status: ExtraInviteStatus) => ActionResult;
@@ -46,7 +46,7 @@ function inviteesOf(s: MockState, input: CreateExtraInput): string[] {
 
 /**
  * Plantão extra e ofertas de extra: em grupo real (grupo `remote`) vão ao Supabase, onde aceitar é uma transação que
- * respeita as vagas e a sobreposição em qualquer grupo (A-16); nos grupos de exemplo seguem o mock. Depois de cada
+ * respeita as vagas e a sobreposição em qualquer grupo (A-16); sem grupo real seguem o mock local. Depois de cada
  * chamada o snapshot é recarregado. Só a própria pessoa responde ao próprio convite em grupo real.
  */
 export function createRemoteExtraActions(d: RemoteExtraDeps) {

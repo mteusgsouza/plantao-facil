@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSeedState } from '../mock/seed';
-import { withoutUserData } from '../mock/cleanStart';
+import { withoutUserData } from '@/test/cleanStart';
 import { isAvailable } from '../schedule/availability';
 import { personalConflictMessage } from '../schedule/personalNotice';
 import { mergeRemote } from './merge';
