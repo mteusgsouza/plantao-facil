@@ -1,0 +1,22 @@
+const WEEKDAY = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'] as const;
+
+/** Hoje (meia-noite UTC com a data de São Paulo): só serve para somar dias e ler dia da semana. */
+function todaySp(): Date {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()).split('-');
+  return new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
+}
+
+/**
+ * Próxima terça ou quinta (de 1 a 7 dias à frente). Nesses dias só Ana e Carla trabalham (Bruno está de folga), então o
+ * diurno fica com 2 de 3 e Bruno pode ser convocado para extra.
+ */
+export function nextBrunoOffDay(): { iso: string; label: string } {
+  const day = todaySp();
+  for (let i = 1; i <= 7; i++) {
+    day.setUTCDate(day.getUTCDate() + 1);
+    if ([2, 4].includes(day.getUTCDay())) break;
+  }
+  const iso = day.toISOString().slice(0, 10);
+  const [, mm, dd] = iso.split('-');
+  return { iso, label: `${WEEKDAY[day.getUTCDay()]}, ${dd}/${mm}` };
+}

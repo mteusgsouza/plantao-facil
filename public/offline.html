@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Sem conexão · Meu Plantão</title>
+    <!--
+      Página estática guardada pelo service worker (A-05). Não passa pelo Tailwind, então as cores da marca (M-02/M-05)
+      ficam aqui como variáveis; mantenha em sincronia com --brand / --background de src/app/globals.css.
+    -->
+    <style>
+      :root {
+        --bg: #ffffff;
+        --fg: #1a1a1a;
+        --muted: #5c5c5c;
+        --brand: #24306e;
+        --on-brand: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b0f1a;
+          --fg: #f7f7f7;
+          --muted: #b3b3b3;
+          --brand: #ffb347;
+          --on-brand: #24306e;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 24px;
+        text-align: center;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+      }
+      img { width: 96px; height: 96px; border-radius: 22px; }
+      h1 { margin: 8px 0 0; font-size: 1.5rem; }
+      p { margin: 0; max-width: 28rem; line-height: 1.5; color: var(--muted); }
+      button {
+        margin-top: 12px;
+        min-height: 48px;
+        padding: 0 28px;
+        border: 0;
+        border-radius: 12px;
+        font: inherit;
+        font-weight: 600;
+        background: var(--brand);
+        color: var(--on-brand);
+        cursor: pointer;
+      }
+      button:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <img src="/icon-192.png" alt="" width="96" height="96" />
+    <h1>Você está sem conexão</h1>
+    <p>
+      O Meu Plantão precisa de internet para mostrar sua escala. Por segurança, não guardamos seus plantões neste
+      aparelho. Conecte-se e tente de novo.
+    </p>
+    <button type="button" onclick="location.reload()">Tentar de novo</button>
+  </body>
+</html>

@@ -7,8 +7,10 @@ import { defineConfig } from 'vitest/config';
 process.env.TZ = 'America/Sao_Paulo';
 
 export default defineConfig({
+  // e2e/ é do Playwright (npm run test:e2e); o Vitest não pode pegar esses specs.
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
   test: {
+    exclude: ['e2e/**', 'node_modules/**', '.next/**'],
     // Fixa o relógio central (`lib/clock`) em SEED_NOW: testes não dependem do dia em que rodam.
     setupFiles: ['./src/test/setup.ts'],
     coverage: {
@@ -41,6 +43,8 @@ export default defineConfig({
         'src/lib/notifications/usePushState.ts',
         'src/lib/groups/notificationsApi.ts',
         'src/lib/ui/useBusy.ts',
+        // Registro do service worker no navegador (A-05): só cola. A regra de cache é public/cache-policy.js (testada).
+        'src/lib/pwa/ServiceWorkerRegister.tsx',
         // Google Agenda no navegador: chamadas ao Supabase e hook de UI (cola). Regras puras em google/integration.ts e
         // google/connectReturn.ts (testadas); a sincronização é a Edge Function (supabase/functions/_shared, testada).
         'src/lib/google/api.ts',

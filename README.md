@@ -259,7 +259,16 @@ Dicas Next 16 (`cacheComponents`): hooks de URL (`usePathname`, `useSearchParams
 
 ## PWA
 
-`src/app/manifest.ts` + ícones em `public/` + `public/sw.js`, o service worker **só de push** (A-17): recebe o Web Push, mostra a notificação e abre o app no `link`; não guarda cache nem intercepta requisições (offline/serwist fica para depois, A-05). É registrado só quando a pessoa liga os avisos em Mais › Notificações › Preferências (`lib/notifications/pushClient.ts`); `next.config.ts` serve `/sw.js` sem cache e o proxy não o intercepta.
+`src/app/manifest.ts` + ícones em `public/` + `public/sw.js` (A-05, A-17). O service worker faz duas coisas: **Web Push** (recebe o aviso, mostra a notificação e abre o app no `link`) e **offline seguro**: guarda só assets estáticos (`/_next/static/**`, ícones) e a página `public/offline.html` (pt-BR, com a marca); sem rede, abrir uma tela mostra essa página. **Nunca** guarda HTML de páginas logadas, `/api/**`, `/auth/**`, RSC nem respostas do Supabase (outra origem): o aparelho pode ser compartilhado. A política (o que pode ir para o cache) é `public/cache-policy.js`, carregada pelo worker com `importScripts` e testada em `src/lib/pwa/cachePolicy.test.ts`; mude `CACHE_VERSION` nela para descartar o cache antigo (o `activate` apaga os caches `meu-plantao-*` antigos). O registro é `lib/pwa/ServiceWorkerRegister` (só em produção, `/sw.js?offline=1`); em `next dev` o worker só trata push, para o cache não esconder os chunks de desenvolvimento. O push registra o mesmo arquivo (`lib/notifications/pushClient.ts`). `next.config.ts` serve `/sw.js`, `/cache-policy.js` e `/offline.html` sem cache HTTP e o proxy não os intercepta.
+
+**Cores da marca (M-05):** marinho `#24306e` e âmbar `#ffb347` entram por tokens em `src/app/globals.css` (`--primary`, `--brand`, `--ring`, `--accent`, `--sidebar-*`, claro e escuro); `theme_color`/manifest vêm de `src/lib/ui/theme.ts`. `public/offline.html` repete as cores como variáveis CSS (é estático, fora do Tailwind).
+
+## Testes e2e (Playwright, H-01)
+
+`npm run test:e2e` roda os fluxos principais no Chromium em 375×812. **Fora do `npm run check`, do pre-push e do CI**, porque precisa de Docker. Roda só no ambiente local: sobe `next build` + `next start` na porta 3200 (`E2E_PORT` muda; nunca a 3111 do preview; não rode junto com `next dev`, que usa o mesmo `.next`) apontando para o **Supabase local** (`npx supabase start`; as chaves vêm de `npx supabase status` ou de `E2E_SUPABASE_URL`/`E2E_SUPABASE_PUBLISHABLE_KEY`/`E2E_SUPABASE_SERVICE_KEY`; qualquer URL que não seja 127.0.0.1/localhost aborta). Na primeira vez: `npx playwright install chromium`.
+
+- **Login:** o app só tem Google. `e2e/global-setup.ts` cria 3 usuários no banco local (admin API com a service role **local**, só no setup; o app nunca a recebe), faz login por senha e grava os cookies do `@supabase/ssr` em `e2e/.auth/<pessoa>.json` (storageState, ignorado pelo git). Não existe rota nem opção de login alternativo no app. O teardown apaga os usuários e o grupo.
+- **Specs** (`e2e/`): `01-grupo` (gerente cria grupo e escala, membros entram pelo código, gerente aprova, calendário mostra plantões; projeto `grupo`, os demais dependem dele), `02-troca` (pedido, aceite e "Trocado com"), `03-extra` (gerente convoca extra num turno descoberto e o membro aceita), `04-sem-rolagem` (`scrollWidth <= 375` nas telas principais), `05-offline` (sem rede mostra a página offline; o cache só tem assets). Seletores por papel/texto em pt-BR, sem `waitForTimeout`. O Vitest ignora `e2e/`.
 
 ## Quality gates
 

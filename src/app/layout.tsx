@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Atkinson_Hyperlegible_Next, Geist_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/lib/ui/theme-provider';
+import { ServiceWorkerRegister } from '@/lib/pwa/ServiceWorkerRegister';
 import { Toaster } from '@/components/ui/sonner';
 import { MockStoreProvider } from '@/lib/mock/store';
 import { THEME_COLORS } from '@/lib/ui/theme';
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${fontSans.variable} ${fontDisplay.variable} ${geistMono.variable} h-full scroll-smooth antialiased`}
     >
       <body className="flex min-h-full flex-col">
+        <ServiceWorkerRegister />
         <ThemeProvider>
           <MockStoreProvider>
             {children}
