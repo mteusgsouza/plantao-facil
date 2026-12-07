@@ -52,10 +52,10 @@ export function LandingPrivacy({ className, classNames, ...props }: LandingSecti
           perfil.
         </p>
         <p>
-          Só se você ligar a integração com o Google Agenda, o Meu Plantão também lê os eventos das suas agendas, para
-          mostrá-los junto com os plantões, e cria uma agenda chamada “Plantões” com a sua escala. Esses eventos ficam
-          visíveis só para você, não são vendidos nem usados para publicidade, e você pode desligar a integração quando
-          quiser.
+          Só se você ligar a integração com o Google Agenda, o Meu Plantão também lê o título e o horário dos eventos da
+          sua agenda principal, para mostrá-los junto com os plantões, e cria uma agenda separada chamada “Plantões” com
+          a sua escala (sem mexer nas suas outras agendas). Esses eventos ficam visíveis só para você, não são vendidos
+          nem usados para publicidade, e você pode desligar a integração quando quiser, apagando o que trouxemos.
         </p>
       </div>
       <p className="mt-6 text-sm text-muted-foreground">

@@ -47,7 +47,6 @@ export function useOnboarding() {
   const [form, setForm] = useState<GroupForm>(() => ({ ...INITIAL_GROUP, code: params.get('code') ?? '' }));
   const { busy: creating, run } = useBusy();
   const [notif, setNotif] = useState(true);
-  const [gcal, setGcal] = useState(false);
   const [createdGroupId, setCreatedGroupId] = useState<string | null>(null);
 
   const { profile } = useAuthProfile();
@@ -82,8 +81,6 @@ export function useOnboarding() {
     managerOnly: form.mode === 'create' && !form.onDuty,
     notif,
     setNotif,
-    gcal,
-    setGcal,
     next,
     back: () => setStep((s) => Math.max(0, s - 1)),
     /** Saindo do onboarding: marca o perfil para os próximos logins irem direto ao calendário. */

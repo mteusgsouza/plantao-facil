@@ -58,11 +58,11 @@ describe('markRead / markAllRead', () => {
 });
 
 describe('savePrefs', () => {
-  it('envia só o que o servidor guarda', async () => {
+  it('envia só o que mudou (patch vazio não chama o servidor)', async () => {
     mocked.saveNotificationPrefsRemote.mockResolvedValue(ok);
     const { actions } = setup();
-    actions.savePrefs({ quietStart: '23:00', googleCalendarSync: true });
-    actions.savePrefs({ googleCalendarSync: true });
+    actions.savePrefs({ quietStart: '23:00' });
+    actions.savePrefs({});
     await flush();
     expect(mocked.saveNotificationPrefsRemote).toHaveBeenCalledTimes(1);
     expect(mocked.saveNotificationPrefsRemote).toHaveBeenCalledWith({ quietStart: '23:00' });

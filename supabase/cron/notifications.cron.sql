@@ -19,9 +19,18 @@
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
--- Segredos no Vault (rode estas duas linhas uma vez; para trocar um valor, use vault.update_secret).
-select vault.create_secret('<URL_DO_PROJETO>', 'notifications_project_url');
-select vault.create_secret('<CRON_SECRET>', 'notifications_cron_secret');
+-- Segredos no Vault, criados só se ainda não existem (o arquivo pode rodar de novo; para trocar um valor, use
+-- vault.update_secret).
+do $$
+begin
+  if not exists (select 1 from vault.secrets where name = 'notifications_project_url') then
+    perform vault.create_secret('<URL_DO_PROJETO>', 'notifications_project_url');
+  end if;
+  if not exists (select 1 from vault.secrets where name = 'notifications_cron_secret') then
+    perform vault.create_secret('<CRON_SECRET>', 'notifications_cron_secret');
+  end if;
+end
+$$;
 
 -- 1. Despacho do push, todo minuto. A função só responde ao cabeçalho x-cron-secret.
 select cron.schedule(
@@ -37,7 +46,9 @@ select cron.schedule(
     ),
     body := '{}'::jsonb,
     timeout_milliseconds := 20000
-  );
+  )
+  -- Só chama a função se houver notificação vencida (sem isso, uma chamada por minuto à toa).
+  where exists (select 1 from public.notifications n where n.sent_at is null and n.send_at <= now());
   $job$
 );
 

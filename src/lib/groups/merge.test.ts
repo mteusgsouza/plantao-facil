@@ -354,7 +354,6 @@ describe('mergeRemote: notificações e preferências (A-17)', () => {
       dayShiftReminder: 'eve_21h',
       nightShiftReminder: 'same_day_17h',
       allowUrgent: false,
-      googleFreeBusyImport: base.prefs.googleFreeBusyImport,
     });
     expect(mergeRemote(base, snap({ notificationPrefs: null }), ME, NOW).prefs).toEqual(base.prefs);
   });

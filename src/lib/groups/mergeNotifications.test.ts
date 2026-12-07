@@ -81,8 +81,8 @@ describe('preferências', () => {
     allow_urgent: false,
     post_night_silence: false,
   };
-  it('toPrefs: o banco manda nas do servidor e as do Google continuam locais', () => {
-    const cur = { ...defaultPrefs, googleCalendarSync: true };
+  it('toPrefs: o banco manda nas preferências', () => {
+    const cur = { ...defaultPrefs };
     expect(toPrefs(cur, prefsRow)).toEqual({
       ...cur,
       quietStart: '23:30',
@@ -98,9 +98,8 @@ describe('preferências', () => {
     expect(toPrefs(defaultPrefs, undefined)).toBe(defaultPrefs);
   });
   it('prefsToRpc: só as chaves do servidor', () => {
-    expect(prefsToRpc({ quietStart: '22:00', googleCalendarSync: true })).toEqual({ quietStart: '22:00' });
+    expect(prefsToRpc({ quietStart: '22:00' })).toEqual({ quietStart: '22:00' });
     expect(prefsToRpc({ allowUrgent: false })).toEqual({ allowUrgent: false });
-    expect(prefsToRpc({ googleCalendarSync: true, googleFreeBusyImport: false })).toBeNull();
     expect(prefsToRpc({})).toBeNull();
     expect(Object.keys(prefsToRpc(defaultPrefs) ?? {})).toHaveLength(6);
   });

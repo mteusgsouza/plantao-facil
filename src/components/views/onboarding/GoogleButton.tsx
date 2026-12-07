@@ -1,28 +1,12 @@
 'use client';
 
 import { useState, type ComponentProps } from 'react';
-import Image from 'next/image';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { GoogleLogo } from '@/components/common/GoogleLogo';
 import { buttonVariants } from '@/components/ui/button';
 import { signInWithGoogle } from '@/lib/auth/useAuthProfile';
 import { cn } from '@/lib/utils';
-
-/** Logo "G" do Google (cores da marca ficam em `public/google-g.svg`, fora dos tokens do tema). */
-export function GoogleLogo({ className, ...props }: Omit<ComponentProps<typeof Image>, 'src' | 'alt'>) {
-  return (
-    <Image
-      data-slot="google-logo"
-      src="/google-g.svg"
-      alt=""
-      aria-hidden
-      width={20}
-      height={20}
-      {...props}
-      className={cn('size-5', className)}
-    />
-  );
-}
 
 /**
  * "Entrar com Google": inicia o OAuth no Supabase e volta em `/auth/callback`. Preserva o `?next=` da URL (página

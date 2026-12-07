@@ -2,28 +2,18 @@
 
 import type { ComponentProps } from 'react';
 import { Bell, CalendarCheck } from 'lucide-react';
-import { SettingSwitchRow } from '@/components/common/SettingRow';
+import { SettingRow, SettingSwitchRow } from '@/components/common/SettingRow';
 import { cn } from '@/lib/utils';
 
 export interface StepPermissionsProps extends ComponentProps<'div'> {
   notif: boolean;
   onNotif: (v: boolean) => void;
-  gcal: boolean;
-  onGcal: (v: boolean) => void;
   /** Esconde o Google Agenda (quem só gerencia o grupo não tem escala nem compromissos a cruzar). */
   showGcal?: boolean;
 }
 
-/** Passo 3: notificações e Google Agenda. */
-export function StepPermissions({
-  notif,
-  onNotif,
-  gcal,
-  onGcal,
-  showGcal = true,
-  className,
-  ...props
-}: StepPermissionsProps) {
+/** Passo 3: notificações e um aviso de que o Google Agenda se liga depois, em Preferências (V-05). */
+export function StepPermissions({ notif, onNotif, showGcal = true, className, ...props }: StepPermissionsProps) {
   return (
     <div data-slot="step-permissions" {...props} className={cn('space-y-5', className)}>
       <div className="space-y-1">
@@ -39,14 +29,14 @@ export function StepPermissions({
         description="Lembretes de plantão, trocas e convites. Os avisos respeitam seu sono: nada toca no seu horário de silêncio."
       />
       {showGcal ? (
-        <SettingSwitchRow
+        <SettingRow
           variant="card"
           icon={<CalendarCheck className="size-5" />}
-          title="Google Agenda"
-          checked={gcal}
-          onCheckedChange={onGcal}
-          description="Seus compromissos do Google aparecem só para você, para avisar quando baterem com um plantão. Ninguém do grupo vê."
-        />
+          title="Google Agenda (opcional)"
+          description="Depois você pode enviar seus plantões para uma agenda Plantões no seu Google e trazer seus eventos para cá, só para você. Para ligar: Mais › Notificações › Preferências."
+        >
+          <span className="sr-only">Disponível em Preferências</span>
+        </SettingRow>
       ) : null}
     </div>
   );

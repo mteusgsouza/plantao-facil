@@ -33,7 +33,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   Todo botão de ação diz "Usar grátis" (ou "Criar meu grupo grátis") e leva a `/login`. Textos simples, sem termo
   técnico ("planilha", não "CSV"; "quem está de plantão", não "lotação"). A seção "Sua agenda" fala em tom positivo:
   conciliar plantão e vida pessoal, cadastrar compromissos, conectar com o Google Agenda (pedido do usuário em
-  2026-12-01, antes de a integração ser lançada) e que os dados pessoais só o próprio usuário vê.
+  2026-12-01; a integração existe desde a Fase 9, A-18) e que os dados pessoais só o próprio usuário vê.
   Para a verificação de marca do Google: o selo do hero diz "Meu Plantão · grátis para equipes de saúde" e o texto
   logo abaixo começa com "O Meu Plantão é um aplicativo gratuito…" (nome e finalidade em texto visível, renderizados
   no servidor); "Sua agenda" traz o bloco "Por que pedimos sua conta Google" com link para a Política; title e
@@ -230,10 +230,18 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   transferência, devolução, folga ou escala. Antes de aceitar/confirmar, o próprio usuário vê um aviso de que tem
   outro compromisso no mesmo horário (com nome e horário, L-03/L-04) e decide. Vale para eventos criados no app e
   trazidos do Google Agenda.
-- **V-05** Google Agenda (integração opcional, ligada pelo usuário): mão dupla. Os plantões vão para uma agenda
-  separada "Plantões" criada pelo app (`calendar.app.created`) e os eventos do usuário são trazidos para a agenda
-  pessoal dele no app (`calendar.events.readonly`), visíveis só para ele (V-01) e usados só para mostrar e avisar
-  (V-04). Desligar a integração apaga os eventos trazidos. Escopos e uso descritos na Política (V-03).
+- **V-05** Google Agenda (integração opcional, ligada pelo usuário em Mais › Notificações › Preferências; A-18): mão
+  dupla. **Plantões → Google:** os plantões **atuais** (regras + trocas + extras aceitos; sem falta, atestado, folga nem
+  passados adiante) vão para uma agenda separada "Plantões" criada pelo app (`calendar.app.created`: o app só mexe nessa
+  agenda, nunca nas outras), com título curto ("Plantão diurno · grupo"), horário no fuso do grupo e lembretes `popup`
+  nos horários de N-01/N-02 (reserva do push). **Google → app:** os eventos da agenda principal (só título, horário e
+  dia inteiro; sem convidados, descrição nem local) entram na agenda pessoal (`calendar.events.readonly`), visíveis só
+  para o usuário (V-01) e usados só para mostrar e avisar (V-04). Evento importado é **só leitura no app** (não se edita
+  nem exclui; muda-se no Google; o app também não cria evento com origem Google). O consentimento é **incremental**: o
+  login pede só os escopos básicos e "Conectar com o Google" pede os de agenda. O refresh token fica cifrado no servidor
+  (Vault), nunca no navegador. **Desligar** apaga os eventos importados e o token (e o revoga no Google) e pergunta
+  "remover também a agenda Plantões do seu Google?"; **revogar** o acesso no Google faz a integração virar "desconectada"
+  com aviso na próxima sincronização (até 15 min), sem quebrar o app. Escopos e uso descritos na Política (V-03).
 - **V-02** Membro comum não vê nada sobre plantões emendados de colegas (D-04).
 - **V-06** **Falta e atestado são dado de saúde sensível** (LGPD art. 11). Quem vê o **tipo** (falta ou atestado) e a
   **observação**: só a própria pessoa e os gerentes do grupo. Colegas comuns veem o plantão apenas como **"Ausente"**
@@ -250,7 +258,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   em `https://meu-plantao.mateusgsouza.com.br/…`, sem login (fora de `PROTECTED_PREFIXES`), estáticas, linkadas na
   landing, no login e em Mais. São exigidas pela verificação da marca no Google OAuth. Contato e data ficam em
   `views/legal/legalInfo.ts`. **Devem ser revisadas no mesmo commit** sempre que mudar o que o app coleta ou os
-  escopos do Google (ex.: ao lançar a integração com o Google Agenda, hoje descrita como planejada). Texto sem
+  escopos do Google (ex.: a integração com o Google Agenda, V-05 e A-18, já está descrita). Texto sem
   revisão jurídica. O usuário autorizou (2026-12-01) ajustar regras, Termos e Política sempre que uma mudança exigir,
   sem pedir antes. Landing e páginas legais nunca se contradizem: a landing só promete o que a Política descreve
   (ex.: Google Agenda conforme V-05).
@@ -318,7 +326,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 
 - **A-01** Fase 0 (mock só front-end, `src/lib/mock/`) **aprovada pelo usuário em 2026-12-01** como primeira versão do
   layout. Fases 1 (Auth Google + perfil) e 2 (grupos, membros, papéis e convites no Supabase, A-10) concluídas.
-  Fase 3 (escalas nos grupos reais, A-11), Fase 4 (agenda pessoal, A-13), Fase 5 (trocas, A-14), Fase 6 (faltas, atestados e folgas, A-15) e Fase 7 (extras, ofertas de extra, lotação e relatório com dados reais, A-16) e Fase 8 (notificações no banco, lembretes e Web Push, A-17) concluídas. Próxima: sync com Google Agenda. Os componentes do mock são a base: nada é jogado fora; telas trocam o mock por dados reais aos poucos.
+  Fase 3 (escalas nos grupos reais, A-11), Fase 4 (agenda pessoal, A-13), Fase 5 (trocas, A-14), Fase 6 (faltas, atestados e folgas, A-15) e Fase 7 (extras, ofertas de extra, lotação e relatório com dados reais, A-16) e Fase 8 (notificações no banco, lembretes e Web Push, A-17) e Fase 9 (Google Agenda nos dois sentidos, A-18) concluídas. Os componentes do mock são a base: nada é jogado fora; telas trocam o mock por dados reais aos poucos.
 - **A-02** Telas validadas no mock antes do backend.
 - **A-03** Fluxo de trabalho: Opus planeja/revisa, subagentes Sonnet escrevem o código com briefs autocontidos;
   paralelismo só em pastas disjuntas.
@@ -343,7 +351,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   por teste pgTAP em `supabase/tests/database/profiles_rls.test.sql`). O app usa só a chave publicável; a chave
   secreta/service role nunca vai para o código. "Sair" em Mais encerra a sessão e volta ao login.
 - **A-09** Migração gradual do mock: nome, e-mail e foto do usuário logado vêm do perfil real (`withProfile` em Mais
-  e no onboarding); grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13); notificações e preferências de aviso de quem tem sessão vêm do banco (A-17); os grupos de exemplo (com as trocas, faltas, folgas, extras e notificações deles) continuam em `src/lib/mock/`; extras e ofertas de extra de grupo real vêm do banco (A-16); trocas de grupo real vêm do banco (A-14). **A
+  e no onboarding); grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13, inclusive os importados do Google, A-18); notificações e preferências de aviso de quem tem sessão vêm do banco (A-17); os grupos de exemplo (com as trocas, faltas, folgas, extras e notificações deles) continuam em `src/lib/mock/`; extras e ofertas de extra de grupo real vêm do banco (A-16); trocas de grupo real vêm do banco (A-14). **A
   pessoa logada começa limpa**: sem grupos, escalas, plantões, pedidos, compromissos e notificações
   (`withoutUserData` em `cleanStart.ts`); os grupos e pessoas de exemplo continuam no mock para ela entrar por convite
   (só em ambiente local, G-08) ou criar o seu. Em Mais, "Começar do zero" volta a esse estado e "Carregar dados de exemplo" carrega o seed
@@ -383,9 +391,9 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   `SEED_NOW` (nov/2026–fev/2027); depois dessa janela o exemplo fica velho, o que só afeta "Carregar dados de exemplo".
 - **A-13** Agenda pessoal na conta (Fase 4, `supabase/migrations/20261205020000_personal_events.sql`): `personal_events`
   (`id`, `user_id` = quem criou, `title` ≤ 120, `starts_at`, `ends_at` > início, `all_day`, `note` ≤ 500, `source`
-  `manual`|`google`, pronta para a Fase 9) com RLS **só do dono** para ler, criar, editar e apagar (V-01): colega e gerente do
+  `manual`|`google`; a Fase 9 usa `google`, A-18) com RLS **só do dono** para ler, criar, editar e apagar (V-01): colega e gerente do
   mesmo grupo não veem nada. O app só grava as colunas de conteúdo (grant por coluna): `user_id` é o do token e `source` é
-  sempre `manual`. Nenhuma função `security definer` lê a tabela, e `group_people` continua sem tocá-la. O snapshot traz os
+  sempre `manual`; desde a Fase 9 o app também só edita e apaga os `manual` (A-18). Nenhuma função `security definer` lê a tabela, e `group_people` continua sem tocá-la. O snapshot traz os
   compromissos que terminam desde o começo do mês anterior (janela de A-12; sem limite no futuro) e `mergeRemote`
   (`src/lib/agenda/personalEvents.ts`) troca os do usuário logado pelos do banco, de forma pura e idempotente; ficam os de
   outros usuários (exemplo), os de exemplo do seed (`pe1`…), os pendentes e os antigos ainda não enviados. Criar com sessão
@@ -489,6 +497,46 @@ insert/update` na tabela do evento, que chama `notify_user`/`notify_managers`: n
   vive em `notification_prefs`). Testes: `notifications_send_at.test.sql` e `notifications_events.test.sql` (pgTAP),
   `mergeNotifications.test.ts`, `remoteNotifications.test.ts`, `push.test.ts`, `merge.test.ts`.
 
+- **A-18** Google Agenda (Fase 9, `supabase/migrations/20261210000000_google_calendar.sql`, Edge Function `google-sync`,
+  `supabase/cron/google-sync.cron.sql`; V-05). **Consentimento:** `signInWithOAuth` do Supabase de novo, com `scopes`
+  (`calendar.app.created` + `calendar.events.readonly`), `access_type=offline`, `prompt=consent`,
+  `include_granted_scopes=true` e `login_hint`; escolhido porque `linkIdentity` não liga a mesma conta Google duas vezes
+  e um OAuth próprio exigiria o segredo do cliente no servidor do Next e outro redirect. A volta
+  (`/auth/callback?connect=google_calendar`, servidor) confere que a sessão é do mesmo usuário (outra conta Google →
+  sessão encerrada, nada guardado) e grava o `provider_refresh_token` pela RPC `save_google_connection`, que o põe no
+  **Supabase Vault**. **Tabelas:** `google_integrations` (RLS só do dono; sem grant em `vault_secret_id`, `calendar_id` e
+  `next_sync_at`; sem escrita direta), `google_event_links` (plantão ↔ evento, só servidor), e `personal_events` com
+  `external_id`/`external_updated_at` (único por usuário; `source = 'google'` ⇔ `external_id`; o app só edita/apaga os
+  `manual`, **decisão: importado é só leitura**). **RPCs** (`security definer`, `search_path ''`, sem `execute` para
+  `anon`): do app `save_google_connection`, `set_google_options` (desligar a importação apaga os importados),
+  `disconnect_google` (caminho garantido: apaga token e importados sem falar com o Google); internas (`service_role`)
+  `google_purge`, `google_get_refresh_token`, `google_claim_due`, `google_sync_shifts` (reaproveita `notif_user_shifts` +
+  `notif_reminder_at`: o lembrete do Google é o mesmo horário do push, N-05). **Fila (decisão):** triggers marcam
+  `next_sync_at = now()` do usuário afetado (escala, troca, falta/folga, extra, preferências de lembrete); o cron roda
+  a cada minuto, `google_claim_due` reivindica os vencidos e reagenda +15 min (então o import periódico e o retry de
+  falha são de 15 em 15 min). **Sincronização** (`_shared/googleSync.ts`, pura e testada com `fetch` simulado):
+  exporta com id de evento determinístico (idempotente), atualiza por hash do conteúdo, exclui o que saiu da lista
+  (passados ficam como histórico; ao desligar a exportação saem todos), recria a agenda se foi apagada e faz no máximo
+  200 escritas por rodada; importa a agenda principal (mês anterior até +4 meses, A-12) por `external_id`, só remove
+  com a listagem completa. `invalid_grant` → `google_purge` com aviso ("desconectada"). Permissão concedida pela metade
+  (`granted_scopes`) funciona só naquela parte e avisa. A Edge Function atende o app (JWT) e o cron
+  (`x-cron-secret`) e é deployada com `--no-verify-jwt`; client ID/secret só nos segredos dela (o mesmo cliente OAuth
+  do login). Cliente: `lib/google/` (escopos, estados, textos), cartão `views/notifications/GoogleCalendarCard`,
+  diálogo "remover também a agenda Plantões?". As preferências locais do mock `googleCalendarSync` e
+  `googleFreeBusyImport` foram removidas e o onboarding só informa (liga-se depois, em Preferências, porque o
+  consentimento é um redirecionamento). **Limites conhecidos:** edição manual de um evento na agenda "Plantões" é
+  sobrescrita só quando o plantão mudar; evento apagado à mão lá não volta até o plantão mudar; convites recusados no
+  Google ainda são importados (não lemos convidados, V-05). Testes: `google_calendar.test.sql` (pgTAP) e
+  `src/lib/google/*.test.ts` (Vitest).
+- **A-19** Agendamentos econômicos (`supabase/migrations/20261211000000_google_cron_toggle.sql`, `supabase/cron/*.sql`).
+  **Decisão (pedido do usuário):** o job `google-sync` só fica **ativo** enquanto houver ao menos uma agenda conectada:
+  a trigger de `google_integrations` (insert, delete ou mudança de `status`) chama `google_sync_cron_refresh()`, que
+  ativa o job ao conectar e, ao desconectar ou dar erro, confere se ainda há alguém conectado (se há, mantém; se não,
+  desativa) via `cron.alter_job`. Sem pg_cron ou sem o job (ex.: local) não faz nada. Além disso, os jobs que chamam
+  Edge Function só fazem a chamada HTTP se houver trabalho: `google-sync` se houver integração vencida
+  (`next_sync_at <= now()`), `dispatch-notifications` se houver notificação vencida e não enviada. Ociosos, custam
+  uma consulta no banco por minuto e nenhuma invocação de função. Os crons rodam no Supabase (pg_cron), não na Vercel.
+
 ---
 
 ## Horizonte de melhorias
@@ -543,3 +591,7 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 | Preferências de aviso e silêncio só no aparelho (e `profiles.quiet_*`)                  | `notification_prefs` no banco; as locais sobem uma vez (A-17)                 | —         |
 | Lembrete de plantão calculado só no cliente                                             | Gerado pelo servidor de hora em hora, idempotente, com push (N-06, A-17)      | —         |
 | Falta/atestado: aviso ao gerente mostrava o tipo (mock)                                 | Aviso nunca diz o tipo: "Ausência registrada" (N-07, V-06)                    | —         |
+| Switches locais "Sincronizar" e "Importar horários ocupados" (mock, sem efeito)         | Integração real por consentimento incremental, mão dupla (V-05, A-18)         | —         |
+| Política descrevia a integração como planejada e citava o "local" do evento             | Escopos exatos; só título, horário e dia inteiro lidos (V-03, A-18)           | —         |
+| Onboarding ligava o Google Agenda com um switch                                         | Só informa; liga em Preferências (redirecionamento de consentimento, A-18)    | —         |
+| O app editava e apagava qualquer compromisso próprio (A-13)                             | Só os `manual`; importado do Google é só leitura (A-13, A-18)                 | —         |

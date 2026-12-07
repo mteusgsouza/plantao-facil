@@ -88,14 +88,21 @@ export function SettingRow({
 export interface SettingSwitchRowProps extends Omit<SettingRowProps, 'children' | 'htmlFor' | 'onChange'> {
   checked: boolean;
   onCheckedChange: (v: boolean) => void;
+  disabled?: boolean;
 }
 
 /** `SettingRow` com `Switch` (título associado ao interruptor; `data-state` on/off na raiz). */
-export function SettingSwitchRow({ checked, onCheckedChange, ...props }: SettingSwitchRowProps) {
+export function SettingSwitchRow({ checked, onCheckedChange, disabled, ...props }: SettingSwitchRowProps) {
   const id = useId();
   return (
     <SettingRow {...props} htmlFor={id} data-state={checked ? 'on' : 'off'}>
-      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} aria-label={props.title} />
+      <Switch
+        id={id}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={onCheckedChange}
+        aria-label={props.title}
+      />
     </SettingRow>
   );
 }

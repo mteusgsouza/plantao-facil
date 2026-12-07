@@ -46,10 +46,10 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
         </li>
         <li>
           <strong>Agenda pessoal:</strong> os compromissos que você cadastra no app e, se você ligar a integração, os
-          eventos trazidos do seu Google Agenda (título, data, horário e local). Os compromissos que você cadastra ficam
-          guardados na sua conta, no nosso servidor. Só você vê. Ninguém mais tem acesso, nem o gerente, e eles não
-          deixam você “indisponível” para o grupo. Servem para mostrar tudo junto no seu calendário e para avisar você,
-          antes de aceitar uma troca ou extra, que já tem outro compromisso no mesmo horário.
+          eventos trazidos do seu Google Agenda (só título, data, horário e se dura o dia todo). Os compromissos que
+          você cadastra ficam guardados na sua conta, no nosso servidor. Só você vê. Ninguém mais tem acesso, nem o
+          gerente, e eles não deixam você “indisponível” para o grupo. Servem para mostrar tudo junto no seu calendário
+          e para avisar você, antes de aceitar uma troca ou extra, que já tem outro compromisso no mesmo horário.
         </li>
         <li>
           <strong>Notificações:</strong> o histórico dos avisos que o app gera para você (título, texto curto, horário e

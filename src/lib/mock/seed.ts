@@ -799,8 +799,6 @@ export const defaultPrefs: NotificationPrefs = {
   nightShiftReminder: 'same_day_15h',
   allowUrgent: true,
   postNightSilence: true,
-  googleCalendarSync: false,
-  googleFreeBusyImport: true,
 };
 
 /** Gera um estado inicial novo (clone profundo, seguro para mutar/serializar). */
