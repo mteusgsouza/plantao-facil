@@ -8,6 +8,7 @@ import { toLocalUserId } from './ids';
 import { applyAbsenceTypes, mergeAbsences } from './mergeAbsences';
 import { mergeExtras } from './mergeExtras';
 import { mergeNotifications, toPrefs } from './mergeNotifications';
+import { applyPersonalReceived, toContact, toPersonalSwap } from './mergePersonal';
 import { mergeSchedules } from './mergeSchedules';
 import { isRemoteShiftId, markPendingSwaps, toSwapRequest } from './mergeTransfers';
 import type { GroupRow, InviteMatch, JoinRequestRow, PersonRow, RemoteSnapshot } from './rows';
@@ -38,7 +39,8 @@ function toGroup(r: GroupRow): Group {
     id: r.id,
     color: toColor(r.color),
     name: r.name,
-    inviteCode: r.invite_code,
+    inviteCode: r.invite_code ?? undefined,
+    ...(r.kind === 'personal' ? { personal: true } : {}),
     timezone: r.timezone,
     dayStart: hhmmFromTime(r.day_start, '07:00'),
     nightStart: hhmmFromTime(r.night_start, '19:00'),
@@ -128,17 +130,25 @@ export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: 
   ];
   const { absences, leaves } = mergeAbsences(state, snap, authUserId, isRemote);
   const { extras, extraOffers, extraShifts } = mergeExtras(state, snap, authUserId, isRemote);
+  // Escala pessoal (P-09): o plantão recebido numa troca pessoal é gravado como extra, mas não é extra de ninguém.
+  const personalIds = new Set(snap.groups.filter((g) => g.kind === 'personal').map((g) => g.id));
+  const personalSwaps = snap.personalSwaps
+    ? snap.personalSwaps.map((r) => toPersonalSwap(r, authUserId))
+    : state.personalSwaps;
   return {
     ...state,
     users: mergeUsers(state.users, snap.people, authUserId),
     groups,
     members,
     patterns: schedules.patterns,
-    shifts: [...markPendingSwaps(applyAbsenceTypes(schedules.shifts, absences), swaps), ...extraShifts],
+    shifts: applyPersonalReceived(
+      [...markPendingSwaps(applyAbsenceTypes(schedules.shifts, absences), swaps), ...extraShifts],
+      personalSwaps,
+    ),
     swaps,
     absences,
     leaves,
-    extras,
+    extras: extras.filter((x) => !personalIds.has(x.groupId)),
     extraOffers,
     personalEvents: mergePersonalEvents({
       local: state.personalEvents,
@@ -147,6 +157,8 @@ export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: 
       from: windowStart(now ?? clockNow()),
     }),
     patternRequests: [...state.patternRequests.filter((r) => !isRemote(r.groupId)), ...joins, ...changes],
+    contacts: snap.personalContacts ? snap.personalContacts.map(toContact) : state.contacts,
+    personalSwaps,
     notifications: mergeNotifications(state.notifications, snap.notifications),
     prefs: toPrefs(state.prefs, snap.notificationPrefs),
   };

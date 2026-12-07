@@ -35,6 +35,14 @@ export const groupsForUser = (state: MockState, userId: string): Group[] =>
     .filter((m) => m.userId === userId && isActiveMember(m))
     .map((m) => groupById(state, m.groupId))
     .filter((g): g is Group => !!g);
+/** Só os grupos de equipe (fora as escalas pessoais, P-09): seletor do topo, escala do grupo, gerente. */
+export const teamGroupsForUser = (state: MockState, userId: string): Group[] =>
+  groupsForUser(state, userId).filter((g) => !g.personal);
+/** As escalas pessoais da pessoa (P-09), mais antigas primeiro (a ordem do banco). */
+export const personalGroupsForUser = (state: MockState, userId: string): Group[] =>
+  groupsForUser(state, userId).filter((g) => g.personal);
+/** O grupo é uma escala pessoal? (false se não existir) */
+export const isPersonalGroupId = (state: MockState, groupId: string): boolean => !!groupById(state, groupId)?.personal;
 export const membersOfGroup = (state: MockState, groupId: string): (GroupMember & { user: User })[] =>
   state.members
     .filter((m) => m.groupId === groupId && isActiveMember(m))
@@ -50,9 +58,9 @@ export const isOnDutyIn = (state: MockState, groupId: string, userId: string): b
   const m = state.members.find((x) => x.groupId === groupId && x.userId === userId && isActiveMember(x));
   return !!m && isOnDuty(m);
 };
-/** Grupos do usuário em que ele faz plantão. */
+/** Grupos de equipe do usuário em que ele faz plantão (a escala pessoal não entra). */
 export const dutyGroupsForUser = (state: MockState, userId: string): Group[] =>
-  groupsForUser(state, userId).filter((g) => isOnDutyIn(state, g.id, userId));
+  teamGroupsForUser(state, userId).filter((g) => isOnDutyIn(state, g.id, userId));
 export const roleIn = (state: MockState, groupId: string, userId: string): Role | undefined =>
   state.members.find((m) => m.groupId === groupId && m.userId === userId && isActiveMember(m))?.role;
 

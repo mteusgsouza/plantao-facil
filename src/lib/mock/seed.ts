@@ -808,6 +808,8 @@ export function createSeedState(): MockState {
     leaves,
     extraOffers,
     patternRequests,
+    contacts: [],
+    personalSwaps: [],
     notifications,
     prefs: defaultPrefs,
   });

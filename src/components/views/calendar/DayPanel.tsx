@@ -8,7 +8,7 @@ import { GivenAwayCard } from '@/components/shift/GivenAwayCard';
 import { ShiftCard } from '@/components/shift/ShiftCard';
 import { buttonVariants } from '@/components/ui/button';
 import { formatDayLong, formatHour } from '@/lib/format';
-import { groupsForUser } from '@/lib/mock/selectors';
+import { teamGroupsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { doubleFor, type Double } from '@/lib/schedule/doubles';
 import type { GivenAway } from '@/lib/schedule/givenAway';
@@ -33,7 +33,7 @@ export function DayPanel({
 } & React.ComponentProps<'div'>) {
   const doubles = useMyDoubles();
   const { now, state, currentUserId } = useMockStore();
-  const hasGroup = groupsForUser(state, currentUserId).length > 0;
+  const hasGroup = teamGroupsForUser(state, currentUserId).length > 0;
   // Dia livre (sem plantão ativo) de hoje em diante: atalho para se oferecer a um extra.
   const freeDay =
     hasGroup && date >= startOfDay(now) && !shifts.some((s) => s.status === 'scheduled' || s.status === 'swapped');

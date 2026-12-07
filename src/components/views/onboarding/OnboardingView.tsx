@@ -36,8 +36,23 @@ function StepContent({ o }: { o: Onboarding }) {
     case 2:
       return <StepPermissions notif={o.notif} onNotif={o.setNotif} showGcal={!o.managerOnly} />;
     default:
-      return <StepReady name={o.shownName} join={o.form.mode === 'join'} managerOnly={o.managerOnly} />;
+      return (
+        <StepReady
+          name={o.shownName}
+          join={o.form.mode === 'join'}
+          personal={o.form.mode === 'personal'}
+          managerOnly={o.managerOnly}
+        />
+      );
   }
+}
+
+/** Para onde "Cadastrar minha escala" leva, conforme o jeito escolhido no passo do grupo. */
+function scheduleHref(o: Onboarding): string {
+  if (o.form.mode === 'personal') return '/escala/nova?from=onboarding&personal=new';
+  if (o.form.mode === 'join')
+    return `/escala/nova?from=onboarding&join=1&group=${o.invite?.groupId ?? ''}&code=${encodeURIComponent(o.invite?.code ?? '')}`;
+  return `/escala/nova?from=onboarding&group=${o.createdGroupId ?? ''}`;
 }
 
 function OnboardingContent() {
@@ -74,11 +89,7 @@ function OnboardingContent() {
         onConfirmGroup={o.confirmGroup}
         onCreateSchedule={() => {
           o.finish();
-          router.push(
-            o.form.mode === 'join'
-              ? `/escala/nova?from=onboarding&join=1&group=${o.invite?.groupId ?? ''}&code=${encodeURIComponent(o.invite?.code ?? '')}`
-              : `/escala/nova?from=onboarding&group=${o.createdGroupId ?? ''}`,
-          );
+          router.push(scheduleHref(o));
         }}
         onSkip={() => {
           o.finish();

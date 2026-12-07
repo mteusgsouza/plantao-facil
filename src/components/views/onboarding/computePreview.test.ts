@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { createEmptyState } from '@/lib/mock/emptyState';
+import type { Group, MockState, SchedulePattern, Shift } from '@/lib/types';
+import { computePreview } from './computePreview';
+
+const NOW = new Date(2026, 11, 1, 9, 0);
+const team = {
+  id: 'gt',
+  name: 'UTI',
+  dayStart: '07:00',
+  nightStart: '19:00',
+  minRestHours: 0,
+  timezone: 'America/Sao_Paulo',
+} as Group;
+const personalGroup = { ...team, id: 'gp', name: 'Hospital X', personal: true } as Group;
+const otherTeam = { ...team, id: 'gt2', name: 'Clínica' } as Group;
+
+const pattern: SchedulePattern = {
+  id: 'new',
+  userId: 'u1',
+  groupId: 'gt',
+  kind: 'cycle',
+  startTime: '07:00',
+  anchorStart: new Date(2026, 11, 3, 7).toISOString(),
+  dutyHours: 12,
+  cycleHours: 48,
+  label: '12x36',
+  active: true,
+};
+
+let n = 0;
+const shift = (groupId: string, day: number, over: Partial<Shift> = {}): Shift => ({
+  id: `s${n++}`,
+  groupId,
+  originalUserId: 'u1',
+  assignedUserId: 'u1',
+  startsAt: new Date(2026, 11, day, 7).toISOString(),
+  endsAt: new Date(2026, 11, day, 19).toISOString(),
+  period: 'day',
+  kind: 'regular',
+  status: 'scheduled',
+  ...over,
+});
+
+const base = (shifts: Shift[]): MockState => ({
+  ...createEmptyState(),
+  groups: [team, personalGroup, otherTeam],
+  members: ['gt', 'gp', 'gt2'].map((groupId) => ({ groupId, userId: 'u1', role: 'member' as const })),
+  shifts,
+});
+const run = (state: MockState, group = team) => computePreview({ state, userId: 'u1', group, pattern, now: NOW });
+
+describe('computePreview: escala pessoal', () => {
+  it('plantão pessoal no mesmo horário não bloqueia, só avisa', () => {
+    const r = run(base([shift('gp', 3), shift('gp', 5)]));
+    expect(r.blocking).toEqual([]);
+    expect(r.conflicts).toEqual([]);
+    expect(r.personalOverlap).toEqual({ count: 2, names: ['Hospital X'] });
+  });
+
+  it('sem sobreposição: contagem zero', () => {
+    const r = run(base([shift('gp', 4)]));
+    expect(r.personalOverlap).toEqual({ count: 0, names: [] });
+  });
+
+  it('plantão de outro grupo de equipe continua bloqueando', () => {
+    const r = run(base([shift('gp', 3), shift('gt2', 3)]));
+    expect(r.blocking).toHaveLength(1);
+    expect(r.blocking[0]).toMatchObject({ otherGroup: 'Clínica', otherPersonal: false });
+    expect(r.personalOverlap.count).toBe(1);
+  });
+
+  it('plantão pessoal em folga ou já terminado não conta', () => {
+    const past = shift('gp', 3, {
+      startsAt: new Date(2026, 10, 20, 7).toISOString(),
+      endsAt: new Date(2026, 10, 20, 19).toISOString(),
+    });
+    const r = run(base([shift('gp', 3, { status: 'day_off' }), past]));
+    expect(r.personalOverlap.count).toBe(0);
+  });
+
+  it('ao montar a escala pessoal, a outra pessoal ainda bloqueia (não há aviso)', () => {
+    const r = run(base([shift('gp', 3)]), { ...personalGroup, id: 'gp2', name: 'Outra' } as Group);
+    expect(r.blocking).toHaveLength(1);
+    expect(r.blocking[0]).toMatchObject({ otherGroup: 'Hospital X', otherPersonal: true });
+    expect(r.personalOverlap).toEqual({ count: 0, names: [] });
+  });
+});

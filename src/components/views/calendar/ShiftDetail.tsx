@@ -14,12 +14,14 @@ import { isRemoteExtraShiftId } from '@/lib/groups/mergeExtras';
 import { hasPendingLeave } from '@/lib/mock/requestSelectors';
 import { groupById, shiftById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { counterpartName, isContactUserId, isPersonalShift } from '@/lib/personal/contacts';
 import { canManageAbsence, isMaskedAbsence } from '@/lib/schedule/absenceRules';
 import { doubleFor } from '@/lib/schedule/doubles';
 import { canSeeChain } from '@/lib/schedule/transfers';
 import type { MockState, Shift } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { AbsenceDialog } from './AbsenceDialog';
+import { PersonalShiftActions } from './PersonalShiftActions';
 import { ShiftHistory } from './ShiftHistory';
 import { ShiftMates } from './ShiftMates';
 import { ShiftSummaryCard } from './ShiftSummaryCard';
@@ -104,6 +106,32 @@ function absenceAccess(state: MockState, shift: Shift, viewerId: string) {
   return { absent, canAct, absence: canAct ? state.absences.find((a) => a.shiftId === shift.id) : undefined };
 }
 
+interface TeamShiftPartsProps {
+  shift: Shift;
+  mine: boolean;
+  canAct: boolean;
+  absent: boolean;
+  future: boolean;
+  leavePending: boolean;
+  onMarkAbsence: () => void;
+}
+
+/** Plantão de grupo de equipe: colegas do turno, trocas e as ações de troca, folga e falta. */
+function TeamShiftParts({ shift, mine, canAct, ...actions }: TeamShiftPartsProps) {
+  return (
+    <>
+      <ShiftMates shift={shift} />
+      <TransferActions shift={shift} />
+      {canAct ? <ShiftActions shiftId={shift.id} mine={mine} {...actions} /> : null}
+      {!mine ? (
+        <p className="text-center text-xs text-muted-foreground">
+          Você está vendo o plantão de outra pessoa (somente leitura).
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 export function ShiftDetail({ className, ...props }: React.ComponentProps<'div'>) {
   const params = useParams<{ id: string }>();
   const id = decodeURIComponent(String(params?.id ?? ''));
@@ -120,6 +148,7 @@ export function ShiftDetail({ className, ...props }: React.ComponentProps<'div'>
   const { absent, canAct, absence } = absenceAccess(state, shift, currentUserId);
   const dbl = mine ? doubleFor(shift.id, doubles) : undefined;
   const leavePending = hasPendingLeave(state, shift.id);
+  const personal = isPersonalShift(state, shift);
 
   return (
     <div data-slot="shift-detail" {...props} className={className}>
@@ -133,6 +162,9 @@ export function ShiftDetail({ className, ...props }: React.ComponentProps<'div'>
           doubleHours={dbl?.hours}
           leavePending={leavePending}
           maskedAbsence={isMaskedAbsence(state, shift, currentUserId)}
+          assigneeName={
+            isContactUserId(shift.assignedUserId) ? counterpartName(state, shift.assignedUserId) : undefined
+          }
         />
 
         {dbl ? <DoubleLine shift={shift} doubles={doubles} /> : null}
@@ -141,29 +173,23 @@ export function ShiftDetail({ className, ...props }: React.ComponentProps<'div'>
           shift={shift}
           users={state.users}
           currentUserId={currentUserId}
-          chainVisible={canSeeChain(state, shift, currentUserId)}
+          chainVisible={!personal && canSeeChain(state, shift, currentUserId)}
           absence={absence}
         />
 
-        <ShiftMates shift={shift} />
-
-        <TransferActions shift={shift} />
-
-        {canAct ? (
-          <ShiftActions
-            shiftId={shift.id}
+        {personal ? (
+          <PersonalShiftActions shift={shift} absent={absent} onMarkAbsence={() => setAbsenceOpen(true)} />
+        ) : (
+          <TeamShiftParts
+            shift={shift}
             mine={mine}
+            canAct={canAct}
             absent={absent}
             future={future}
             leavePending={leavePending}
             onMarkAbsence={() => setAbsenceOpen(true)}
           />
-        ) : null}
-        {!mine ? (
-          <p className="text-center text-xs text-muted-foreground">
-            Você está vendo o plantão de outra pessoa (somente leitura).
-          </p>
-        ) : null}
+        )}
       </div>
       {canAct ? (
         <AbsenceDialog shiftId={shift.id} current={absence} open={absenceOpen} onOpenChange={setAbsenceOpen} />

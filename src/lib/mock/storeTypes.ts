@@ -2,7 +2,10 @@ import type { ExtraInviteStatus, Group, MockState, NotificationPrefs, Role } fro
 import type * as A from './actions';
 import type { ActionResult } from './persist';
 import type { PatternRequestInput, PatternRequestResult } from './remoteActions';
+import type { createRemotePersonalActions } from './remotePersonalActions';
 import type { SwapSendResult } from './remoteSwapActions';
+
+type PersonalActions = ReturnType<typeof createRemotePersonalActions>;
 
 // ---- API pública do store ----
 export interface MockStore {
@@ -66,6 +69,23 @@ export interface MockStore {
   setMemberRole: (groupId: string, userId: string, role: Role) => Promise<ActionResult>;
   /** "Faço plantão neste grupo" (G-09; só gerente pode desligar). Desligar desativa a escala local e remove plantões futuros sem troca. */
   setMyOnDuty: (groupId: string, onDuty: boolean) => Promise<ActionResult>;
+  /** Cria uma escala pessoal (grupo de uma pessoa só, P-09) com a escala; `groupId` vazio + `error` se o banco recusou (ex.: bate com outro plantão). */
+  createPersonalSchedule: PersonalActions['createPersonalSchedule'];
+  /** Muda a escala pessoal direto, sem aprovação (os plantões futuros da anterior saem). */
+  savePersonalSchedule: PersonalActions['savePersonalSchedule'];
+  /** Encerra a escala pessoal: os plantões passados ficam, os futuros saem. */
+  endPersonalSchedule: PersonalActions['endPersonalSchedule'];
+  /** Exclui a escala pessoal inteira, com o histórico. */
+  deletePersonalSchedule: PersonalActions['deletePersonalSchedule'];
+  /** Folga direta num plantão pessoal (sem pedido); `on: false` desfaz. */
+  setPersonalDayOff: PersonalActions['setPersonalDayOff'];
+  /** Registra "troquei com Fulano" num plantão pessoal (contato e, se houver, o plantão recebido em troca). */
+  registerPersonalSwap: PersonalActions['registerPersonalSwap'];
+  /** Desfaz a troca pessoal: o plantão volta e o recebido sai. */
+  undoPersonalSwap: PersonalActions['undoPersonalSwap'];
+  /** Cria (sem `id`) ou edita um contato pessoal. */
+  saveContact: PersonalActions['saveContact'];
+  deleteContact: PersonalActions['deleteContact'];
   /** Busca de novo os grupos reais (não lança). */
   refreshRemote: () => Promise<void>;
   /** false até a primeira busca dos grupos reais terminar (ou logo, se não houver sessão). */
@@ -100,4 +120,13 @@ export type RemoteAware =
   | 'offerExtra'
   | 'cancelExtraOffer'
   | 'decideExtraOffer'
+  | 'createPersonalSchedule'
+  | 'savePersonalSchedule'
+  | 'endPersonalSchedule'
+  | 'deletePersonalSchedule'
+  | 'setPersonalDayOff'
+  | 'registerPersonalSwap'
+  | 'undoPersonalSwap'
+  | 'saveContact'
+  | 'deleteContact'
   | 'refreshRemote';

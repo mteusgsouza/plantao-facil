@@ -5,10 +5,11 @@ import { startOfMonth } from 'date-fns';
 import { CalendarPlus } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
+import { PersonalOverlapNotices } from '@/components/personal/PersonalOverlapNotices';
 import { buttonVariants } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { patternRequestForUser } from '@/lib/mock/requestSelectors';
-import { groupsForUser, isOnDutyIn } from '@/lib/mock/selectors';
+import { groupsForUser, isOnDutyIn, teamGroupsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { groupColorVars } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
@@ -43,7 +44,7 @@ function MyCalendarBody({ className, ...props }: React.ComponentProps<'div'>) {
 
   const groups = groupsForUser(state, currentUserId);
   const groupFilter = filter === 'all' || groups.some((g) => g.id === filter) ? filter : 'all';
-  const missingPattern = groups.filter(
+  const missingPattern = teamGroupsForUser(state, currentUserId).filter(
     (g) =>
       isOnDutyIn(state, g.id, currentUserId) &&
       !state.patterns.some((p) => p.userId === currentUserId && p.groupId === g.id && p.active) &&
@@ -68,6 +69,7 @@ function MyCalendarBody({ className, ...props }: React.ComponentProps<'div'>) {
         <PendingActions />
 
         <PendingJoinNotices />
+        <PersonalOverlapNotices />
         {missingPattern.map((g) => (
           <MissingPatternNotice key={g.id} groupId={g.id} groupName={g.name} />
         ))}

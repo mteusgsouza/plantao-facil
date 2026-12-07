@@ -5,6 +5,7 @@ import { now } from '../clock';
 import type { Group, MockState, SchedulePattern, Shift } from '../types';
 import { toLocalUserId } from './ids';
 import { localPatternsToMigrate } from './migrateLocal';
+import { applyPersonalSwaps, toPersonalSwap } from './mergePersonal';
 import { toOverrideShift } from './mergeTransfers';
 import type { PatternRow, RemoteSnapshot } from './rows';
 
@@ -53,7 +54,10 @@ export function mergeSchedules(i: MergeSchedulesInput): Pick<MockState, 'pattern
     ...state.patterns.filter((p) => !isRemote(p.groupId) || pendingIds.has(p.id)),
     ...snap.patterns.map((p) => toPattern(p, authUserId)),
   ];
-  const overrides = (snap.overrides ?? []).map((row) => toOverrideShift(row, authUserId));
+  const overrides = applyPersonalSwaps(
+    (snap.overrides ?? []).map((row) => toOverrideShift(row, authUserId)),
+    (snap.personalSwaps ?? []).map((r) => toPersonalSwap(r, authUserId)),
+  );
   const overrideIds = new Set(overrides.map((x) => x.id));
   const kept = state.shifts.filter(
     (x) => !isRemote(x.groupId) || (x.kind === 'regular' && !!x.scheduleId && pendingIds.has(x.scheduleId)),

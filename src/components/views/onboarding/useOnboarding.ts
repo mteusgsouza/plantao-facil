@@ -13,8 +13,11 @@ import { useInviteLookup } from './useInviteLookup';
 
 export const ONBOARDING_STEPS = ['Você', 'Grupo', 'Permissões', 'Escala'];
 
+/** Como a pessoa começa: entra num grupo, cria um grupo ou cadastra só a escala dela (P-09, sem grupo). */
+export type OnboardingMode = 'join' | 'create' | 'personal';
+
 export interface GroupForm {
-  mode: 'join' | 'create';
+  mode: OnboardingMode;
   code: string;
   name: string;
   dayStart: string;
@@ -36,7 +39,8 @@ const INITIAL_GROUP: GroupForm = {
   onDuty: false,
 };
 
-const isGroupReady = (f: GroupForm, found: boolean) => (f.mode === 'join' ? found : f.name.trim().length > 0);
+const isGroupReady = (f: GroupForm, found: boolean) =>
+  f.mode === 'personal' ? true : f.mode === 'join' ? found : f.name.trim().length > 0;
 
 /** Estado do onboarding (4 passos) e o grupo que a pessoa encontra pelo convite (`?code=` já vem preenchido). */
 export function useOnboarding() {
@@ -88,7 +92,7 @@ export function useOnboarding() {
       if (profile && !profile.onboarded_at) void updateMyProfile(profile.id, { onboarded_at: nowIso() });
     },
     confirmGroup: () => {
-      if (form.mode !== 'create') return advance();
+      if (form.mode !== 'create') return advance(); // entrar e "só minha escala" não criam nada aqui
       void run(async () => {
         try {
           const id = await createGroup({

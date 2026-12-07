@@ -59,6 +59,7 @@ const snap = (over: Partial<RemoteSnapshot> = {}): RemoteSnapshot => ({
       id: G,
       name: 'UTI',
       color: 'teal',
+      kind: 'team',
       invite_code: 'UTI-1234',
       timezone: 'America/Sao_Paulo',
       day_start: '07:00:00',

@@ -20,6 +20,8 @@ export interface ShiftSummaryCardProps extends React.ComponentProps<'div'> {
   leavePending?: boolean;
   /** Falta/atestado visto por quem não pode saber o tipo (V-06): mostra só "Ausente". */
   maskedAbsence?: boolean;
+  /** Quem está com o plantão quando não é uma pessoa do app (contato de uma troca pessoal, P-09). */
+  assigneeName?: string;
 }
 
 /** Cartão colorido do topo do detalhe: dia, período, duração, grupo e escalado. */
@@ -31,6 +33,7 @@ export function ShiftSummaryCard({
   doubleHours,
   leavePending,
   maskedAbsence,
+  assigneeName,
   className,
   ...props
 }: ShiftSummaryCardProps) {
@@ -84,7 +87,7 @@ export function ShiftSummaryCard({
       <div className="mt-3 flex items-center gap-2 border-t border-current/20 pt-3 text-sm">
         <UserAvatar user={assignee} size="sm" />
         <span>
-          Escalado: <strong>{mine ? 'Você' : (assignee?.name ?? '—')}</strong>
+          Escalado: <strong>{mine ? 'Você' : (assigneeName ?? assignee?.name ?? '—')}</strong>
         </span>
       </div>
     </div>

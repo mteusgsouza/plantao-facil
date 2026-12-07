@@ -2,6 +2,7 @@ import { addDays } from 'date-fns';
 import { firstName } from '@/lib/format';
 import { generateShifts } from '@/lib/schedule/generate';
 import { nextShiftOptions } from '@/lib/schedule/nextShift';
+import { whereLabel } from '@/lib/schedule/placeLabel';
 import type { Group, MockState, SchedulePattern, Shift } from '@/lib/types';
 import { computePreview, type PreviewConflict } from './computePreview';
 import { doubleCardNote, summarizeDoubles } from './doubleSummary';
@@ -17,10 +18,7 @@ export interface Collision {
 
 export function collisionOfBlocking(blocking: PreviewConflict[]): Collision | null {
   if (blocking.length === 0) return null;
-  const names = [...new Set(blocking.map((c) => c.otherGroup).filter(Boolean))] as string[];
-  const where = names.length
-    ? `${names.length === 1 ? 'no grupo ' : 'nos grupos '}${names.join(' e ')}`
-    : 'em outro grupo';
+  const where = whereLabel(blocking.map((c) => ({ name: c.otherGroup ?? '', personal: c.otherPersonal })));
   return { count: blocking.length, where };
 }
 

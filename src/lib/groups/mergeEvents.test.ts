@@ -14,6 +14,7 @@ const group = (id: string): GroupRow => ({
   id,
   name: id,
   color: 'rose',
+  kind: 'team',
   invite_code: id,
   timezone: 'America/Sao_Paulo',
   day_start: '07:00:00',

@@ -78,6 +78,14 @@ export const TERMS_SECTIONS: LegalSection[] = [
           funcionar, como descrito na <Link href={PRIVACY_PATH}>Política de Privacidade</Link>.
         </p>
         <p>
+          Você pode cadastrar escalas pessoais, sem grupo, e guardar contatos pessoais para registrar trocas. Só você vê
+          essas informações. Os contatos são dados de terceiros que você digita: informe apenas o nome (ou um apelido) e
+          não inclua dados sensíveis ou pessoais além disso; você é responsável por esse conteúdo e pode editá-lo ou
+          apagá-lo quando quiser. Trocas pessoais são um registro seu: não dependem de aceite e não substituem a
+          confirmação da instituição. Uma escala pessoal que coincide com um plantão de grupo seu impede aceitar trocas
+          e extras nesse horário.
+        </p>
+        <p>
           Sua agenda pessoal, incluindo os eventos trazidos do Google Agenda se você ligar a integração, é visível só
           para você, e eventos trazidos do Google não se editam no app. A integração com o Google Agenda é opcional, só
           de leitura (o app nunca escreve nem apaga nada no seu Google) e você a desliga quando quiser. O aviso de

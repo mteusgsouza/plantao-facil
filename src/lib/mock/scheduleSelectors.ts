@@ -1,6 +1,6 @@
 import type { Group, MockState, PatternRequest, SchedulePattern, User } from '../types';
 import { managersOfGroup, patternRequestForUser } from './requestSelectors';
-import { groupsForUser, isOnDutyIn, roleIn } from './selectors';
+import { isOnDutyIn, personalGroupsForUser, roleIn, teamGroupsForUser } from './selectors';
 
 export interface GroupScheduleRow {
   group: Group;
@@ -18,12 +18,26 @@ export interface GroupScheduleRow {
 
 /** Uma linha por grupo do usuário para a tela "Minha escala". */
 export function scheduleOverview(s: MockState, userId: string): GroupScheduleRow[] {
-  return groupsForUser(s, userId).map((group) => ({
+  return teamGroupsForUser(s, userId).map((group) => ({
     group,
     pattern: s.patterns.find((p) => p.userId === userId && p.groupId === group.id && p.active),
     request: patternRequestForUser(s, userId, group.id),
     isManager: roleIn(s, group.id, userId) === 'manager',
     onDuty: isOnDutyIn(s, group.id, userId),
     approver: managersOfGroup(s, group.id).find((m) => m.id !== userId),
+  }));
+}
+
+export interface PersonalScheduleRow {
+  group: Group;
+  /** Escala ativa; ausente = escala criada mas encerrada/sem padrão. */
+  pattern?: SchedulePattern;
+}
+
+/** Uma linha por escala pessoal da pessoa (P-09), na ordem em que existem. */
+export function personalOverview(s: MockState, userId: string): PersonalScheduleRow[] {
+  return personalGroupsForUser(s, userId).map((group) => ({
+    group,
+    pattern: s.patterns.find((p) => p.userId === userId && p.groupId === group.id && p.active),
   }));
 }

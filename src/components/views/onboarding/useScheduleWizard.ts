@@ -1,17 +1,16 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { toast } from 'sonner';
-import { managersOfGroup } from '@/lib/mock/requestSelectors';
-import { groupsForUser, isOnDutyIn, roleIn } from '@/lib/mock/selectors';
+import { useSearchParams } from 'next/navigation';
+import { isOnDutyIn, roleIn, teamGroupsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
-import type { PatternDraft } from '@/lib/types';
 import { nextShiftOptions } from '@/lib/schedule/nextShift';
-import { useBusy } from '@/lib/ui/useBusy';
 import { useInvitedGroup } from './useInvitedGroup';
+import { usePersonalSources } from './usePersonalSources';
+import { usePersonalWizard, type PersonalWizard } from './usePersonalWizard';
 import { computePreview } from './computePreview';
-import { savedToast, wizardMode } from './wizardMode';
+import { wizardMode } from './wizardMode';
+import { useSavePattern } from './useSavePattern';
 import { resolveCycle } from './scale';
 import { useWizardSelection, type WizardSelection } from './useWizardSelection';
 import { buildOptionExtras, shiftHints } from './wizardCollisions';
@@ -31,7 +30,7 @@ import {
 import { buildReviewRows } from './wizardReview';
 
 /** Derivações do padrão (turno, avisos de colisão, padrão final e prévia) a partir das escolhas. */
-function useWizardPattern(sel: WizardSelection, ctx: PatternCtx, current: StepId) {
+function useWizardPattern(sel: WizardSelection, ctx: PatternCtx, current: StepId, nameOk: boolean) {
   const { state, userId, now, group, cycle, weekdays } = ctx;
   const { scale, startKind, otherTime, otherDuration, nextAnchor } = sel;
   const isCycle = !!cycle;
@@ -70,48 +69,50 @@ function useWizardPattern(sel: WizardSelection, ctx: PatternCtx, current: StepId
     [current, group, state, userId, now, finalPattern],
   );
   const adjustValid = !needsAdjust || (ctx.type === 'weekdays' ? weekdays.length > 0 : nextShift !== null);
-  const canContinue = canContinueFor({ current, group, scale, shiftValid, adjustValid, finalPattern, preview });
+  const canContinue = canContinueFor({ current, nameOk, group, scale, shiftValid, adjustValid, finalPattern, preview });
   return { ...shift, isCycle, nextOptions, optionExtras, nextShift, hints, finalPattern, preview, canContinue };
 }
 
-/** Só os campos de `PatternDraft` (é o que o pedido de entrada guarda no banco). */
-const patternDraftOf = (p: PatternDraft): PatternDraft => ({
-  kind: p.kind,
-  parity: p.parity,
-  weekdays: p.weekdays,
-  startTime: p.startTime,
-  anchorStart: p.anchorStart,
-  dutyHours: p.dutyHours,
-  cycleHours: p.cycleHours,
-  label: p.label,
-});
+interface WizardGroupsInput {
+  join: boolean;
+  forcedGroupId: string | null;
+  inviteCode: string | null;
+  personal: PersonalWizard;
+}
 
-export function useScheduleWizard() {
-  const store = useMockStore();
-  const { state, hydrated, now, currentUserId, activeGroupId } = store;
-  const router = useRouter();
-  const params = useSearchParams();
-  const fromOnboarding = params.get('from') === 'onboarding';
-  const join = fromOnboarding && params.get('join') === '1';
-  const forcedGroupId = params.get('group');
-  const inviteCode = params.get('code');
+/** Grupos que o assistente oferece: o do convite, os de equipe em que a pessoa faz plantão ou, no modo pessoal, só a escala pessoal. */
+function useWizardGroups({ join, forcedGroupId, inviteCode, personal }: WizardGroupsInput) {
+  const { state, currentUserId } = useMockStore();
   const known = join ? state.groups.find((g) => g.id === forcedGroupId) : undefined;
   // Grupo real ainda fora do estado (a pessoa só entra com a aprovação): vem do convite, pelo código.
   const remoteInvited = useInvitedGroup(inviteCode, join && !known);
-  const groups = useMemo(() => {
+  return useMemo(() => {
+    if (personal.active) return personal.group ? [personal.group] : [];
     // Quem só gerencia um grupo fica fora do seletor, a menos que o link já aponte para ele ("Também faço plantão").
-    const mine = groupsForUser(state, currentUserId).filter(
+    const mine = teamGroupsForUser(state, currentUserId).filter(
       (g) => g.id === forcedGroupId || isOnDutyIn(state, g.id, currentUserId),
     );
     // Entrando por convite, o grupo ainda não é "meu" (só vira com a aprovação): vem de todos os grupos.
     const invited = known ?? remoteInvited;
     return invited && !mine.some((g) => g.id === invited.id) ? [...mine, invited] : mine;
-  }, [state, currentUserId, known, remoteInvited, forcedGroupId]);
-  const { busy: saving, run } = useBusy();
+  }, [state, currentUserId, known, remoteInvited, forcedGroupId, personal.active, personal.group]);
+}
+
+export function useScheduleWizard() {
+  const store = useMockStore();
+  const { state, hydrated, now, currentUserId, activeGroupId } = store;
+  const params = useSearchParams();
+  const fromOnboarding = params.get('from') === 'onboarding';
+  const join = fromOnboarding && params.get('join') === '1';
+  const personal = usePersonalWizard(params.get('personal'));
+  const forcedGroupId = personal.group?.id ?? params.get('group');
+  const inviteCode = params.get('code');
+  const groups = useWizardGroups({ join, forcedGroupId, inviteCode, personal });
   const sel = useWizardSelection();
   const { scale, weekdays } = sel;
 
-  const needsGroup = groups.length > 1 && !fromOnboarding && !groups.some((g) => g.id === forcedGroupId);
+  const needsGroup =
+    !personal.active && groups.length > 1 && !fromOnboarding && !groups.some((g) => g.id === forcedGroupId);
   const group = resolveGroup({
     groups,
     needsGroup,
@@ -128,12 +129,12 @@ export function useScheduleWizard() {
   );
 
   const needsAdjust = !!type && type !== 'even' && type !== 'odd';
-  const steps = buildSteps(needsGroup, needsAdjust);
+  const steps = buildSteps(needsGroup, needsAdjust, personal.isNew);
   const current: StepId = steps.includes(sel.stepId) ? sel.stepId : steps[0]!;
   const idx = steps.indexOf(current);
   const go = (i: number) => sel.setStepId(steps[Math.max(0, Math.min(steps.length - 1, i))]!);
 
-  const p = useWizardPattern(sel, ctx, current);
+  const p = useWizardPattern(sel, ctx, current, personal.nameOk);
   const { finalPattern, shiftText } = p;
   const perMonth = perMonthOf(finalPattern, weekdays.length);
   const hoursPerMonth = perMonth * p.dutyHours;
@@ -143,35 +144,15 @@ export function useScheduleWizard() {
     join,
     isManager: !!group && roleIn(state, group.id, currentUserId) === 'manager',
     hasCurrent: replaces,
+    personal: personal.active,
   });
   const summaryLine =
     group && finalPattern
       ? `${finalPattern.label} · ${shiftText} · ${group.name} · ≈${num(perMonth)} plantões/mês · ${num(hoursPerMonth)}h`
       : '';
 
-  const save = () => {
-    if (!group || !finalPattern) return;
-    void run(async () => {
-      const { id, applied, error } = await store.requestPattern({
-        groupId: group.id,
-        kind: join ? 'join' : 'change',
-        inviteCode: join && group.remote ? (inviteCode ?? undefined) : undefined,
-        pattern: patternDraftOf(finalPattern),
-      });
-      if (error) return void toast.error(error);
-      if (!id) return;
-      store.setActiveGroupId(group.id);
-      const { title, description } = savedToast({
-        direct: applied,
-        join,
-        label: finalPattern.label,
-        groupName: group.name,
-        managerName: managersOfGroup(state, group.id)[0]?.name,
-      });
-      toast.success(title, { description });
-      router.push(join ? '/calendario' : '/escala');
-    });
-  };
+  const { saving, save } = useSavePattern({ group, finalPattern, join, inviteCode, fromOnboarding, personal });
+  const personalSources = usePersonalSources(sel, group, personal.active);
 
   return {
     ...sel,
@@ -184,6 +165,8 @@ export function useScheduleWizard() {
     type,
     cycle,
     needsGroup,
+    personal,
+    personalSources,
     steps: steps.map((s) => stepLabel(s, type)),
     current,
     idx,
@@ -197,6 +180,7 @@ export function useScheduleWizard() {
     reviewRows: buildReviewRows({
       group,
       needsGroup,
+      needsName: personal.isNew,
       scale,
       cycle,
       shiftText,

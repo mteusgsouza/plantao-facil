@@ -7,12 +7,14 @@ export interface StepReadyProps extends ComponentProps<'div'> {
   name: string;
   /** Entrando em um grupo: a escala é obrigatória para o gerente aprovar. */
   join?: boolean;
+  /** Só a escala pessoal (P-09): sem grupo, só a pessoa vê. */
+  personal?: boolean;
   /** Criou o grupo só para gerenciar (G-09): "Grupo pronto", sem cadastrar escala. */
   managerOnly?: boolean;
 }
 
 /** Passo 4: "Tudo pronto" (criar) ou "Falta só sua escala" (entrar); a ação fica no rodapé. */
-export function StepReady({ name, join, managerOnly, className, ...props }: StepReadyProps) {
+export function StepReady({ name, join, personal, managerOnly, className, ...props }: StepReadyProps) {
   return (
     <div
       data-slot="step-ready"
@@ -28,9 +30,11 @@ export function StepReady({ name, join, managerOnly, className, ...props }: Step
       <p className="max-w-xs text-muted-foreground">
         {join
           ? 'Para o gerente aprovar sua entrada, informe sua escala.'
-          : managerOnly
-            ? 'Convide a equipe com o código do grupo. Os pedidos de entrada chegam para você aprovar.'
-            : 'Cadastre sua escala para ver seus plantões no calendário e pedir trocas.'}
+          : personal
+            ? 'Cadastre sua escala para ver seus plantões no calendário. Só você vê: nenhum gerente nem colega.'
+            : managerOnly
+              ? 'Convide a equipe com o código do grupo. Os pedidos de entrada chegam para você aprovar.'
+              : 'Cadastre sua escala para ver seus plantões no calendário e pedir trocas.'}
       </p>
     </div>
   );

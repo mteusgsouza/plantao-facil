@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentProps } from 'react';
-import { CircleCheck, UserPlus, Users, UsersRound } from 'lucide-react';
+import { CalendarDays, CircleCheck, UserPlus, Users, UsersRound } from 'lucide-react';
 import { FormField } from '@/components/common/FormField';
 import { cn } from '@/lib/utils';
 import { CountStepper } from '@/components/common/CountStepper';
@@ -188,13 +188,24 @@ export interface StepGroupSetupProps extends Omit<ComponentProps<'div'>, 'onChan
   error?: string;
 }
 
-/** Passo 2: entrar em um grupo (convite) ou criar um novo. */
+function PersonalNote() {
+  return (
+    <p
+      data-slot="personal-note"
+      className="rounded-xl border border-brand bg-brand/10 p-3 text-sm text-muted-foreground"
+    >
+      Você cadastra seus plantões sem grupo e só você os vê: nenhum gerente nem colega. Dá para entrar num grupo depois.
+    </p>
+  );
+}
+
+/** Passo 2: entrar em um grupo (convite), criar um novo ou usar só a própria escala (sem grupo). */
 export function StepGroupSetup({ form, onChange, invite, status, error, className, ...props }: StepGroupSetupProps) {
   return (
     <div data-slot="step-group-setup" {...props} className={cn('space-y-5', className)}>
       <div className="space-y-1">
-        <h1 className="font-display text-2xl font-bold tracking-tight">Seu grupo de escala</h1>
-        <p className="text-muted-foreground">Entre no grupo da sua equipe ou crie um novo.</p>
+        <h1 className="font-display text-2xl font-bold tracking-tight">Como você quer usar o app?</h1>
+        <p className="text-muted-foreground">Entre no grupo da sua equipe, crie um novo ou use só a sua escala.</p>
       </div>
       <div role="radiogroup" aria-label="Como começar" className="grid grid-cols-2 gap-2">
         <OptionCard selected={form.mode === 'join'} onSelect={() => onChange({ mode: 'join' })}>
@@ -207,11 +218,24 @@ export function StepGroupSetup({ form, onChange, invite, status, error, classNam
           <span className="font-semibold">Criar grupo</span>
           <span className="text-xs text-muted-foreground">Sou gerente</span>
         </OptionCard>
+        <OptionCard
+          className="col-span-2"
+          selected={form.mode === 'personal'}
+          onSelect={() => onChange({ mode: 'personal' })}
+        >
+          <CalendarDays className="size-5 text-primary" aria-hidden />
+          <span className="font-semibold">Só minha escala</span>
+          <span className="text-xs text-muted-foreground">
+            Cadastre seus plantões sem grupo. Só você vê. Dá para entrar num grupo depois.
+          </span>
+        </OptionCard>
       </div>
       {form.mode === 'join' ? (
         <JoinFields form={form} onChange={onChange} invite={invite} status={status} error={error} />
-      ) : (
+      ) : form.mode === 'create' ? (
         <CreateFields form={form} onChange={onChange} />
+      ) : (
+        <PersonalNote />
       )}
     </div>
   );

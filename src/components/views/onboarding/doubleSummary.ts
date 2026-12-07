@@ -1,12 +1,14 @@
 import { format } from 'date-fns';
 import { periodLabel, weekdayAbbr } from '@/lib/format';
 import { doubleHoursLabel } from '@/lib/schedule/doubles';
+import { whereLabel } from '@/lib/schedule/placeLabel';
 import type { Period } from '@/lib/types';
 import type { PreviewDouble } from './computePreview';
 
 export interface DoubleSummaryItem {
   key: string;
   otherGroup: string;
+  otherPersonal?: boolean;
   otherPeriod: Period;
   hours: number;
   /** Plantões novos (dias) que emendam. */
@@ -21,6 +23,7 @@ export function summarizeDoubles(items: PreviewDouble[]): DoubleSummaryItem[] {
     const cur = map.get(key) ?? {
       key,
       otherGroup: d.otherGroup,
+      otherPersonal: d.otherPersonal,
       otherPeriod: d.otherPeriod,
       hours: d.hours,
       doubles: [],
@@ -36,7 +39,7 @@ export function summarizeDoubles(items: PreviewDouble[]): DoubleSummaryItem[] {
 /** "Em 8 dias você emenda com seu diurno no grupo UTI Adulto (24h seguidas)" */
 export function doubleSummaryText(i: DoubleSummaryItem): string {
   const n = i.doubles.length;
-  return `Em ${n} ${n === 1 ? 'dia' : 'dias'} você emenda com seu ${periodLabel(i.otherPeriod).toLowerCase()} no grupo ${i.otherGroup} (${doubleHoursLabel(i.hours)} seguidas)`;
+  return `Em ${n} ${n === 1 ? 'dia' : 'dias'} você emenda com seu ${periodLabel(i.otherPeriod).toLowerCase()} ${whereLabel([{ name: i.otherGroup, personal: i.otherPersonal }])} (${doubleHoursLabel(i.hours)} seguidas)`;
 }
 
 /** "05/12 (sex)" */

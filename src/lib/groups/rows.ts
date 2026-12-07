@@ -5,7 +5,9 @@ export interface GroupRow {
   id: string;
   name: string;
   color: string;
-  invite_code: string;
+  /** `personal` = escala pessoal (P-09): sem código de convite. */
+  kind: 'team' | 'personal';
+  invite_code: string | null;
   timezone: string;
   day_start: string;
   night_start: string;
@@ -86,8 +88,25 @@ export interface ShiftOverrideRow {
   period: 'day' | 'night';
   kind: 'regular';
   /** `absent` = falta OU atestado (colegas só veem "ausente", V-06); o tipo vem de `shift_absences`. */
-  status: 'scheduled' | 'swapped' | 'absent' | 'day_off';
+  status: 'scheduled' | 'swapped' | 'absent' | 'day_off' | 'given_away';
   shift_transfers?: TransferRow[] | null;
+}
+/** Contato pessoal (`personal_contacts`); o RLS só entrega os do próprio usuário (V-08). */
+export interface PersonalContactRow {
+  id: string;
+  name: string;
+  color: string;
+  icon: string;
+}
+/** Troca pessoal (`personal_swaps`); o RLS só entrega as do próprio usuário (V-08). */
+export interface PersonalSwapRow {
+  id: string;
+  group_id: string;
+  shift_id: string;
+  contact_id: string | null;
+  received_extra_id: string | null;
+  note: string | null;
+  created_at: string;
 }
 /** Pedido de troca, de desfazer ou de devolução (`swap_requests`). */
 export interface SwapRequestRow {
@@ -209,6 +228,10 @@ export interface RemoteSnapshot {
   extras?: ExtraShiftRow[];
   /** Ofertas de extra (pendentes e recentes) da pessoa e, para gerente, do grupo. */
   extraOffers?: ExtraOfferRow[];
+  /** Contatos pessoais do usuário (P-09). Ausente = não buscados: os locais ficam como estão. */
+  personalContacts?: PersonalContactRow[];
+  /** Trocas pessoais do usuário (P-09). */
+  personalSwaps?: PersonalSwapRow[];
   /** Notificações vencidas do usuário desde o começo do mês anterior (A-17). Ausente = não buscadas: as locais ficam. */
   notifications?: NotificationRow[];
   /** Preferências de aviso no banco; `null` = ainda sem linha (as locais sobem uma vez); ausente = não buscadas. */

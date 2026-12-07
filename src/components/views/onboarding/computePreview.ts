@@ -4,14 +4,17 @@ import { isAvailable, type UnavailableReason } from '@/lib/schedule/availability
 import { personalEventLabel } from '@/lib/schedule/personalNotice';
 import { doubleHoursLabel } from '@/lib/schedule/doubles';
 import { generateShifts } from '@/lib/schedule/generate';
+import { whereLabel } from '@/lib/schedule/placeLabel';
 import type { Group, MockState, Period, PersonalEvent, SchedulePattern, Shift } from '@/lib/types';
 
 export interface PreviewConflict {
   shift: Shift;
   reason: UnavailableReason | 'personal';
   text: string;
-  /** Nome do grupo do plantão que bate (só em 'overlap'). */
+  /** Nome do grupo (ou da escala pessoal) do plantão que bate (só em 'overlap'). */
   otherGroup?: string;
+  /** O plantão que bate é de uma escala pessoal (P-09). */
+  otherPersonal?: boolean;
 }
 /** Plantão novo que emenda (fim == início) com um plantão de outro grupo do usuário. */
 export interface PreviewDouble {
@@ -19,6 +22,8 @@ export interface PreviewDouble {
   /** Duração da sequência formada pelo par (h). */
   hours: number;
   otherGroup: string;
+  /** O vizinho é de uma escala pessoal (P-09). */
+  otherPersonal?: boolean;
   otherPeriod: Period;
 }
 export interface PreviewResult {
@@ -32,6 +37,11 @@ export interface PreviewResult {
   /** Emendas com plantão de OUTRO grupo (rotina): resumo neutro, ver `summarizeDoubles`. */
   crossDoubles: PreviewDouble[];
   conflictIds: Set<string>;
+  /**
+   * Escala de grupo que bate com a escala pessoal (P-09): não bloqueia (quase sempre é a mesma escala); a pessoa encerra
+   * a pessoal depois que o gerente aprovar. `count` = plantões novos que batem; `names` = escalas pessoais envolvidas.
+   */
+  personalOverlap: { count: number; names: string[] };
 }
 
 export interface PreviewInput {
@@ -50,10 +60,54 @@ const personalText = (ev: PersonalEvent) => `você tem um compromisso pessoal ne
 const spanHours = (a: Shift, b: Shift) =>
   (Math.max(ms(a.endsAt), ms(b.endsAt)) - Math.min(ms(a.startsAt), ms(b.startsAt))) / 3_600_000;
 
+/** Texto e "onde" de um conflito: sobreposição com o plantão vizinho (grupo ou escala pessoal) ou falta/atestado. */
+function describeConflict(
+  reason: UnavailableReason,
+  sh: Shift,
+  mine: Shift[],
+  groupOf: (id: string) => Group | undefined,
+): Pick<PreviewConflict, 'text' | 'otherGroup' | 'otherPersonal'> {
+  if (reason !== 'overlap') return { text: 'há uma falta ou atestado registrado' };
+  const other = mine.find((x) => ms(sh.startsAt) < ms(x.endsAt) && ms(x.startsAt) < ms(sh.endsAt));
+  const g = other ? groupOf(other.groupId) : undefined;
+  const name = g?.name ?? 'outro grupo';
+  return {
+    text: `bate com seu plantão${other ? ' ' + whereLabel([{ name, personal: g?.personal }]) : ''}`,
+    otherGroup: other ? name : undefined,
+    otherPersonal: other ? !!g?.personal : undefined,
+  };
+}
+
+const touches = (a: Shift, b: Shift) => ms(a.startsAt) < ms(b.endsAt) && ms(b.startsAt) < ms(a.endsAt);
+
+/** Plantões pessoais ativos e futuros da pessoa, quando a escala nova é de um grupo de equipe (senão nenhum). */
+function personalShiftsFor({ state, userId, group, now }: Omit<PreviewInput, 'pattern'>): Shift[] {
+  if (group.personal) return [];
+  const personal = new Set(state.groups.filter((g) => g.personal).map((g) => g.id));
+  return state.shifts.filter(
+    (x) =>
+      personal.has(x.groupId) && x.assignedUserId === userId && WORKING.has(x.status) && ms(x.endsAt) > now.getTime(),
+  );
+}
+
+function personalOverlapOf(shifts: Shift[], personal: Shift[], state: MockState, now: Date) {
+  const names = new Set<string>();
+  let count = 0;
+  for (const sh of shifts) {
+    if (ms(sh.startsAt) < now.getTime()) continue;
+    const hit = personal.find((p) => touches(sh, p));
+    if (!hit) continue;
+    count++;
+    names.add(state.groups.find((g) => g.id === hit.groupId)?.name ?? '');
+  }
+  return { count, names: [...names].filter(Boolean) };
+}
+
 /**
  * Gera os plantões do padrão proposto (até o início do mês +2) e confere cada um contra o estado do usuário
  * em TODOS os grupos. Os plantões futuros da escala ativa do mesmo grupo (que serão substituídos ao salvar)
- * são ignorados, para não acusar coincidência com o próprio padrão.
+ * são ignorados, para não acusar coincidência com o próprio padrão. Numa escala de grupo, os plantões da escala pessoal
+ * também (P-09): eles só geram o aviso `personalOverlap`.
  */
 export function computePreview({ state, userId, group, pattern, now }: PreviewInput): PreviewResult {
   const from = startOfDay(now);
@@ -68,9 +122,13 @@ export function computePreview({ state, userId, group, pattern, now }: PreviewIn
       (s) => s.scheduleId && replaced.has(s.scheduleId) && s.status === 'scheduled' && ms(s.startsAt) >= now.getTime(),
     )
     .map((s) => s.id);
+  // Escala de grupo nova: a pessoal não bloqueia (vira só o aviso `personalOverlap`).
+  const personal = personalShiftsFor({ state, userId, group, now });
+  ignore.push(...personal.map((s) => s.id));
   const ignoreSet = new Set(ignore);
   const rest = group.minRestHours;
   const groupName = (id: string) => state.groups.find((g) => g.id === id)?.name ?? 'outro grupo';
+  const isPersonal = (id: string) => !!state.groups.find((g) => g.id === id)?.personal;
 
   const conflicts: PreviewConflict[] = [];
   const doubles: PreviewConflict[] = [];
@@ -100,7 +158,13 @@ export function computePreview({ state, userId, group, pattern, now }: PreviewIn
         const o = touching(sh);
         const hours = o ? spanHours(sh, o) : 24;
         if (o && o.groupId !== group.id) {
-          crossDoubles.push({ shift: sh, hours, otherGroup: groupName(o.groupId), otherPeriod: o.period });
+          crossDoubles.push({
+            shift: sh,
+            hours,
+            otherGroup: groupName(o.groupId),
+            otherPersonal: isPersonal(o.groupId),
+            otherPeriod: o.period,
+          });
         } else {
           doubles.push({
             shift: sh,
@@ -112,21 +176,11 @@ export function computePreview({ state, userId, group, pattern, now }: PreviewIn
       continue;
     }
     if (!r.reason) continue;
-    const s0 = ms(sh.startsAt);
-    const e0 = ms(sh.endsAt);
     const mine = state.shifts.filter(
       (x) => x.assignedUserId === userId && WORKING.has(x.status) && !ignoreSet.has(x.id),
     );
-    let text = '';
-    let otherGroup: string | undefined;
-    if (r.reason === 'overlap') {
-      const o = mine.find((x) => s0 < ms(x.endsAt) && ms(x.startsAt) < e0);
-      otherGroup = o ? groupName(o.groupId) : undefined;
-      text = `bate com seu plantão${o ? ' no grupo ' + groupName(o.groupId) : ''}`;
-    } else {
-      text = 'há uma falta ou atestado registrado';
-    }
-    conflicts.push({ shift: sh, reason: r.reason, text, otherGroup });
+    const info = describeConflict(r.reason, sh, mine, (id) => state.groups.find((g) => g.id === id));
+    conflicts.push({ shift: sh, reason: r.reason, ...info });
   }
   return {
     shifts,
@@ -135,6 +189,7 @@ export function computePreview({ state, userId, group, pattern, now }: PreviewIn
     crossDoubles,
     blocking: conflicts.filter((c) => c.reason === 'overlap'),
     conflictIds: new Set([...conflicts, ...doubles, ...crossDoubles].map((c) => c.shift.id)),
+    personalOverlap: personalOverlapOf(shifts, personal, state, now),
   };
 }
 

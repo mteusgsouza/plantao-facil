@@ -16,6 +16,8 @@ export interface ReviewRow {
 export interface ReviewInput {
   group: Group | undefined;
   needsGroup: boolean;
+  /** Escala pessoal nova: o nome foi pedido no primeiro passo. */
+  needsName?: boolean;
   scale: ScaleValue | null;
   cycle: ResolvedCycle | null;
   shiftText: string;
@@ -49,7 +51,9 @@ function adjustRow(i: ReviewInput): ReviewRow | null {
 
 export function buildReviewRows(i: ReviewInput): ReviewRow[] {
   const rows: ReviewRow[] = [
-    { label: 'Grupo', value: i.group?.name ?? '', step: i.needsGroup ? 'group' : undefined },
+    i.group?.personal
+      ? { label: 'Nome', value: i.group.name, step: i.needsName ? 'name' : undefined }
+      : { label: 'Grupo', value: i.group?.name ?? '', step: i.needsGroup ? 'group' : undefined },
     { label: 'Escala', value: scaleSummary(i.scale, i.cycle), step: 'type' },
     { label: 'Turno', value: i.shiftText, step: 'shift' },
   ];

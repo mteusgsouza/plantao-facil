@@ -12,9 +12,10 @@ import {
   type StartKind,
 } from './scale';
 
-export type StepId = 'group' | 'type' | 'shift' | 'adjust' | 'review';
+export type StepId = 'name' | 'group' | 'type' | 'shift' | 'adjust' | 'review';
 
 const TITLE: Record<StepId, string> = {
+  name: 'Como quer chamar essa escala?',
   group: 'Em qual grupo você trabalha?',
   type: 'Como é a sua escala?',
   shift: 'Qual é o seu turno?',
@@ -22,6 +23,7 @@ const TITLE: Record<StepId, string> = {
   review: 'Revise e confirme',
 };
 const STEP_LABEL: Record<Exclude<StepId, 'adjust'>, string> = {
+  name: 'Nome',
   group: 'Grupo',
   type: 'Escala',
   shift: 'Turno',
@@ -49,8 +51,9 @@ export function stepTitle(s: StepId, type: ScaleType | undefined) {
   return type === '12x36' ? 'Você trabalha hoje ou amanhã?' : 'Quando é seu próximo plantão?';
 }
 
-export function buildSteps(needsGroup: boolean, needsAdjust: boolean): StepId[] {
+export function buildSteps(needsGroup: boolean, needsAdjust: boolean, needsName = false): StepId[] {
   return [
+    ...(needsName ? (['name'] as const) : []),
     ...(needsGroup ? (['group'] as const) : []),
     'type',
     'shift',
@@ -198,6 +201,8 @@ export function perMonthOf(pattern: SchedulePattern | null, weekdaysCount: numbe
 
 export interface ContinueInput {
   current: StepId;
+  /** Nome da escala pessoal nova preenchido (ou não se pede nome). */
+  nameOk: boolean;
   group: Group | undefined;
   scale: ScaleValue | null;
   shiftValid: boolean;
@@ -208,6 +213,8 @@ export interface ContinueInput {
 
 export function canContinueFor(i: ContinueInput) {
   switch (i.current) {
+    case 'name':
+      return i.nameOk;
     case 'group':
       return !!i.group;
     case 'type':

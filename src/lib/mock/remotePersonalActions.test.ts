@@ -1,0 +1,132 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as api from '../groups/personalApi';
+import type { MockState, PatternDraft } from '../types';
+import { createRemotePersonalActions } from './remotePersonalActions';
+
+vi.mock('../groups/personalApi');
+const mocked = vi.mocked(api);
+
+const AUTH = 'auth-1';
+const ok = <T>(data: T) => ({ ok: true as const, data });
+const bad = { ok: false as const, error: 'Sem permissão.' };
+const NO_SESSION = 'Entre na sua conta para continuar.';
+const pattern = { kind: 'cycle', startTime: '07:00', dutyHours: 12, cycleHours: 48, label: '12x36' } as PatternDraft;
+
+function setup(authUserId: string | null = AUTH) {
+  const refresh = vi.fn(async () => {});
+  const state = { groups: [{ id: 'g', color: 'teal' }] } as unknown as MockState;
+  const actions = createRemotePersonalActions({ getState: () => state, getAuthUserId: () => authUserId, refresh });
+  return { actions, refresh };
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+});
+
+describe('createPersonalSchedule', () => {
+  it('sem sessão, sem nome e erro do banco não recarregam', async () => {
+    expect(await setup(null).actions.createPersonalSchedule({ name: 'X', pattern })).toEqual({
+      groupId: '',
+      error: NO_SESSION,
+    });
+    const { actions, refresh } = setup();
+    expect(await actions.createPersonalSchedule({ name: '  ', pattern })).toEqual({
+      groupId: '',
+      error: 'Informe o nome da escala.',
+    });
+    mocked.createPersonalScheduleRemote.mockResolvedValue(bad);
+    expect(await actions.createPersonalSchedule({ name: 'X', pattern })).toEqual({ groupId: '', error: bad.error });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+  it('sucesso: nome aparado, cor padrão a próxima livre, recarrega e devolve o id', async () => {
+    mocked.createPersonalScheduleRemote.mockResolvedValue(ok({ groupId: 'gp', patternId: 'pp' }));
+    const { actions, refresh } = setup();
+    expect(await actions.createPersonalSchedule({ name: ' Hospital X ', pattern })).toEqual({ groupId: 'gp' });
+    expect(mocked.createPersonalScheduleRemote).toHaveBeenCalledWith('Hospital X', 'rose', pattern);
+    expect(refresh).toHaveBeenCalledOnce();
+    await actions.createPersonalSchedule({ name: 'Y', pattern, color: 'lime' });
+    expect(mocked.createPersonalScheduleRemote).toHaveBeenLastCalledWith('Y', 'lime', pattern);
+  });
+});
+
+describe('ações simples (guarded)', () => {
+  const cases: [string, (a: ReturnType<typeof setup>['actions']) => Promise<unknown>, () => unknown][] = [
+    ['savePersonalSchedule', (a) => a.savePersonalSchedule('g', pattern), () => mocked.setPersonalScheduleRemote],
+    ['endPersonalSchedule', (a) => a.endPersonalSchedule('g'), () => mocked.endPersonalScheduleRemote],
+    ['deletePersonalSchedule', (a) => a.deletePersonalSchedule('g'), () => mocked.deletePersonalScheduleRemote],
+    ['setPersonalDayOff', (a) => a.setPersonalDayOff('s', true), () => mocked.setPersonalDayOffRemote],
+    ['undoPersonalSwap', (a) => a.undoPersonalSwap('sw'), () => mocked.undoPersonalSwapRemote],
+    ['deleteContact', (a) => a.deleteContact('c'), () => mocked.deleteContactRemote],
+  ];
+  it.each(cases)('%s: sem sessão não chama a API', async (_n, run, fn) => {
+    expect(await run(setup(null).actions)).toEqual({ ok: false, error: NO_SESSION });
+    expect(fn()).not.toHaveBeenCalled();
+  });
+  it.each(cases)('%s: erro não recarrega; sucesso recarrega', async (_n, run, fn) => {
+    const f = fn() as ReturnType<typeof vi.fn>;
+    f.mockResolvedValueOnce(bad);
+    const a = setup();
+    expect(await run(a.actions)).toEqual({ ok: false, error: bad.error });
+    expect(a.refresh).not.toHaveBeenCalled();
+    f.mockResolvedValueOnce(ok(null));
+    expect(await run(a.actions)).toEqual({ ok: true });
+    expect(a.refresh).toHaveBeenCalledOnce();
+  });
+});
+
+describe('registerPersonalSwap', () => {
+  it('aprima a nota e manda received nulo por padrão', async () => {
+    mocked.registerPersonalSwapRemote.mockResolvedValue(ok('ps'));
+    const { actions, refresh } = setup();
+    await actions.registerPersonalSwap({ shiftId: 's', contactId: 'c', note: '  oi ' });
+    expect(mocked.registerPersonalSwapRemote).toHaveBeenCalledWith({
+      shiftId: 's',
+      contactId: 'c',
+      note: 'oi',
+      received: null,
+    });
+    await actions.registerPersonalSwap({
+      shiftId: 's',
+      contactId: 'c',
+      note: '   ',
+      received: { date: '2026-12-10', period: 'day' },
+    });
+    expect(mocked.registerPersonalSwapRemote).toHaveBeenLastCalledWith({
+      shiftId: 's',
+      contactId: 'c',
+      note: null,
+      received: { date: '2026-12-10', period: 'day' },
+    });
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('saveContact', () => {
+  const fields = { name: ' Beto ', color: 'rose' as const, icon: 'user' as const };
+  it('sem sessão e nome vazio', async () => {
+    expect(await setup(null).actions.saveContact(fields)).toEqual({ ok: false, error: NO_SESSION });
+    expect(await setup().actions.saveContact({ ...fields, name: ' ' })).toEqual({
+      ok: false,
+      error: 'Escreva o nome do contato.',
+    });
+  });
+  it('cria e devolve o id novo', async () => {
+    mocked.createContactRemote.mockResolvedValue(ok('c-new'));
+    const { actions, refresh } = setup();
+    expect(await actions.saveContact(fields)).toEqual({ ok: true, id: 'c-new' });
+    expect(mocked.createContactRemote).toHaveBeenCalledWith({ ...fields, name: 'Beto' });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+  it('atualiza e mantém o id', async () => {
+    mocked.updateContactRemote.mockResolvedValue(ok(null));
+    const { actions } = setup();
+    expect(await actions.saveContact({ ...fields, id: 'c1' })).toEqual({ ok: true, id: 'c1' });
+    expect(mocked.updateContactRemote).toHaveBeenCalledWith('c1', { ...fields, name: 'Beto' });
+  });
+  it('erro do banco', async () => {
+    mocked.createContactRemote.mockResolvedValue(bad);
+    const { actions, refresh } = setup();
+    expect(await actions.saveContact(fields)).toEqual({ ok: false, error: bad.error });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});
