@@ -30,6 +30,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   (Funcionalidades · Para o gestor · Como funciona · Sua agenda; no celular num menu lateral), hero com a frase da
   marca (M-07) sobre o fundo animado `common/AnimatedBackdrop` (o mesmo do login; parado com movimento reduzido),
   funcionalidades, seção de destaque com os benefícios para o gestor, 3 passos de facilidade, "Sua agenda" e CTA final.
+  Usar **sozinho, sem grupo** (P-09; pedido do usuário em 2026-12-07) aparece no hero ("Use sozinho ou com a sua
+  equipe"), no cartão "Sua equipe ainda não usa o app?", no 3º passo e em "Visível só para você".
   Todo botão de ação diz "Usar grátis" (ou "Criar meu grupo grátis") e leva a `/login`. Textos simples, sem termo
   técnico ("planilha", não "CSV"; "quem está de plantão", não "lotação"). A seção "Sua agenda" fala em tom positivo:
   conciliar plantão e vida pessoal, cadastrar compromissos, conectar com o Google Agenda (pedido do usuário em
