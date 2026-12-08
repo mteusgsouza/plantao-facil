@@ -79,6 +79,12 @@ export interface MockStore {
   deletePersonalSchedule: PersonalActions['deletePersonalSchedule'];
   /** Folga direta num plantão pessoal (sem pedido); `on: false` desfaz. */
   setPersonalDayOff: PersonalActions['setPersonalDayOff'];
+  /** Férias: folga direta em vários plantões pessoais de uma vez (tudo ou nada); `on: false` desfaz. */
+  setPersonalDaysOff: PersonalActions['setPersonalDaysOff'];
+  /** Plantão extra avulso numa escala pessoal (direto, sem pedido). */
+  addPersonalExtra: PersonalActions['addPersonalExtra'];
+  /** Tira o extra pessoal (pelo id do plantão `rx_…`). */
+  removePersonalExtra: PersonalActions['removePersonalExtra'];
   /** Registra "troquei com Fulano" num plantão pessoal (contato e, se houver, o plantão recebido em troca). */
   registerPersonalSwap: PersonalActions['registerPersonalSwap'];
   /** Desfaz a troca pessoal: o plantão volta e o recebido sai. */
@@ -125,6 +131,9 @@ export type RemoteAware =
   | 'endPersonalSchedule'
   | 'deletePersonalSchedule'
   | 'setPersonalDayOff'
+  | 'setPersonalDaysOff'
+  | 'addPersonalExtra'
+  | 'removePersonalExtra'
   | 'registerPersonalSwap'
   | 'undoPersonalSwap'
   | 'saveContact'

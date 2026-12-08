@@ -23,3 +23,7 @@ export function startPresets(dayStart: string, nightStart: string): string[] {
 
 /** Fim do plantão: "07:30" + 12h → "19:30". */
 export const endOf = (start: string, dutyHours: number) => fromMinutes(toMinutes(start) + dutyHours * 60);
+
+/** Janela do plantão para os cartões de turno: "19:00" + 12h → "19h–07h"; + 24h → "19h–19h". */
+export const shiftWindow = (start: string, dutyHours: number) =>
+  `${hhmmLabel(start)}–${hhmmLabel(endOf(start, dutyHours))}`;

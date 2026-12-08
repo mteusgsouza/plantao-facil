@@ -97,10 +97,14 @@ export interface ShiftInput {
   cycle: ResolvedCycle | null;
 }
 
+const HHMM = /^\d{2}:\d{2}$/;
+
+/** Início do plantão. Diurno/Noturno partem do horário do grupo, mas aceitam ajuste (ex.: 19h30) pelo mesmo campo. */
 function startTimeOf({ group, startKind, otherTime }: ShiftInput) {
   if (!group || !startKind) return null;
-  if (startKind === 'day') return group.dayStart;
-  return startKind === 'night' ? group.nightStart : otherTime;
+  if (startKind === 'other') return otherTime;
+  if (HHMM.test(otherTime)) return otherTime;
+  return startKind === 'day' ? group.dayStart : group.nightStart;
 }
 
 function periodOf(group: Group, startKind: StartKind | null, startTime: string) {
@@ -116,11 +120,7 @@ export function resolveShift(input: ShiftInput) {
   const startTime = startTimeOf(input);
   const dutyHours = cycle ? cycle.dutyHours : startKind === 'other' ? otherDuration : 12;
   const shiftValid =
-    !!startTime &&
-    /^\d{2}:\d{2}$/.test(startTime) &&
-    dutyHours >= 1 &&
-    dutyHours <= 48 &&
-    (!cycle || cycleValid(cycle));
+    !!startTime && HHMM.test(startTime) && dutyHours >= 1 && dutyHours <= 48 && (!cycle || cycleValid(cycle));
   let shiftText = '';
   if (startTime && group) {
     const start = hhmmOf(startTime);

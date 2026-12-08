@@ -12,6 +12,7 @@ import { useBusy } from '@/lib/ui/useBusy';
 import { useInviteLookup } from './useInviteLookup';
 
 export const ONBOARDING_STEPS = ['Você', 'Grupo', 'Permissões', 'Escala'];
+const GROUP_STEP = 1;
 
 /** Como a pessoa começa: entra num grupo, cria um grupo ou cadastra só a escala dela (P-09, sem grupo). */
 export type OnboardingMode = 'join' | 'create' | 'personal';
@@ -59,11 +60,14 @@ export function useOnboarding() {
   const lookup = useInviteLookup(form.code);
 
   const advance = () => setStep((s) => Math.min(ONBOARDING_STEPS.length - 1, s + 1));
+  // Link de convite (`?code=`, G-08) com grupo achado: o passo do grupo é pulado (já é "entrar neste grupo").
+  const invited = !!params.get('code') && form.mode === 'join' && lookup.status === 'found';
   /** No passo 1, grava no perfil o nome que a pessoa confirmou (se mudou). */
   const next = () => {
     const typed = name?.trim();
     if (step === 0 && profile && typed && typed !== profile.full_name)
       void updateMyProfile(profile.id, { full_name: typed });
+    if (step === 0 && invited) return setStep(GROUP_STEP + 1);
     advance();
   };
 
@@ -86,7 +90,9 @@ export function useOnboarding() {
     notif,
     setNotif,
     next,
-    back: () => setStep((s) => Math.max(0, s - 1)),
+    /** Convidado por link: o grupo já está escolhido (o passo do grupo é pulado). */
+    invited,
+    back: () => setStep((s) => (invited && s === GROUP_STEP + 1 ? 0 : Math.max(0, s - 1))),
     /** Saindo do onboarding: marca o perfil para os próximos logins irem direto ao calendário. */
     finish: () => {
       if (profile && !profile.onboarded_at) void updateMyProfile(profile.id, { onboarded_at: nowIso() });

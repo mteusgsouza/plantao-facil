@@ -60,6 +60,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   eslintComments.recommended,
   globalIgnores([
+    '.claude/**',
     '.next/**',
     'out/**',
     'build/**',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateInviteCode, findGroupByInvite } from './invite';
+import { generateInviteCode, findGroupByInvite, inviteCodeFromInput, inviteLink, inviteShareText } from './invite';
 import { groups } from './mock/seed';
 
 describe('findGroupByInvite', () => {
@@ -33,5 +33,16 @@ describe('generateInviteCode', () => {
     const b = generateInviteCode('Centro Cirúrgico', 'g9', [a]);
     expect(b).not.toBe(a);
     expect(b).toMatch(/^CC-\d{4}$/);
+  });
+});
+
+describe('inviteLink', () => {
+  it('monta o link do onboarding com o código normalizado, que volta a ser lido', () => {
+    const link = inviteLink('https://app.test', ' uti-4821 ');
+    expect(link).toBe('https://app.test/onboarding?code=UTI-4821');
+    expect(inviteCodeFromInput(link)).toBe('UTI-4821');
+  });
+  it('texto do compartilhar cita o grupo', () => {
+    expect(inviteShareText('UTI')).toContain('grupo UTI');
   });
 });

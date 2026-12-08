@@ -10,7 +10,7 @@ export default defineConfig({
   // e2e/ é do Playwright (npm run test:e2e); o Vitest não pode pegar esses specs.
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
   test: {
-    exclude: ['e2e/**', 'node_modules/**', '.next/**'],
+    exclude: ['.claude/**', 'e2e/**', 'node_modules/**', '.next/**'],
     // Fixa o relógio central (`lib/clock`) em SEED_NOW: testes não dependem do dia em que rodam.
     setupFiles: ['./src/test/setup.ts'],
     coverage: {

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { AddScheduleButton } from '@/components/common/AddScheduleButton';
 import { EmptyState } from '@/components/common/EmptyState';
+import { InviteDialog } from '@/components/common/InviteDialog';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { formatDayLong } from '@/lib/format';
@@ -60,7 +61,11 @@ function GroupCalendarBody({ className, ...props }: React.ComponentProps<'div'>)
 
   return (
     <div data-slot="group-calendar" {...props} className={className}>
-      <PageHeader title={manager ? 'Escala' : 'Escala do grupo'} subtitle={group.name} />
+      <PageHeader
+        title={manager ? 'Escala' : 'Escala do grupo'}
+        subtitle={group.name}
+        action={<InviteDialog group={group} manager={manager} className="px-3" />}
+      />
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <SegmentedControl<View>

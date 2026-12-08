@@ -46,10 +46,15 @@ export async function readInviteCode(page: Page): Promise<string> {
   return code;
 }
 
-/** Membro entra pelo código do convite e informa a escala; fica aguardando o gerente. */
+/**
+ * Membro abre o link de convite (G-08): o grupo já vem achado e o passo de escolher grupo é pulado; ele só informa a
+ * escala e fica aguardando o gerente.
+ */
 export async function joinWithCode(page: Page, code: string, days: Weekday[]) {
-  await confirmIdentity(page, `/onboarding?code=${code}`);
-  await page.getByRole('button', { name: 'Pedir para entrar' }).click();
+  await page.goto(`/onboarding?code=${code}`);
+  await expect(page.getByText(/Seu convite é para o grupo/)).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmar e continuar' }).click();
+  await expect(page.getByRole('heading', { name: 'Permissões' })).toBeVisible();
   await next(page);
   await page.getByRole('button', { name: 'Informar minha escala' }).click();
   await fillWeekdaySchedule(page, days, 'Enviar pedido');

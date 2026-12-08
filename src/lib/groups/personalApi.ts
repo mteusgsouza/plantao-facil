@@ -32,6 +32,24 @@ export const deletePersonalScheduleRemote = (groupId: string) =>
 export const setPersonalDayOffRemote = (shiftId: string, on: boolean) =>
   callRpc<null>('set_personal_day_off', { p_shift: shiftId, p_on: on });
 
+/** Férias (P-09): folga direta em vários plantões numa transação só. */
+export const setPersonalDaysOffRemote = (shiftIds: string[], on: boolean) =>
+  callRpc<number>('set_personal_days_off', { p_shifts: shiftIds, p_on: on });
+
+/** Plantão extra pessoal (P-09): dia, turno e, se quiser, início e duração. */
+export interface PersonalExtraSlot extends ExtraSlot {
+  /** 'HH:mm'; ausente = o turno da escala (07h/19h). */
+  startTime?: string;
+  /** Duração em horas (1–24), junto com `startTime`. */
+  hours?: number;
+}
+
+export const addPersonalExtraRemote = (groupId: string, slot: PersonalExtraSlot) =>
+  callRpc<string>('add_personal_extra', { p_group: groupId, p_slot: slot });
+
+export const removePersonalExtraRemote = (extraId: string) =>
+  callRpc<null>('remove_personal_extra', { p_extra: extraId });
+
 export interface RegisterPersonalSwapRemoteInput {
   shiftId: string;
   contactId: string;
