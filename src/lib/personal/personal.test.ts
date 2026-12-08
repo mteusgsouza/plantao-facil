@@ -10,7 +10,18 @@ import {
   toContactColor,
   toContactIcon,
 } from './contacts';
-import { canMarkPersonalDayOff, isPersonalWorking, personalSwapOf } from './swaps';
+import {
+  canMarkPersonalDayOff,
+  canRegisterSwapOnDay,
+  isPersonalWorking,
+  isSameSwapMonth,
+  personalSwapOf,
+  swapMonthBounds,
+  swapCandidates,
+  swapReceivedError,
+  upcomingSwappableShifts,
+  swappableShiftsInMonth,
+} from './swaps';
 
 const shift = (over: Partial<Shift> = {}): Shift => ({
   id: 's1',
@@ -112,5 +123,71 @@ describe('trocas pessoais', () => {
     expect(canMarkPersonalDayOff(shift(), before)).toBe(true);
     expect(canMarkPersonalDayOff(shift(), during)).toBe(false);
     expect(canMarkPersonalDayOff(shift({ status: 'absent' }), before)).toBe(false);
+  });
+});
+
+describe('troca pessoal no mesmo mês', () => {
+  const dez10 = shift();
+  const withShifts = (shifts: Shift[]): MockState => ({ ...state(), shifts });
+
+  it('isSameSwapMonth compara o mês civil do início com o dia', () => {
+    expect(isSameSwapMonth(dez10, '2026-12-01')).toBe(true);
+    expect(isSameSwapMonth(dez10, '2026-12-31')).toBe(true);
+    expect(isSameSwapMonth(dez10, '2027-01-01')).toBe(false);
+    expect(isSameSwapMonth(dez10, '2026-11-30')).toBe(false);
+  });
+
+  it('swapMonthBounds devolve o primeiro e o último dia do mês', () => {
+    expect(swapMonthBounds(dez10)).toEqual({ min: '2026-12-01', max: '2026-12-31' });
+  });
+
+  it('swapReceivedError pede plantão, dia e mês igual', () => {
+    expect(swapReceivedError(undefined, '2026-12-12')).toMatch(/Escolha o plantão/);
+    expect(swapReceivedError(dez10, '')).toMatch(/Escolha o dia/);
+    expect(swapReceivedError(dez10, '2027-01-02')).toMatch(/mesmo mês/);
+    expect(swapReceivedError(dez10, '2026-12-12')).toBeUndefined();
+  });
+
+  it('swappableShiftsInMonth lista só plantões pessoais ativos do mês, em ordem', () => {
+    const at = (day: number, over: Partial<Shift> = {}) =>
+      shift({
+        id: `s${day}`,
+        startsAt: new Date(2026, 11, day, 7).toISOString(),
+        endsAt: new Date(2026, 11, day, 19).toISOString(),
+        ...over,
+      });
+    const st = withShifts([
+      at(20),
+      at(5),
+      at(6, { status: 'day_off' }),
+      at(7, { kind: 'extra' }),
+      at(8, { groupId: 'gt' }),
+      at(9, { assignedUserId: 'u2' }),
+      at(10, { startsAt: new Date(2027, 0, 3, 7).toISOString() }),
+    ]);
+    expect(swappableShiftsInMonth(st, 'u1', '2026-12-12').map((s) => s.id)).toEqual(['s5', 's20']);
+  });
+
+  it('canRegisterSwapOnDay exige dia sem plantão pessoal ativo e algum plantão a passar no mês', () => {
+    const st = withShifts([dez10]);
+    expect(canRegisterSwapOnDay(st, 'u1', '2026-12-12', [])).toBe(true);
+    expect(canRegisterSwapOnDay(st, 'u1', '2026-12-10', [dez10])).toBe(false);
+    expect(canRegisterSwapOnDay(st, 'u1', '2027-02-01', [])).toBe(false);
+    expect(canRegisterSwapOnDay(withShifts([]), 'u1', '2026-12-12', [])).toBe(false);
+  });
+
+  it('upcomingSwappableShifts e swapCandidates seguem o que veio fixo', () => {
+    const at = (id: string, d: Date) => shift({ id, startsAt: d.toISOString(), endsAt: d.toISOString() });
+    const st = withShifts([
+      at('velho', new Date(2026, 11, 1, 7)),
+      at('hoje', new Date(2026, 11, 9, 7)),
+      at('jan', new Date(2027, 0, 5, 7)),
+    ]);
+    const now = new Date(2026, 11, 9, 15);
+    expect(upcomingSwappableShifts(st, 'u1', now).map((s) => s.id)).toEqual(['hoje', 'jan']);
+    const base = { state: st, userId: 'u1', now };
+    expect(swapCandidates(base).map((s) => s.id)).toEqual(['hoje', 'jan']);
+    expect(swapCandidates({ ...base, receivedDate: '2026-12-20' }).map((s) => s.id)).toEqual(['velho', 'hoje']);
+    expect(swapCandidates({ ...base, shift: dez10 })).toEqual([dez10]);
   });
 });

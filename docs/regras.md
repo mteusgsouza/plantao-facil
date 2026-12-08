@@ -125,7 +125,18 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   que dá para fazer direto: "Marcar férias" e "Entrar em um grupo". **Troca pessoal:** não há colega no app para aceitar, então a pessoa **registra** a
   troca com um **contato pessoal** (nome livre ≤ 60, cor e ícone de conjunto fechado; só dela): o plantão que passou
   adiante vira `given_away` (apagado "Trocado com Fulano", C-10; fora de sobreposição e lembretes) e, se houve
-  contrapartida, ela informa dia e turno do plantão **recebido**, que entra como plantão da escala pessoal (opcional).
+  contrapartida, ela informa o plantão **recebido**, que entra como plantão da escala pessoal.
+  **Troca sempre tem contrapartida** (decisão do usuário em 2026-12-08): trocar é trocar o dia do plantão com alguém,
+  então o plantão recebido é **obrigatório** (sem "só passei o meu"), cai no **mesmo mês civil** do plantão passado
+  adiante (fuso America/Sao_Paulo; o seletor de dia fica restrito ao mês e o banco recusa fora dele) e tem **dia, turno,
+  início e duração** (6/8/12/24h) ajustáveis, com os mesmos campos de "Marcar extra"; sobreposição continua bloqueando
+  (P-05). Três entradas, um só diálogo (`RegisterSwapDialog`, plantão passado e dia recebido opcionais): (1) cartão ou
+  detalhe do plantão, com o plantão fixo e a pessoa escolhendo o dia recebido; (2) painel de um **dia sem plantão
+  pessoal** em Meu calendário (com ao menos um plantão pessoal ativo no mês), com o dia recebido fixo e a pessoa
+  escolhendo qual plantão do mês passou adiante (de qualquer escala pessoal; o recebido entra na escala do plantão
+  passado); (3) **visão de lista** do calendário, sem nada fixo: ela escolhe o plantão (ativos de hoje em diante), depois
+  contato, dia (do mês do plantão escolhido), turno, início e duração. Trocas antigas sem recebido continuam exibidas e
+  se desfazem (`undo_personal_swap`).
   Sem aceite e sem antecedência mínima (T-05 não vale); `undo_personal_swap` volta tudo. **Sobreposição bloqueia**
   (decisão do usuário, P-05): a escala pessoal não pode bater com plantão de grupo (`personal_check_overlap`, 120 dias) e
   vice-versa (aceitar troca ou extra em grupo, V-08). Ao ser **aprovado num grupo**, o app avisa da sobreposição, pelo
@@ -678,6 +689,12 @@ hours?}`; sem horário usa `extra_slot_range`; dia de 60 dias atrás a um ano à
   `lib/personal/vacation.ts` (`vacationPlan`), `extraIdOfShiftId` (`groups/mergeExtras.ts`), ações
   `setPersonalDaysOff`/`addPersonalExtra`/`removePersonalExtra` (`mock/remotePersonalActions.ts`),
   `components/personal/{VacationDialog,PersonalExtraDialog,TeamOnlyGate}` e `views/calendar/PersonalDayActions`.
+- **A-24** Troca pessoal com contrapartida (P-09; `supabase/migrations/20261216000000_personal_swap_counterpart.sql`,
+  pgTAP em `personal_schedule.test.sql`). `register_personal_swap` passa a exigir `p_received`
+  (`{date, period, startTime?, hours?}`, formato do extra pessoal; sem `startTime` vale o turno da escala), no mesmo mês
+  civil (fuso do grupo) do plantão passado adiante; erros em pt-BR. **Cliente:** `lib/personal/{swaps,slot}.ts`
+  (`swapCandidates`, `isSameSwapMonth`, `canRegisterSwapOnDay`, `SlotDraft`) e
+  `components/personal/{PersonalSlotFields,SwapShiftPicker,RegisterSwapDialog}`.
 
 ## Horizonte de melhorias
 
@@ -698,6 +715,7 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 
 | Antes                                                                                                                                                   | Agora                                                                                                                                                                                             | Ref.      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Troca pessoal com plantão recebido opcional ("Só passei o meu"), só diurno/noturno, em qualquer mês                                                     | Recebido obrigatório, no mesmo mês, com início e duração ajustáveis; também a partir de um dia vazio e da lista (P-09, A-24)                                                                      | —         |
 | Nome "Escala", ícone de calendário genérico                                                                                                             | "Meu Plantão" com logo dia/noite (M-01, M-02)                                                                                                                                                     | `da0ce6d` |
 | "Aceitar gera uma dobra de 24h (07h → 07h)"                                                                                                             | Frase explicando a emenda com dia e hora (L-02, L-03)                                                                                                                                             | `6e3026d` |
 | Gerente via "em dobra" / "disponível para dobra"                                                                                                        | "24h seguidas" / "pode emendar com outro plantão" (D-04, L-02)                                                                                                                                    | —         |

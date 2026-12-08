@@ -17,7 +17,7 @@ import {
 } from '../groups/personalApi';
 import { extraIdOfShiftId } from '../groups/mergeExtras';
 import type { ApiResult } from '../groups/rpc';
-import type { ExtraSlot, GroupColor, MockState, PatternDraft } from '../types';
+import type { GroupColor, MockState, PatternDraft } from '../types';
 import { nextColor } from './actions/groups';
 import type { ActionResult } from './persist';
 
@@ -43,8 +43,8 @@ export interface RegisterPersonalSwapInput {
   shiftId: string;
   contactId: string;
   note?: string;
-  /** Plantão recebido em troca (dia e turno); ausente = só passou o plantão adiante. */
-  received?: ExtraSlot;
+  /** Plantão recebido em troca (dia, turno, início e duração): obrigatório (P-09), no mesmo mês do passado. */
+  received: PersonalExtraSlot;
 }
 export interface SaveContactInput extends ContactInput {
   /** Ausente = contato novo. */
@@ -111,7 +111,7 @@ export function createRemotePersonalActions(d: RemotePersonalDeps) {
           shiftId: input.shiftId,
           contactId: input.contactId,
           note: input.note?.trim() || null,
-          received: input.received ?? null,
+          received: input.received,
         }),
       ),
 

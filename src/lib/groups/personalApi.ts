@@ -54,8 +54,8 @@ export interface RegisterPersonalSwapRemoteInput {
   shiftId: string;
   contactId: string;
   note: string | null;
-  /** Plantão recebido em troca (dia e turno), se houve contrapartida. */
-  received: ExtraSlot | null;
+  /** Plantão recebido em troca (dia, turno, início e duração): obrigatório. */
+  received: PersonalExtraSlot;
 }
 
 export const registerPersonalSwapRemote = (i: RegisterPersonalSwapRemoteInput) =>
