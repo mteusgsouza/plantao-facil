@@ -38,9 +38,15 @@ export function safeNext(next: string | null | undefined): string {
   return next;
 }
 
-/** Para onde mandar quem acabou de logar: onboarding no primeiro acesso, senão o destino pedido. */
-export const postLoginPath = (onboarded: boolean, next?: string | null): string =>
-  onboarded ? safeNext(next) : ONBOARDING_PATH;
+/**
+ * Para onde mandar quem acabou de logar: onboarding no primeiro acesso, senão o destino pedido. No primeiro acesso o
+ * `next` só vale se já for o onboarding: é o link de convite (`/onboarding?code=…`, G-08), que não pode perder o código.
+ */
+export function postLoginPath(onboarded: boolean, next?: string | null): string {
+  if (onboarded) return safeNext(next);
+  const target = safeNext(next);
+  return matches(target.split('?')[0]!, ONBOARDING_PATH) ? target : ONBOARDING_PATH;
+}
 
 /** URL de login lembrando a página que a pessoa tentou abrir (`/login?next=/pedidos`). */
 export function loginRedirect(pathname: string, search = ''): string {

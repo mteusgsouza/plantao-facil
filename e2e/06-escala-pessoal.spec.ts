@@ -1,9 +1,19 @@
 import { test, expect } from '@playwright/test';
 import { createFreshUser, type FreshUser } from './support/newUser';
 
+/** Dia `n` dias depois de hoje em São Paulo, `yyyy-MM-dd` (para campos de data). */
+const spDay = (n: number) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(Date.now() + n * 86_400_000));
+/** Nome do botão do dia no mês (ex.: "9 de dezembro"). */
+const spDayName = (n: number) =>
+  new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'long' }).format(
+    new Date(Date.now() + n * 86_400_000),
+  );
+
 /**
  * Fluxo 6: escala individual (sem grupo, P-09). Usuário novo escolhe "Só minha escala", cadastra um 12x36, vê os
- * plantões na agenda, registra troca com um contato pessoal, marca folga, e a tela do grupo não mostra a escala pessoal.
+ * plantões na agenda, registra troca com um contato pessoal, marca folga, férias e extra pelo painel do dia, não vê telas
+ * de pedido, e a tela do grupo não mostra a escala pessoal.
  */
 let user: FreshUser | undefined;
 test.afterEach(async () => {
@@ -69,6 +79,35 @@ test('usuário sem grupo cadastra escala pessoal, registra troca e folga', async
   await expect(page.getByRole('button', { name: 'Desfazer folga' })).toBeVisible();
   await page.getByRole('button', { name: 'Desfazer folga' }).click();
   await expect(page.getByRole('button', { name: 'Marcar folga' })).toBeVisible();
+
+  // Pedidos: sem grupo de equipe não há tela de pedir; "Marcar férias" marca e desfaz folga num período.
+  await page.goto('/pedidos/folga/nova');
+  await expect(page.getByText('Pedidos são para quem está num grupo')).toBeVisible();
+  await page.getByRole('button', { name: 'Marcar férias' }).click();
+  const vacation = page.getByRole('dialog', { name: 'Marcar férias' });
+  await vacation.getByLabel('Último dia').fill(spDay(10));
+  await vacation.getByRole('button', { name: /Marcar folga em [1-9]/ }).click();
+  await expect(page.getByText('Férias marcadas')).toBeVisible();
+  await page.getByRole('button', { name: 'Marcar férias' }).click();
+  await vacation.getByLabel('Último dia').fill(spDay(10));
+  await vacation.getByRole('button', { name: /Desfazer \d+ folgas? do período/ }).click();
+  await expect(page.getByText('Folgas desfeitas')).toBeVisible();
+
+  // Painel do dia: ações do plantão pessoal e "Marcar extra" num dia livre; o extra sai com "Tirar extra".
+  await page.goto('/calendario');
+  await page.getByRole('button', { name: spDayName(1), exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Registrar troca' })).toBeVisible();
+  await page.getByRole('button', { name: 'Marcar extra' }).click();
+  const extra = page.getByRole('dialog', { name: 'Marcar extra' });
+  await extra.getByLabel('Dia').fill(spDay(2));
+  await extra.getByRole('button', { name: 'Marcar extra' }).click();
+  await expect(page.getByText('Extra marcado')).toBeVisible();
+  await page.goto('/calendario');
+  await page.getByRole('radio', { name: 'Lista' }).click();
+  await page.locator('a[href^="/plantao/rx_"]').first().click();
+  await page.getByRole('button', { name: 'Tirar extra' }).click();
+  await page.getByRole('dialog', { name: 'Tirar este extra?' }).getByRole('button', { name: 'Tirar extra' }).click();
+  await expect(page.getByText('Extra tirado')).toBeVisible();
 
   // Grupo: sem a escala pessoal, sem rolagem horizontal.
   await page.goto('/grupo');

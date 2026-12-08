@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { groupById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { GroupSettingsForm } from './GroupSettingsForm';
-import { InviteDialog } from './InviteDialog';
+import { InviteDialog } from '@/components/common/InviteDialog';
 import { MembersList } from './MembersList';
 
 function Body({ groupId }: { groupId: string }) {
@@ -14,7 +14,7 @@ function Body({ groupId }: { groupId: string }) {
 
   return (
     <div>
-      <PageHeader title="Membros" subtitle={group.name} action={<InviteDialog group={group} />} />
+      <PageHeader title="Membros" subtitle={group.name} action={<InviteDialog group={group} manager />} />
       <MembersList groupId={groupId} />
       <section className="mt-6">
         <h2 className="mb-2 font-display text-base font-semibold">Configurações do grupo</h2>

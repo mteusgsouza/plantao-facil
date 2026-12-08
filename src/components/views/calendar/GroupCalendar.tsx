@@ -6,6 +6,7 @@ import { Users } from 'lucide-react';
 import { useState } from 'react';
 import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { EmptyState } from '@/components/common/EmptyState';
+import { InviteDialog } from '@/components/common/InviteDialog';
 import { PageHeader } from '@/components/common/PageHeader';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -75,7 +76,11 @@ function GroupCalendarBody({ className, ...props }: React.ComponentProps<'div'>)
 
   return (
     <div data-slot="group-calendar" {...props} className={className}>
-      <PageHeader title={manager ? 'Escala' : 'Escala do grupo'} subtitle={group.name} />
+      <PageHeader
+        title={manager ? 'Escala' : 'Escala do grupo'}
+        subtitle={group.name}
+        action={<InviteDialog group={group} manager={manager} className="px-3" />}
+      />
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <SegmentedControl<View>

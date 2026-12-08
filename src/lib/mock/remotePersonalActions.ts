@@ -6,11 +6,16 @@ import {
   endPersonalScheduleRemote,
   registerPersonalSwapRemote,
   setPersonalDayOffRemote,
+  setPersonalDaysOffRemote,
+  addPersonalExtraRemote,
+  removePersonalExtraRemote,
+  type PersonalExtraSlot,
   setPersonalScheduleRemote,
   undoPersonalSwapRemote,
   updateContactRemote,
   type ContactInput,
 } from '../groups/personalApi';
+import { extraIdOfShiftId } from '../groups/mergeExtras';
 import type { ApiResult } from '../groups/rpc';
 import type { ExtraSlot, GroupColor, MockState, PatternDraft } from '../types';
 import { nextColor } from './actions/groups';
@@ -87,6 +92,18 @@ export function createRemotePersonalActions(d: RemotePersonalDeps) {
 
     setPersonalDayOff: (shiftId: string, on: boolean): Promise<ActionResult> =>
       guarded(() => setPersonalDayOffRemote(shiftId, on)),
+
+    setPersonalDaysOff: (shiftIds: string[], on: boolean): Promise<ActionResult> =>
+      shiftIds.length ? guarded(() => setPersonalDaysOffRemote(shiftIds, on)) : Promise.resolve(OK),
+
+    addPersonalExtra: (groupId: string, slot: PersonalExtraSlot): Promise<ActionResult> =>
+      guarded(() => addPersonalExtraRemote(groupId, slot)),
+
+    removePersonalExtra: (shiftId: string): Promise<ActionResult> => {
+      const extraId = extraIdOfShiftId(shiftId);
+      if (!extraId) return Promise.resolve({ ok: false, error: 'Esse plantão não é um extra.' });
+      return guarded(() => removePersonalExtraRemote(extraId));
+    },
 
     registerPersonalSwap: (input: RegisterPersonalSwapInput): Promise<ActionResult> =>
       guarded(() =>

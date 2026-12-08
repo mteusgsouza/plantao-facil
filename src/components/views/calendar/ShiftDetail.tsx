@@ -72,23 +72,23 @@ function ShiftActions({
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
       {mine && future && !absent ? (
-        <Link href={`/trocas/nova?shift=${shiftId}`} className={cn(buttonVariants(), 'h-11 flex-1')}>
+        <Link href={`/trocas/nova?shift=${shiftId}`} className={cn(buttonVariants(), 'h-11 sm:flex-1')}>
           <Repeat aria-hidden /> Pedir troca
         </Link>
       ) : null}
       {mine && future && !leavePending && !absent ? (
         <Link
           href={`/pedidos/folga/nova?shift=${shiftId}`}
-          className={cn(buttonVariants({ variant: 'outline' }), 'h-11 flex-1')}
+          className={cn(buttonVariants({ variant: 'outline' }), 'h-11 sm:flex-1')}
         >
           <CalendarOff aria-hidden /> Pedir folga
         </Link>
       ) : null}
-      <Button variant="outline" className="h-11 flex-1" onClick={onMarkAbsence}>
+      <Button variant="outline" className="h-11 sm:flex-1" onClick={onMarkAbsence}>
         <Stethoscope aria-hidden /> {absent ? 'Alterar falta / atestado' : 'Marcar falta / atestado'}
       </Button>
       {absent ? (
-        <Button variant="outline" className="h-11 flex-1" onClick={() => void remove()}>
+        <Button variant="outline" className="h-11 sm:flex-1" onClick={() => void remove()}>
           <Eraser aria-hidden /> Remover registro
         </Button>
       ) : null}

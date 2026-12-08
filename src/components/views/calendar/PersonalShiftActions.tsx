@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarCheck, CalendarOff, Eraser, Repeat, Stethoscope, Undo2 } from 'lucide-react';
+import { CalendarCheck, CalendarOff, CalendarX2, Eraser, Repeat, Stethoscope, Undo2 } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
@@ -22,7 +22,8 @@ export interface PersonalShiftActionsProps extends ComponentProps<'div'> {
   onMarkAbsence: () => void;
 }
 
-const BTN = 'h-11 flex-1';
+// `flex-1` só lado a lado (sm+): na coluna (mobile) o flex-basis 0 achata o botão abaixo de 44px.
+const BTN = 'h-11 sm:flex-1';
 
 function SwapInfo({ info, onUndo, busy }: { info: PersonalSwapInfo; onUndo: () => void; busy: boolean }) {
   const name = info.contact?.name ?? 'um contato apagado';
@@ -41,6 +42,37 @@ function SwapInfo({ info, onUndo, busy }: { info: PersonalSwapInfo; onUndo: () =
         <Undo2 aria-hidden /> Desfazer troca
       </Button>
     </section>
+  );
+}
+
+/** Extra pessoal (marcado pela própria pessoa): só dá para tirar. */
+function ExtraRemove({ shift, className, ...props }: { shift: Shift } & ComponentProps<'div'>) {
+  const { removePersonalExtra } = useMockStore();
+  const { busy, run } = useBusy();
+  const [open, setOpen] = useState(false);
+  const remove = () =>
+    void run(async () => {
+      setOpen(false);
+      const r = await removePersonalExtra(shift.id);
+      if (r.ok) toast.success('Extra tirado');
+      else toast.error(r.error ?? 'Não foi possível tirar o extra.');
+    });
+  return (
+    <div data-slot="personal-shift-actions" {...props} className={cn('flex flex-col gap-2', className)}>
+      <Button variant="outline" className="h-11" disabled={busy} onClick={() => setOpen(true)}>
+        <CalendarX2 aria-hidden /> Tirar extra
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Tirar este extra?"
+        description="O plantão extra sai do seu calendário e dos lembretes."
+        confirmLabel="Tirar extra"
+        destructive
+        busy={busy}
+        onConfirm={remove}
+      />
+    </div>
   );
 }
 
@@ -84,6 +116,7 @@ export function PersonalShiftActions({ shift, absent, onMarkAbsence, className, 
       </div>
     );
 
+  if (shift.kind === 'extra') return <ExtraRemove shift={shift} {...props} className={className} />;
   const working = isPersonalWorking(shift);
   const dayOff = canMarkPersonalDayOff(shift, now);
   return (

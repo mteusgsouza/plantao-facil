@@ -5,7 +5,7 @@ import { Clock, Moon, Sun } from 'lucide-react';
 import { FormField } from '@/components/common/FormField';
 import { OptionCard } from '@/components/common/OptionCard';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { endOf, hhmmLabel, startPresets } from '@/lib/schedule/startPresets';
+import { endOf, hhmmLabel, shiftWindow, startPresets } from '@/lib/schedule/startPresets';
 import { cn } from '@/lib/utils';
 import type { StartKind } from './scale';
 
@@ -23,6 +23,8 @@ export interface StartPickerProps extends Omit<ComponentProps<'div'>, 'onChange'
   hints?: Partial<Record<StartKind, string>>;
   /** Horas do plantão para o resumo "Plantão das 07h30 às 19h30" (padrão: `duration`). */
   summaryHours?: number;
+  /** Horas do plantão em Diurno/Noturno (padrão 12; 24 numa escala 24x72): define a janela mostrada nos cartões. */
+  kindHours?: number;
 }
 
 const DURATIONS = [6, 8, 12, 24];
@@ -42,6 +44,31 @@ function KindCard(p: {
       <span className="text-xs text-muted-foreground num">{p.sub}</span>
       {p.hint ? <span className="text-[11px] leading-tight text-critical-fg">{p.hint}</span> : null}
     </OptionCard>
+  );
+}
+
+function Summary({ start, hours }: { start: string; hours?: number }) {
+  if (!start || !hours) return null;
+  return (
+    <p data-slot="start-picker-summary" className="text-sm text-muted-foreground num">
+      Plantão das {hhmmLabel(start)} às {hhmmLabel(endOf(start, hours))}
+      {hours >= 24 ? ` (${hours} h)` : ''}.
+    </p>
+  );
+}
+
+/** Diurno/Noturno: já vem com o início do grupo (07h/19h) e dá para ajustar (ex.: 19h30). */
+function KindTimeField({ other, onOther, summaryHours }: Pick<StartPickerProps, 'other' | 'onOther' | 'summaryHours'>) {
+  return (
+    <div data-slot="start-picker-time" className="space-y-3 rounded-xl border bg-muted/40 p-3">
+      <FormField
+        label="Começa às"
+        hint="Ajuste se o seu horário for outro (ex.: 19h30)."
+        classNames={{ input: 'w-36 num' }}
+        inputProps={{ type: 'time', value: other, onChange: (e) => onOther(e.target.value) }}
+      />
+      <Summary start={other} hours={summaryHours} />
+    </div>
   );
 }
 
@@ -90,11 +117,7 @@ function OtherFields({ dayStart, nightStart, other, onOther, duration, onDuratio
           options={DURATIONS.map((h) => ({ value: String(h), label: `${h}h` }))}
         />
       ) : null}
-      {other && hours ? (
-        <p className="text-sm text-muted-foreground num">
-          Plantão das {hhmmLabel(other)} às {hhmmLabel(endOf(other, hours))}.
-        </p>
-      ) : null}
+      <Summary start={other} hours={hours} />
     </div>
   );
 }
@@ -111,6 +134,7 @@ export function StartPicker({
   onDuration,
   hints,
   summaryHours,
+  kindHours = 12,
   className,
   ...divProps
 }: StartPickerProps) {
@@ -123,7 +147,7 @@ export function StartPicker({
           onSelect={() => onKind('day')}
           icon={<Sun className="size-5 text-day-fg" aria-hidden />}
           title="Diurno"
-          sub={`${hhmmLabel(dayStart)}–${hhmmLabel(nightStart)}`}
+          sub={shiftWindow(dayStart, kindHours)}
           hint={hints?.day}
         />
         <KindCard
@@ -131,7 +155,7 @@ export function StartPicker({
           onSelect={() => onKind('night')}
           icon={<Moon className="size-5 text-night-fg" aria-hidden />}
           title="Noturno"
-          sub={`${hhmmLabel(nightStart)}–${hhmmLabel(dayStart)}`}
+          sub={shiftWindow(nightStart, kindHours)}
           hint={hints?.night}
         />
         <KindCard
@@ -142,13 +166,16 @@ export function StartPicker({
           sub="ex.: 07h30, 08h"
         />
       </div>
-      {kind === 'other' ? (
-        <OtherFields {...fields} />
-      ) : (
+      {kind === 'other' ? <OtherFields {...fields} /> : null}
+      {kind === 'day' || kind === 'night' ? (
+        <KindTimeField other={other} onOther={onOther} summaryHours={summaryHours} />
+      ) : null}
+      {kind !== 'other' && kind !== 'day' && kind !== 'night' ? (
         <p data-slot="start-picker-tip" className="text-sm text-muted-foreground">
-          Seu horário é diferente do padrão do grupo (por causa de outro emprego, por exemplo)? Use “Outro horário”.
+          Escolha o turno. Dá para ajustar o horário de início depois (ex.: 19h30); para outra duração, use “Outro
+          horário”.
         </p>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -2,19 +2,23 @@
 
 import Link from 'next/link';
 import { format, startOfDay } from 'date-fns';
-import { CalendarPlus, HandHelping } from 'lucide-react';
+import { CalendarPlus, CalendarRange, HandHelping } from 'lucide-react';
+import { useState } from 'react';
+import { PersonalExtraDialog } from '@/components/personal/PersonalExtraDialog';
 import { DoubleLine, useMyDoubles } from '@/components/shift/DoubleInfo';
 import { GivenAwayCard } from '@/components/shift/GivenAwayCard';
 import { ShiftCard } from '@/components/shift/ShiftCard';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { formatDayLong, formatHour } from '@/lib/format';
-import { teamGroupsForUser } from '@/lib/mock/selectors';
+import { personalGroupsForUser, teamGroupsForUser } from '@/lib/mock/selectors';
+import { isPersonalShift } from '@/lib/personal/contacts';
 import { useMockStore } from '@/lib/mock/store';
 import { doubleFor, type Double } from '@/lib/schedule/doubles';
 import type { GivenAway } from '@/lib/schedule/givenAway';
 import type { PersonalEvent, Shift } from '@/lib/types';
 import { TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
+import { PersonalDayActions } from './PersonalDayActions';
 
 /** Conteúdo do dia selecionado: plantões + compromissos pessoais + atalho para a agenda. */
 export function DayPanel({
@@ -34,6 +38,9 @@ export function DayPanel({
   const doubles = useMyDoubles();
   const { now, state, currentUserId } = useMockStore();
   const hasGroup = teamGroupsForUser(state, currentUserId).length > 0;
+  // Escala pessoal (P-09): ações diretas em cada plantão dela e "Marcar extra" em qualquer dia.
+  const hasPersonal = personalGroupsForUser(state, currentUserId).length > 0;
+  const [extraOpen, setExtraOpen] = useState(false);
   // Dia livre (sem plantão ativo) de hoje em diante: atalho para se oferecer a um extra.
   const freeDay =
     hasGroup && date >= startOfDay(now) && !shifts.some((s) => s.status === 'scheduled' || s.status === 'swapped');
@@ -55,9 +62,16 @@ export function DayPanel({
       {lines.map((s) => (
         <DoubleLine key={s.id} shift={s} doubles={doubles} />
       ))}
-      {shifts.map((s) => (
-        <ShiftCard key={s.id} shift={s} href={`/plantao/${s.id}`} showCoworkers />
-      ))}
+      {shifts.map((s) =>
+        isPersonalShift(state, s) && s.assignedUserId === currentUserId ? (
+          <div key={s.id} data-slot="day-panel-personal" className="flex flex-col gap-2">
+            <ShiftCard shift={s} href={`/plantao/${s.id}`} />
+            <PersonalDayActions shift={s} />
+          </div>
+        ) : (
+          <ShiftCard key={s.id} shift={s} href={`/plantao/${s.id}`} showCoworkers />
+        ),
+      )}
       {given.map((g) => (
         <GivenAwayCard key={g.shift.id} given={g} />
       ))}
@@ -78,9 +92,15 @@ export function DayPanel({
           <HandHelping aria-hidden /> Quero fazer extra neste dia
         </Link>
       ) : null}
+      {hasPersonal ? (
+        <Button variant="outline" className="h-11 w-full" onClick={() => setExtraOpen(true)}>
+          <CalendarRange aria-hidden /> Marcar extra
+        </Button>
+      ) : null}
       <Link href="/agenda" className={cn(buttonVariants({ variant: 'outline' }), 'h-11 w-full')}>
         <CalendarPlus aria-hidden /> Adicionar compromisso
       </Link>
+      <PersonalExtraDialog open={extraOpen} onOpenChange={setExtraOpen} date={format(date, 'yyyy-MM-dd')} />
     </div>
   );
 }

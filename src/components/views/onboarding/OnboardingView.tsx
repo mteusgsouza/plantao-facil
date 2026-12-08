@@ -22,7 +22,14 @@ function OnboardingLoading() {
 function StepContent({ o }: { o: Onboarding }) {
   switch (o.step) {
     case 0:
-      return <StepProfile me={o.me} name={o.shownName} onNameChange={o.setName} />;
+      return (
+        <StepProfile
+          me={o.me}
+          name={o.shownName}
+          onNameChange={o.setName}
+          invitedTo={o.invited ? o.invite?.groupName : undefined}
+        />
+      );
     case 1:
       return (
         <StepGroupSetup
