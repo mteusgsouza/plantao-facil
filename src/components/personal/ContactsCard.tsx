@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { ContactAvatar } from './ContactAvatar';
 import { ContactDialog } from './ContactDialog';
 
-/** "Seus contatos" em Minha escala (P-09): quem aparece nas trocas pessoais. Criar, editar e apagar; só o dono vê. */
+/** "Seus contatos" em Minhas escalas (P-09): quem aparece nas trocas pessoais. Criar, editar e apagar; só o dono vê. */
 export function ContactsCard({ className, ...props }: Omit<ComponentProps<'section'>, 'children'>) {
   const { state } = useMockStore();
   const [editing, setEditing] = useState<PersonalContact | 'new' | null>(null);

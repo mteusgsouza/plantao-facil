@@ -28,7 +28,7 @@ export interface GroupForm {
   onDuty: boolean;
 }
 
-const INITIAL_GROUP: GroupForm = {
+export const INITIAL_GROUP: GroupForm = {
   mode: 'join',
   code: '',
   name: '',

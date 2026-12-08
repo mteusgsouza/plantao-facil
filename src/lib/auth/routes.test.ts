@@ -3,7 +3,15 @@ import { isProtectedPath, loginRedirect, postLoginPath, redirectForLoggedIn, saf
 
 describe('isProtectedPath', () => {
   it('rotas do app, onboarding e escala exigem sessão', () => {
-    for (const p of ['/calendario', '/gerente/pedidos', '/escala', '/escala/nova', '/onboarding', '/mais']) {
+    for (const p of [
+      '/calendario',
+      '/gerente/pedidos',
+      '/escala',
+      '/escala/nova',
+      '/escala/adicionar',
+      '/onboarding',
+      '/mais',
+    ]) {
       expect(isProtectedPath(p)).toBe(true);
     }
   });

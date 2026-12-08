@@ -92,9 +92,11 @@ interface LookupProps {
   error?: string;
 }
 
-function JoinFields({ form, onChange, invite, status, error }: FormPartProps & LookupProps) {
+type FieldsProps = FormPartProps & Omit<ComponentProps<'div'>, 'onChange'>;
+
+export function JoinFields({ form, onChange, invite, status, error, className, ...props }: FieldsProps & LookupProps) {
   return (
-    <div className="space-y-3">
+    <div data-slot="join-fields" {...props} className={cn('space-y-3', className)}>
       <FormField
         label="Código ou link de convite"
         inputProps={{
@@ -136,9 +138,9 @@ function DutyChoice({ form, onChange }: FormPartProps) {
   );
 }
 
-function CreateFields({ form, onChange }: FormPartProps) {
+export function CreateFields({ form, onChange, className, ...props }: FieldsProps) {
   return (
-    <div className="space-y-4">
+    <div data-slot="create-fields" {...props} className={cn('space-y-4', className)}>
       <FormField
         label="Nome do grupo"
         inputProps={{
@@ -206,6 +208,9 @@ export function StepGroupSetup({ form, onChange, invite, status, error, classNam
       <div className="space-y-1">
         <h1 className="font-display text-2xl font-bold tracking-tight">Como você quer usar o app?</h1>
         <p className="text-muted-foreground">Entre no grupo da sua equipe, crie um novo ou use só a sua escala.</p>
+        <p data-slot="many-schedules-note" className="text-sm text-muted-foreground">
+          Você pode ter mais de uma escala. Comece por uma; depois adicione outras em Mais › Minhas escalas.
+        </p>
       </div>
       <div role="radiogroup" aria-label="Como começar" className="grid grid-cols-2 gap-2">
         <OptionCard selected={form.mode === 'join'} onSelect={() => onChange({ mode: 'join' })}>

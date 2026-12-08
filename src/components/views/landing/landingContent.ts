@@ -113,6 +113,6 @@ export const STEPS = [
   { title: 'Conte como é sua escala', text: 'O app preenche seu calendário dos próximos meses.' },
   {
     title: 'Crie seu grupo, aceite um convite ou use sozinho',
-    text: 'O gestor cria o grupo e manda o link para a equipe. Sem grupo, a escala é só sua.',
+    text: 'O gestor cria o grupo e manda o link para a equipe. Sem grupo, a escala é só sua, e dá para ter várias ao mesmo tempo.',
   },
 ] as const;

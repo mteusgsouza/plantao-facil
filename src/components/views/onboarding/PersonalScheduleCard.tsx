@@ -19,7 +19,7 @@ export interface PersonalScheduleCardProps extends Omit<ComponentProps<'li'>, 'c
   classNames?: Partial<Record<'root' | 'header' | 'current' | 'actions', string>>;
 }
 
-/** Uma escala pessoal em "Minha escala" (P-09): resumo, mudar, encerrar, excluir e ajustes. Só o dono vê (V-08). */
+/** Uma escala pessoal em "Minhas escalas" (P-09): resumo, mudar, encerrar, excluir e ajustes. Só o dono vê (V-08). */
 export function PersonalScheduleCard({
   row,
   busy,

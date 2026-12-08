@@ -16,7 +16,7 @@ export interface GroupScheduleRow {
   approver?: User;
 }
 
-/** Uma linha por grupo do usuário para a tela "Minha escala". */
+/** Uma linha por grupo do usuário para a tela "Minhas escalas". */
 export function scheduleOverview(s: MockState, userId: string): GroupScheduleRow[] {
   return teamGroupsForUser(s, userId).map((group) => ({
     group,

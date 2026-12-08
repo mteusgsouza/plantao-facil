@@ -36,6 +36,10 @@ export function StepReady({ name, join, personal, managerOnly, className, ...pro
               ? 'Convide a equipe com o código do grupo. Os pedidos de entrada chegam para você aprovar.'
               : 'Cadastre sua escala para ver seus plantões no calendário e pedir trocas.'}
       </p>
+      <p data-slot="step-ready-more" className="max-w-xs text-sm text-muted-foreground">
+        Depois você pode adicionar outras escalas (de outros grupos ou de lugares que não usam o app) em Mais › Minhas
+        escalas.
+      </p>
     </div>
   );
 }

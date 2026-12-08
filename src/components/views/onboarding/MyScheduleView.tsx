@@ -1,24 +1,35 @@
 'use client';
 
-import { CalendarClock, Plus } from 'lucide-react';
-import Link from 'next/link';
-import type { ComponentProps } from 'react';
+import { CalendarClock } from 'lucide-react';
+import { useEffect, type ComponentProps } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { AddScheduleButton } from '@/components/common/AddScheduleButton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/PageHeader';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { ContactsCard } from '@/components/personal/ContactsCard';
 import { PersonalOverlapNotices } from '@/components/personal/PersonalOverlapNotices';
-import { Button, buttonVariants } from '@/components/ui/button';
 import { personalOverview, scheduleOverview } from '@/lib/mock/scheduleSelectors';
 import { useMockStore } from '@/lib/mock/store';
+import { MANY_SCHEDULES_NOTE } from '@/lib/schedule/addSchedule';
+import { buildScheduleList, scheduleAnchor } from '@/lib/schedule/scheduleList';
 import { useBusy } from '@/lib/ui/useBusy';
-import { cn } from '@/lib/utils';
 import { GroupScheduleCard } from './GroupScheduleCard';
 import { PersonalScheduleCard } from './PersonalScheduleCard';
 
-/** "Minha escala" (`/escala`): escalas pessoais (P-09), escala atual por grupo, pedidos pendentes e contatos. */
+/** Destaca (`:target`) e rola até a escala pedida por `#escala-<id>` (a lista de Mais leva direto a ela). */
+const CARD_CLASS = 'scroll-mt-4 target:ring-2 target:ring-primary';
+
+function useScrollToHash(ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    const id = window.location.hash.slice(1);
+    if (id.startsWith('escala-')) document.getElementById(id)?.scrollIntoView({ block: 'center' });
+  }, [ready]);
+}
+
+/** "Minhas escalas" (`/escala`): escalas de grupo e pessoais numa lista só, "Adicionar escala" e contatos (G-06, P-09). */
 export function MyScheduleView(props: ComponentProps<'div'>) {
   const router = useRouter();
   const {
@@ -31,9 +42,11 @@ export function MyScheduleView(props: ComponentProps<'div'>) {
     deletePersonalSchedule,
   } = useMockStore();
   const { busy, run } = useBusy();
+  useScrollToHash(hydrated);
   if (!hydrated) return <PageSkeleton />;
-  const rows = scheduleOverview(state, currentUserId);
-  const personal = personalOverview(state, currentUserId);
+  const items = buildScheduleList(state, currentUserId);
+  const teamRows = new Map(scheduleOverview(state, currentUserId).map((r) => [r.group.id, r]));
+  const personalRows = new Map(personalOverview(state, currentUserId).map((r) => [r.group.id, r]));
   const act = (call: () => Promise<{ ok: boolean; error?: string }>, done: string) =>
     void run(async () => {
       const r = await call();
@@ -42,65 +55,60 @@ export function MyScheduleView(props: ComponentProps<'div'>) {
     });
   return (
     <div data-slot="my-schedule" {...props}>
-      <PageHeader title="Minha escala" subtitle="Suas escalas pessoais e as dos grupos" back="/mais" />
+      <PageHeader title="Minhas escalas" subtitle={MANY_SCHEDULES_NOTE} back="/mais" />
       <div className="flex flex-col gap-4">
         <PersonalOverlapNotices />
-        <section data-slot="personal-schedules" className="flex flex-col gap-3">
-          {personal.length ? (
-            <ul className="grid gap-3 md:grid-cols-2">
-              {personal.map((row) => (
-                <PersonalScheduleCard
-                  key={row.group.id}
-                  row={row}
-                  busy={busy}
-                  onEnd={(id) => act(() => endPersonalSchedule(id), 'Escala encerrada')}
-                  onDelete={(id) => act(() => deletePersonalSchedule(id), 'Escala excluída')}
-                />
-              ))}
-            </ul>
-          ) : null}
-          <Link
-            href="/escala/nova?personal=new"
-            className={cn(buttonVariants({ variant: personal.length ? 'outline' : 'default' }), 'h-11')}
-          >
-            <Plus aria-hidden /> Nova escala pessoal
-          </Link>
-        </section>
-        <ContactsCard />
-        {rows.length === 0 ? (
+        {items.length === 0 ? (
           <EmptyState
             icon={CalendarClock}
-            title="Trabalha em equipe?"
-            description="Entre num grupo ou crie o seu para dividir a escala com a equipe."
-            action={
-              <Button className="h-11 px-4" onClick={() => router.push('/onboarding')}>
-                Entrar ou criar grupo
-              </Button>
-            }
+            title="Nenhuma escala ainda"
+            description="Cadastre a sua escala pessoal, entre num grupo com um código ou crie um grupo para a equipe."
           />
         ) : (
-          <>
-            <p className="text-sm text-muted-foreground">
-              O gerente do grupo precisa aprovar a mudança. Até lá, sua escala atual continua valendo.
-            </p>
+          <section data-slot="schedule-list" className="flex flex-col gap-3">
+            {teamRows.size ? (
+              <p className="text-sm text-muted-foreground">
+                Nos grupos, o gerente precisa aprovar a mudança. Até lá, sua escala atual continua valendo.
+              </p>
+            ) : null}
             <ul className="grid gap-3 md:grid-cols-2">
-              {rows.map((row) => (
-                <GroupScheduleCard
-                  key={row.group.id}
-                  row={row}
-                  onJoinDuty={(groupId) =>
-                    void run(async () => {
-                      const r = await setMyOnDuty(groupId, true);
-                      if (r.ok) router.push(`/escala/nova?group=${groupId}`);
-                      else toast.error(r.error ?? 'Não foi possível mudar.');
-                    })
-                  }
-                  onCancelRequest={(id) => act(() => cancelPatternRequest(id), 'Pedido cancelado')}
-                />
-              ))}
+              {items.map((item) => {
+                const personal = personalRows.get(item.id);
+                const team = teamRows.get(item.id);
+                if (item.kind === 'personal' && personal)
+                  return (
+                    <PersonalScheduleCard
+                      key={item.id}
+                      id={scheduleAnchor(item.id)}
+                      className={CARD_CLASS}
+                      row={personal}
+                      busy={busy}
+                      onEnd={(id) => act(() => endPersonalSchedule(id), 'Escala encerrada')}
+                      onDelete={(id) => act(() => deletePersonalSchedule(id), 'Escala excluída')}
+                    />
+                  );
+                return team ? (
+                  <GroupScheduleCard
+                    key={item.id}
+                    id={scheduleAnchor(item.id)}
+                    className={CARD_CLASS}
+                    row={team}
+                    onJoinDuty={(groupId) =>
+                      void run(async () => {
+                        const r = await setMyOnDuty(groupId, true);
+                        if (r.ok) router.push(`/escala/nova?group=${groupId}`);
+                        else toast.error(r.error ?? 'Não foi possível mudar.');
+                      })
+                    }
+                    onCancelRequest={(id) => act(() => cancelPatternRequest(id), 'Pedido cancelado')}
+                  />
+                ) : null;
+              })}
             </ul>
-          </>
+          </section>
         )}
+        <AddScheduleButton variant={items.length ? 'outline' : 'default'} />
+        <ContactsCard />
       </div>
     </div>
   );

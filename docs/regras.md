@@ -117,6 +117,13 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   nome da escala pessoal, e oferece "Encerrar escala pessoal" com um toque (nada automático); no assistente de escala de
   grupo, "Usar {escala pessoal}" preenche o rascunho. Onboarding: terceira opção **"Só minha escala"**. "Se a pessoa
   entrar num grupo, a escala dela vai ser a que definir no grupo; se estiver sozinha, a escala solo dela."
+  **Várias escalas ao mesmo tempo** (decisão do usuário em 2026-12-08): quem já está num grupo também pode manter
+  escalas pessoais (ex.: outro hospital que não usa o app), e quem começou sozinho pode entrar ou criar grupos depois;
+  as escalas de grupo e as pessoais convivem e são independentes. O onboarding **não é escolha exclusiva**: o texto diz
+  "Você pode ter mais de uma escala. Comece por uma; depois adicione outras em Mais › Minhas escalas." (G-06 diz onde).
+  O termo **"Escala pessoal" fica** (o usuário quis manter), só com explicação melhor onde aparece. **Sobreposição
+  continua bloqueando** (P-05): o assistente mostra na revisão qual escala ou grupo bate e em quantos dias, e explica que
+  por isso não dá para salvar.
 
 ## Plantões emendados
 
@@ -200,14 +207,16 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   todo o grupo (RLS de `shift_absences`) e o membro só as dele em "Meu mês". Não há view `monthly_stats` no banco: os
   plantões não são gravados (A-14) e o cálculo depende da geração das regras, que já está no cliente.
 - **G-04** Entrar num grupo exige informar a escala e a **aprovação do gerente** (ter escala não exige grupo, P-09: o
-  onboarding oferece entrar num grupo, criar um grupo ou "Só minha escala"). Enquanto pendente a pessoa não é
+  onboarding oferece entrar num grupo, criar um grupo ou "Só minha escala", sem ser escolha exclusiva: quem já usa o app entra num grupo
+  (código de convite) ou cria um por **"Adicionar escala"** em `/escala/adicionar` (G-06), sem refazer perfil e permissões). Enquanto pendente a pessoa não é
   membro ativo (`GroupMember.status = 'pending'`): sem plantões, fora das listas de membros/lotação, e vê
   "Entrada aguardando aprovação" no calendário e em Pedidos (que também mostra a mudança de escala pendente,
   pois os dois contam no badge de Pedidos). Recusar remove o pedido de entrada. O aviso não tem botões: quem decide é o gerente
   de verdade. O pedido (A-10) fica em `group_join_requests` com a escala desejada (`jsonb`); o gerente decide em
   `/gerente/pedidos?tab=escalas` (`decide_join_request`) e, aprovado, o banco já cria a regra de escala da pessoa
   (A-11). O onboarding leva o grupo do convite ao assistente
-  (`&group=<id>`), que o enxerga mesmo sem a pessoa ser membro; "Criar grupo" cria o grupo de verdade
+  (`&group=<id>`), que o enxerga mesmo sem a pessoa ser membro (o link `join=1` vale com ou sem `from=onboarding`:
+  "Adicionar escala › Entrar num grupo" termina em `/escala/nova?join=1&group=<id>&code=<código>`); "Criar grupo" cria o grupo de verdade
   (`createGroup`), com a pessoa como gerente, e segue com o grupo novo (a escala dela é aplicada direto, G-05).
 - **G-05** O membro ativo pode **pedir mudança de escala** a qualquer momento (e quem ainda não tem escala no grupo
   faz o "cadastro" pelo mesmo caminho); o gerente aprova ou recusa (com motivo opcional). Até a aprovação a escala
@@ -216,11 +225,22 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   gerente que faz plantão e cria o pedido (`pattern_requests`) para o membro; o gerente decide com
   `decide_pattern_request` e o dono cancela com `cancel_pattern_request`. Gerente "só gestão" não tem escala. Escala
   **sem grupo** (P-09) não passa por pedido: é direta.
-- **G-06** Onde mudar: "Mais › Minha escala" (`/escala`) lista, por grupo, escala atual (ex.: "12x36 · 07h–19h") ou
-  "Sem escala cadastrada", pedido pendente (com "Cancelar pedido") e o botão que abre `/escala/nova?group=<id>`. O
-  gerente decide em `/gerente/pedidos?tab=escalas`. Cada escala pessoal (P-09) tem o seu cartão ("Escala pessoal · só
-  você vê", com editar, encerrar, excluir e os contatos pessoais) e há o botão "Nova escala pessoal"
-  (`/escala/nova?personal=new`, ou `?personal=<id>` para mudar).
+- **G-06** Onde mudar e adicionar escalas (pedido do usuário em 2026-12-08): **Mais** tem, logo abaixo do perfil, o bloco
+  **"Minhas escalas"** (`common/MySchedulesCard`): lista TODAS as escalas da pessoa (cada grupo de equipe com a regra
+  atual, ex.: "12x36 · 07h–19h", "Sem escala cadastrada", "Aguardando aprovação" ou "Só gerência"; cada escala pessoal
+  com nome, cor, regra e o selo "Escala pessoal · só você vê") e o botão **"Adicionar escala"**; tocar numa escala abre
+  `/escala#escala-<id>`, já rolando até o cartão dela. `/escala` se chama **"Minhas escalas"** e explica: "Você pode ter
+  várias escalas ao mesmo tempo: as dos grupos que usam o Meu Plantão e escalas pessoais para lugares que não usam o
+  app." Ordem: lista única (grupos, depois pessoais), "Adicionar escala", contatos. Cartão de grupo: escala atual,
+  pedido pendente (com "Cancelar pedido") e o botão que abre `/escala/nova?group=<id>`; o gerente decide em
+  `/gerente/pedidos?tab=escalas`. Cartão de escala pessoal (P-09): editar (`/escala/nova?personal=<id>`), encerrar,
+  excluir, ajustes e os contatos pessoais. **"Adicionar escala"** (`/escala/adicionar`) oferece três opções com
+  explicação: **Escala pessoal** ("Para um lugar que não usa o Meu Plantão. Você mesmo cadastra e ajusta; só você
+  vê." → `/escala/nova?personal=new`), **Entrar num grupo** ("Com o código de convite que o gerente passou. O gerente
+  aprova sua escala." → `/escala/nova?join=1&group=…&code=…`) e **Criar um grupo** ("Para gerenciar a escala de uma
+  equipe." → `createGroup`, depois o assistente de escala, ou Membros se a pessoa só gerencia). Os estados vazios
+  (calendário do grupo sem grupo, assistente sem escala) levam a "Adicionar escala", nunca ao `/onboarding`, que fica
+  só para o primeiro acesso.
 - **G-07** O papel no grupo vem da **origem**: quem **cria** o grupo é gerente (`createGroup` grava `role: 'manager'`);
   quem **entra por convite** é membro (`requestPattern` com `kind: 'join'` cria `member` pendente, e aprovar só ativa,
   sem mudar o papel). O gerente promove ou rebaixa em `/gerente/membros` (`setMemberRole`). Em produção é esse papel,
@@ -683,5 +703,6 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 | Cores do app (botões, `--brand`, `theme_color`) em azul/índigo (M-05 antiga)                                                                            | Marinho `#24306e` e âmbar `#ffb347` da logo por tokens (M-05, H-02)                                                                                                                               | —         |
 | Service worker só de push, sem cache nem offline (A-05 antiga)                                                                                          | Push + offline seguro: só assets estáticos e página offline (A-05, H-03)                                                                                                                          | —         |
 | "Começar do zero" / "Carregar dados de exemplo" em Mais; grupos de exemplo e "Simular aceite/recusa"; rodapé "Mock · dados fictícios"; "Ver como" local | Nada de dado fictício em nenhum ambiente (A-21)                                                                                                                                                   | —         |
+| "Mais › Minha escala" (`/escala`) escondida numa linha de Mais, botão "Nova escala pessoal" e entrar/criar grupo só no `/onboarding` (G-06, G-04)       | Bloco "Minhas escalas" no topo de Mais, `/escala` = "Minhas escalas" e "Adicionar escala" com as três opções (G-06; decisão de 2026-12-08)                                                        | —         |
 | Para ter escala era preciso entrar num grupo (G-04, A-11)                                                                                               | Escalas pessoais sem grupo, várias e com nome; sobreposição com grupo bloqueia (P-09, A-22)                                                                                                       | —         |
 | Nome do usuário atual vinha do usuário de exemplo `u1` ("Mateus Lima (você)")                                                                           | Nome e foto do perfil real em todo lugar (A-21)                                                                                                                                                   | —         |
