@@ -3,6 +3,7 @@ import { createSeedState } from '../mock/seed';
 import type { ExtraRequest, MockState } from '../types';
 import { mergeRemote } from './merge';
 import {
+  extraIdOfShiftId,
   isRemoteExtraShiftId,
   mergeExtras,
   remoteExtraShiftId,
@@ -84,6 +85,8 @@ const snap = (over: Partial<RemoteSnapshot> = {}): RemoteSnapshot => ({
 describe('ids de plantão extra de grupo real', () => {
   it('reconhece só rx_<extra>_<pessoa>', () => {
     expect(isRemoteExtraShiftId(remoteExtraShiftId(EX, ME))).toBe(true);
+    expect(extraIdOfShiftId(remoteExtraShiftId(EX, ME))).toBe(EX);
+    expect(extraIdOfShiftId('sh_x')).toBeNull();
     expect(isRemoteExtraShiftId('extra_x1_u1')).toBe(false);
     expect(isRemoteExtraShiftId(`sh_${EX}_2026120107`)).toBe(false);
   });

@@ -20,7 +20,7 @@ function actionLabel(row: GroupScheduleRow) {
   return row.isManager ? 'Mudar minha escala' : 'Pedir mudança de escala';
 }
 
-/** Um grupo em "Minha escala": escala atual, pedido pendente (com cancelar) e o botão para pedir mudança. */
+/** Um grupo em "Minhas escalas": escala atual, pedido pendente (com cancelar) e o botão para pedir mudança. */
 export function GroupScheduleCard({
   row,
   onCancelRequest,

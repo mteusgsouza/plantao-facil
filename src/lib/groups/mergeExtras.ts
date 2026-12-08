@@ -11,6 +11,9 @@ export const remoteExtraShiftId = (extraId: string, userId: string): string => `
 /** É plantão extra de grupo real? Esse não é trocável, nem recebe falta ou folga (A-16). */
 export const isRemoteExtraShiftId = (id: string): boolean => REMOTE_EXTRA_SHIFT_ID.test(id);
 
+/** O uuid do extra de um plantão `rx_<extra>_<pessoa>`; `null` se não for extra de grupo real. */
+export const extraIdOfShiftId = (id: string): string | null => (isRemoteExtraShiftId(id) ? id.slice(3, 3 + 36) : null);
+
 /** Extra do banco no formato do app. Os convites são só os que o RLS entregou (colegas veem apenas os aceites). */
 export function toExtraRequest(row: ExtraShiftRow, authUserId: string): ExtraRequest {
   return {

@@ -1,17 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import {
-  Bell,
-  CalendarClock,
-  CalendarDays,
-  ChevronRight,
-  FileText,
-  Settings,
-  UserCog,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
+import { Bell, CalendarDays, ChevronRight, FileText, Settings, UserCog, Users, type LucideIcon } from 'lucide-react';
+import { MySchedulesCard } from '@/components/common/MySchedulesCard';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ThemePicker } from '@/components/common/ThemePicker';
 import { UserAvatar } from '@/components/common/UserAvatar';
@@ -23,7 +14,6 @@ import { userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 
 const LINKS: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: '/escala', label: 'Minha escala', icon: CalendarClock },
   { href: '/agenda', label: 'Minha agenda pessoal', icon: CalendarDays },
   { href: '/notificacoes', label: 'Notificações', icon: Bell },
   { href: '/notificacoes/preferencias', label: 'Preferências de notificação', icon: Settings },
@@ -63,6 +53,7 @@ export default function MaisPage() {
           <p className="truncate text-sm text-muted-foreground">{me?.email}</p>
         </div>
       </div>
+      <MySchedulesCard className="mb-4" />
       <section className="mb-4 space-y-2 rounded-xl border bg-card p-3">
         <h2 className="text-sm font-medium">Tema</h2>
         <ThemePicker className="flex w-full" classNames={{ option: 'flex-1' }} />

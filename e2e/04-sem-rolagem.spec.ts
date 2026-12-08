@@ -10,6 +10,7 @@ const MEMBER_PAGES = [
   '/mais',
   '/notificacoes',
   '/escala',
+  '/escala/adicionar',
   '/trocas/nova',
 ];
 const MANAGER_PAGES = ['/gerente', '/gerente/membros', '/gerente/pedidos', '/gerente/extra', '/gerente/relatorio'];

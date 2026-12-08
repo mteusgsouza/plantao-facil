@@ -34,9 +34,9 @@ function NoGroup() {
       <PageHeader title="Nova escala" back="/calendario" />
       <EmptyState
         icon={CalendarPlus}
-        title="Você ainda não está em um grupo"
-        description="Entre em um grupo para cadastrar sua escala."
-        action={<Button onClick={() => router.push('/onboarding')}>Entrar em um grupo</Button>}
+        title="Esse link de escala não está disponível"
+        description="Escolha de novo: escala pessoal, entrar num grupo com código ou criar um grupo."
+        action={<Button onClick={() => router.push('/escala/adicionar')}>Adicionar escala</Button>}
       />
     </main>
   );
@@ -46,12 +46,12 @@ function PersonalMissing() {
   const router = useRouter();
   return (
     <main className="mx-auto w-full max-w-md p-4">
-      <PageHeader title="Minha escala" back="/escala" />
+      <PageHeader title="Minhas escalas" back="/escala" />
       <EmptyState
         icon={CalendarPlus}
         title="Não achamos essa escala"
-        description="Ela pode ter sido excluída. Volte para Minha escala."
-        action={<Button onClick={() => router.push('/escala')}>Ir para Minha escala</Button>}
+        description="Ela pode ter sido excluída. Volte para Minhas escalas."
+        action={<Button onClick={() => router.push('/escala')}>Ir para Minhas escalas</Button>}
       />
     </main>
   );

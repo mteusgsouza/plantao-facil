@@ -3,7 +3,15 @@ import { isProtectedPath, loginRedirect, postLoginPath, redirectForLoggedIn, saf
 
 describe('isProtectedPath', () => {
   it('rotas do app, onboarding e escala exigem sessão', () => {
-    for (const p of ['/calendario', '/gerente/pedidos', '/escala', '/escala/nova', '/onboarding', '/mais']) {
+    for (const p of [
+      '/calendario',
+      '/gerente/pedidos',
+      '/escala',
+      '/escala/nova',
+      '/escala/adicionar',
+      '/onboarding',
+      '/mais',
+    ]) {
       expect(isProtectedPath(p)).toBe(true);
     }
   });
@@ -48,6 +56,11 @@ describe('safeNext', () => {
 describe('postLoginPath', () => {
   it('primeiro acesso vai para o onboarding, mesmo com next', () => {
     expect(postLoginPath(false, '/pedidos')).toBe('/onboarding');
+    expect(postLoginPath(false, '//mal.com/onboarding')).toBe('/onboarding');
+    expect(postLoginPath(false, '/onboardingx')).toBe('/onboarding');
+  });
+  it('primeiro acesso pelo link de convite mantém o código (G-08)', () => {
+    expect(postLoginPath(false, '/onboarding?code=UTI-4821')).toBe('/onboarding?code=UTI-4821');
   });
   it('quem já fez o onboarding vai para o next seguro ou calendário', () => {
     expect(postLoginPath(true, '/pedidos')).toBe('/pedidos');

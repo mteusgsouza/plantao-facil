@@ -28,6 +28,10 @@ export function BlockingAlert({ blocking, className, ...props }: BlockingAlertPr
           plantões que você já tem {where}
         </span>
       </p>
+      <p className="mt-1 pl-6">
+        O Meu Plantão não guarda dois plantões ao mesmo tempo, nem entre escalas diferentes (de grupo ou pessoais). Por
+        isso não dá para salvar assim.
+      </p>
       <ul className="mt-2 max-h-44 space-y-1 overflow-auto pl-6 num">
         {blocking.map((c) => (
           <li key={c.shift.id}>{conflictLine(c)}</li>

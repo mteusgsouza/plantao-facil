@@ -1,14 +1,13 @@
 'use client';
 
-import Link from 'next/link';
 import { addDays, addWeeks, format, startOfMonth, startOfWeek } from 'date-fns';
 import { Users } from 'lucide-react';
 import { useState } from 'react';
 import { MonthGrid } from '@/components/calendar/MonthGrid';
+import { AddScheduleButton } from '@/components/common/AddScheduleButton';
 import { EmptyState } from '@/components/common/EmptyState';
+import { InviteDialog } from '@/components/common/InviteDialog';
 import { PageHeader } from '@/components/common/PageHeader';
-import { buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { formatDayLong } from '@/lib/format';
 import { groupById, teamGroupsForUser } from '@/lib/mock/selectors';
@@ -30,19 +29,6 @@ export function GroupCalendar(props: React.ComponentProps<'div'>) {
   return hydrated ? <GroupCalendarBody {...props} /> : <ViewSkeleton rows={4} />;
 }
 
-function EmptyGroupActions() {
-  return (
-    <div className="flex flex-col gap-2 sm:flex-row">
-      <Link href="/onboarding" className={cn(buttonVariants(), 'h-11')}>
-        Entrar com código
-      </Link>
-      <Link href="/onboarding" className={cn(buttonVariants({ variant: 'outline' }), 'h-11')}>
-        Criar grupo
-      </Link>
-    </div>
-  );
-}
-
 function GroupCalendarBody({ className, ...props }: React.ComponentProps<'div'>) {
   const { state, now, currentUserId, viewAs, activeGroupId, setActiveGroupId } = useMockStore();
   const [view, setView] = useState<View>('week');
@@ -60,8 +46,8 @@ function GroupCalendarBody({ className, ...props }: React.ComponentProps<'div'>)
         <EmptyState
           icon={Users}
           title="Você não participa de nenhum grupo"
-          description="Entre num grupo com o código do convite ou crie o seu. Sua escala pessoal continua só sua."
-          action={<EmptyGroupActions />}
+          description="Entre num grupo com o código do convite ou crie o seu. Escalas pessoais continuam só suas, e dá para ter várias ao mesmo tempo."
+          action={<AddScheduleButton variant="default" />}
         />
       </div>
     );
@@ -75,7 +61,11 @@ function GroupCalendarBody({ className, ...props }: React.ComponentProps<'div'>)
 
   return (
     <div data-slot="group-calendar" {...props} className={className}>
-      <PageHeader title={manager ? 'Escala' : 'Escala do grupo'} subtitle={group.name} />
+      <PageHeader
+        title={manager ? 'Escala' : 'Escala do grupo'}
+        subtitle={group.name}
+        action={<InviteDialog group={group} manager={manager} className="px-3" />}
+      />
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <SegmentedControl<View>

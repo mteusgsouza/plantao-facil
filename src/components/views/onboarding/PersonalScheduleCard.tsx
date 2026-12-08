@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Settings2 } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { VacationDialog } from '@/components/personal/VacationDialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import type { PersonalScheduleRow } from '@/lib/mock/scheduleSelectors';
 import { patternSummary } from '@/lib/schedule/patternSummary';
@@ -19,7 +20,7 @@ export interface PersonalScheduleCardProps extends Omit<ComponentProps<'li'>, 'c
   classNames?: Partial<Record<'root' | 'header' | 'current' | 'actions', string>>;
 }
 
-/** Uma escala pessoal em "Minha escala" (P-09): resumo, mudar, encerrar, excluir e ajustes. Só o dono vê (V-08). */
+/** Uma escala pessoal em "Minhas escalas" (P-09): resumo, mudar, encerrar, excluir e ajustes. Só o dono vê (V-08). */
 export function PersonalScheduleCard({
   row,
   busy,
@@ -32,6 +33,7 @@ export function PersonalScheduleCard({
   const { group, pattern } = row;
   const [confirm, setConfirm] = useState<'end' | 'delete' | null>(null);
   const [settings, setSettings] = useState(false);
+  const [vacation, setVacation] = useState(false);
   return (
     <li
       data-slot="personal-schedule-card"
@@ -75,6 +77,11 @@ export function PersonalScheduleCard({
           {pattern ? 'Mudar escala' : 'Cadastrar escala'}
         </Link>
         {pattern ? (
+          <Button variant="outline" className="h-11 sm:flex-1" disabled={busy} onClick={() => setVacation(true)}>
+            Marcar férias
+          </Button>
+        ) : null}
+        {pattern ? (
           <Button variant="outline" className="h-11 sm:flex-1" disabled={busy} onClick={() => setConfirm('end')}>
             Encerrar
           </Button>
@@ -88,6 +95,7 @@ export function PersonalScheduleCard({
           Excluir
         </Button>
       </div>
+      <VacationDialog open={vacation} onOpenChange={setVacation} groupId={group.id} />
       <PersonalSettingsDialog group={group} open={settings} onOpenChange={setSettings} />
       <ConfirmDialog
         open={confirm === 'end'}

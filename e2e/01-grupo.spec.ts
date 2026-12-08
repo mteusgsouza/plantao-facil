@@ -13,7 +13,7 @@ test('gerente cria o grupo, membros entram pelo código e veem os plantões', as
   const carla = await as('colega');
 
   await createGroupWithSchedule(ana, groupName, ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']);
-  await expect(ana.getByRole('heading', { name: 'Minha escala' })).toBeVisible();
+  await expect(ana.getByRole('heading', { name: 'Minhas escalas' })).toBeVisible();
   const code = await readInviteCode(ana);
   saveGroup({ name: groupName, code });
 

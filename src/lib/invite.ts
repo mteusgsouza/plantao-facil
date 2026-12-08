@@ -47,3 +47,11 @@ export function generateInviteCode(name: string, id: string, existing: string[])
   }
   return `${initials}-${id}`;
 }
+
+/** Link de convite (G-08): abre o onboarding com o código; o login com Google o preserva (`postLoginPath`). */
+export const inviteLink = (origin: string, code: string): string =>
+  `${origin}/onboarding?code=${encodeURIComponent(normalizeInviteCode(code))}`;
+
+/** Mensagem que acompanha o link na folha de compartilhar (WhatsApp, SMS…). */
+export const inviteShareText = (groupName: string): string =>
+  `Entra no grupo ${groupName} no Meu Plantão para a gente acompanhar a escala e combinar trocas:`;

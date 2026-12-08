@@ -10,6 +10,8 @@ const AUTH = 'auth-1';
 const ok = <T>(data: T) => ({ ok: true as const, data });
 const bad = { ok: false as const, error: 'Sem permissão.' };
 const NO_SESSION = 'Entre na sua conta para continuar.';
+const EX = '11111111-2222-3333-4444-555555555555';
+const RX = `rx_${EX}_66666666-7777-8888-9999-000000000000`;
 const pattern = { kind: 'cycle', startTime: '07:00', dutyHours: 12, cycleHours: 48, label: '12x36' } as PatternDraft;
 
 function setup(authUserId: string | null = AUTH) {
@@ -55,6 +57,13 @@ describe('ações simples (guarded)', () => {
     ['endPersonalSchedule', (a) => a.endPersonalSchedule('g'), () => mocked.endPersonalScheduleRemote],
     ['deletePersonalSchedule', (a) => a.deletePersonalSchedule('g'), () => mocked.deletePersonalScheduleRemote],
     ['setPersonalDayOff', (a) => a.setPersonalDayOff('s', true), () => mocked.setPersonalDayOffRemote],
+    ['setPersonalDaysOff', (a) => a.setPersonalDaysOff(['s1', 's2'], true), () => mocked.setPersonalDaysOffRemote],
+    [
+      'addPersonalExtra',
+      (a) => a.addPersonalExtra('g', { date: '2026-12-10', period: 'day' }),
+      () => mocked.addPersonalExtraRemote,
+    ],
+    ['removePersonalExtra', (a) => a.removePersonalExtra(RX), () => mocked.removePersonalExtraRemote],
     ['undoPersonalSwap', (a) => a.undoPersonalSwap('sw'), () => mocked.undoPersonalSwapRemote],
     ['deleteContact', (a) => a.deleteContact('c'), () => mocked.deleteContactRemote],
   ];
@@ -128,5 +137,34 @@ describe('saveContact', () => {
     const { actions, refresh } = setup();
     expect(await actions.saveContact(fields)).toEqual({ ok: false, error: bad.error });
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('setPersonalDaysOff', () => {
+  it('lista vazia não chama o banco', async () => {
+    const { actions, refresh } = setup();
+    expect(await actions.setPersonalDaysOff([], true)).toEqual({ ok: true });
+    expect(mocked.setPersonalDaysOffRemote).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+  it('manda os ids e o sentido', async () => {
+    mocked.setPersonalDaysOffRemote.mockResolvedValue(ok(2));
+    await setup().actions.setPersonalDaysOff(['a', 'b'], false);
+    expect(mocked.setPersonalDaysOffRemote).toHaveBeenCalledWith(['a', 'b'], false);
+  });
+});
+
+describe('removePersonalExtra', () => {
+  it('manda o uuid do extra tirado do id do plantão', async () => {
+    mocked.removePersonalExtraRemote.mockResolvedValue(ok(null));
+    await setup().actions.removePersonalExtra(RX);
+    expect(mocked.removePersonalExtraRemote).toHaveBeenCalledWith(EX);
+  });
+  it('plantão que não é extra não chama o banco', async () => {
+    expect(await setup().actions.removePersonalExtra('sh_x')).toEqual({
+      ok: false,
+      error: 'Esse plantão não é um extra.',
+    });
+    expect(mocked.removePersonalExtraRemote).not.toHaveBeenCalled();
   });
 });

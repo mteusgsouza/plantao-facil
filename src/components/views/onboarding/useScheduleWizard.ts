@@ -103,7 +103,8 @@ export function useScheduleWizard() {
   const { state, hydrated, now, currentUserId, activeGroupId } = store;
   const params = useSearchParams();
   const fromOnboarding = params.get('from') === 'onboarding';
-  const join = fromOnboarding && params.get('join') === '1';
+  // Entrar por convite vale com ou sem onboarding ("Adicionar escala" usa o mesmo link).
+  const join = params.get('join') === '1';
   const personal = usePersonalWizard(params.get('personal'));
   const forcedGroupId = personal.group?.id ?? params.get('group');
   const inviteCode = params.get('code');
