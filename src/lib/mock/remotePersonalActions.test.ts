@@ -12,11 +12,12 @@ const bad = { ok: false as const, error: 'Sem permissão.' };
 const NO_SESSION = 'Entre na sua conta para continuar.';
 const EX = '11111111-2222-3333-4444-555555555555';
 const RX = `rx_${EX}_66666666-7777-8888-9999-000000000000`;
+const vacation = { from: '2026-12-10', to: '2026-12-24', shiftIds: ['s1', 's2'] };
 const pattern = { kind: 'cycle', startTime: '07:00', dutyHours: 12, cycleHours: 48, label: '12x36' } as PatternDraft;
 
-function setup(authUserId: string | null = AUTH) {
+function setup(authUserId: string | null = AUTH, extra: Partial<MockState> = {}) {
   const refresh = vi.fn(async () => {});
-  const state = { groups: [{ id: 'g', color: 'teal' }] } as unknown as MockState;
+  const state = { groups: [{ id: 'g', color: 'teal' }], vacations: [], shifts: [], ...extra } as unknown as MockState;
   const actions = createRemotePersonalActions({ getState: () => state, getAuthUserId: () => authUserId, refresh });
   return { actions, refresh };
 }
@@ -57,7 +58,13 @@ describe('ações simples (guarded)', () => {
     ['endPersonalSchedule', (a) => a.endPersonalSchedule('g'), () => mocked.endPersonalScheduleRemote],
     ['deletePersonalSchedule', (a) => a.deletePersonalSchedule('g'), () => mocked.deletePersonalScheduleRemote],
     ['setPersonalDayOff', (a) => a.setPersonalDayOff('s', true), () => mocked.setPersonalDayOffRemote],
-    ['setPersonalDaysOff', (a) => a.setPersonalDaysOff(['s1', 's2'], true), () => mocked.setPersonalDaysOffRemote],
+    ['markPersonalVacation', (a) => a.markPersonalVacation(vacation), () => mocked.markPersonalVacationRemote],
+    ['undoPersonalVacation', (a) => a.undoPersonalVacation(vacation), () => mocked.undoPersonalVacationRemote],
+    [
+      'changePersonalVacation',
+      (a) => a.changePersonalVacation({ id: 'v', from: '2026-12-10', to: '2026-12-12', offIds: [], onIds: ['s'] }),
+      () => mocked.changePersonalVacationRemote,
+    ],
     [
       'addPersonalExtra',
       (a) => a.addPersonalExtra('g', { date: '2026-12-10', period: 'day' }),
@@ -80,6 +87,38 @@ describe('ações simples (guarded)', () => {
     f.mockResolvedValueOnce(ok(null));
     expect(await run(a.actions)).toEqual({ ok: true });
     expect(a.refresh).toHaveBeenCalledOnce();
+  });
+});
+
+describe('savePersonalSchedule com férias marcadas', () => {
+  const shift = {
+    id: 'sx',
+    groupId: 'g',
+    assignedUserId: 'u1',
+    originalUserId: 'u1',
+    startsAt: '2030-01-10T10:00:00.000Z',
+    endsAt: '2030-01-10T22:00:00.000Z',
+    period: 'day',
+    kind: 'regular',
+    status: 'scheduled',
+  };
+  const vac = { id: 'v', from: '2030-01-09', to: '2030-01-12', groupId: 'g' };
+  it('dá folga nos plantões da escala nova que caem nas férias', async () => {
+    mocked.setPersonalScheduleRemote.mockResolvedValue(ok({ groupId: 'g', patternId: 'p' }));
+    mocked.changePersonalVacationRemote.mockResolvedValue(ok('v'));
+    const { actions, refresh } = setup(AUTH, { vacations: [vac], shifts: [shift] } as unknown as Partial<MockState>);
+    expect(await actions.savePersonalSchedule('g', pattern)).toEqual({ ok: true });
+    expect(mocked.changePersonalVacationRemote).toHaveBeenCalledWith({ ...vac, offIds: [], onIds: ['sx'] });
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+  it('se aplicar as férias falhar, avisa que a escala foi salva', async () => {
+    mocked.setPersonalScheduleRemote.mockResolvedValue(ok({ groupId: 'g', patternId: 'p' }));
+    mocked.changePersonalVacationRemote.mockResolvedValue(bad);
+    const { actions } = setup(AUTH, { vacations: [vac], shifts: [shift] } as unknown as Partial<MockState>);
+    expect(await actions.savePersonalSchedule('g', pattern)).toEqual({
+      ok: false,
+      error: `Escala salva, mas as férias não foram aplicadas: ${bad.error}`,
+    });
   });
 });
 
@@ -136,17 +175,18 @@ describe('saveContact', () => {
   });
 });
 
-describe('setPersonalDaysOff', () => {
-  it('lista vazia não chama o banco', async () => {
+describe('férias', () => {
+  it('período sem plantão também vai ao banco', async () => {
+    mocked.markPersonalVacationRemote.mockResolvedValue(ok('v1'));
     const { actions, refresh } = setup();
-    expect(await actions.setPersonalDaysOff([], true)).toEqual({ ok: true });
-    expect(mocked.setPersonalDaysOffRemote).not.toHaveBeenCalled();
-    expect(refresh).not.toHaveBeenCalled();
+    expect(await actions.markPersonalVacation({ ...vacation, shiftIds: [] })).toEqual({ ok: true });
+    expect(mocked.markPersonalVacationRemote).toHaveBeenCalledWith({ ...vacation, shiftIds: [] });
+    expect(refresh).toHaveBeenCalled();
   });
-  it('manda os ids e o sentido', async () => {
-    mocked.setPersonalDaysOffRemote.mockResolvedValue(ok(2));
-    await setup().actions.setPersonalDaysOff(['a', 'b'], false);
-    expect(mocked.setPersonalDaysOffRemote).toHaveBeenCalledWith(['a', 'b'], false);
+  it('desfazer manda o período e os plantões', async () => {
+    mocked.undoPersonalVacationRemote.mockResolvedValue(ok(2));
+    await setup().actions.undoPersonalVacation(vacation);
+    expect(mocked.undoPersonalVacationRemote).toHaveBeenCalledWith(vacation);
   });
 });
 

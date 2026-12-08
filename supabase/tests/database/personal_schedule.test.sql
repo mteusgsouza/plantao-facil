@@ -252,19 +252,19 @@ select throws_ok(
   'P0001', 'Contato não encontrado.', 'contato de outra pessoa não vale');
 select throws_ok(
   $$ select public.register_personal_swap(pg_temp.s1(6), pg_temp.k('c1')::uuid, null, '{"date":"2026-13-45","period":"day"}'::jsonb) $$,
-  'P0001', 'Escolha o dia do plantão que você recebe.', 'dia inválido na contrapartida');
+  'P0001', 'Escolha o dia da troca.', 'dia inválido na contrapartida');
 select throws_ok(
   $$ select public.register_personal_swap(pg_temp.s1(6), pg_temp.k('c1')::uuid) $$,
-  'P0001', 'Informe o plantão que você recebe em troca.', 'troca sem plantão recebido é recusada');
+  'P0001', 'Escolha o dia da troca.', 'troca sem plantão recebido é recusada');
 select throws_ok(
   format($f$ select public.register_personal_swap(pg_temp.s1(6), pg_temp.k('c1')::uuid, null,
     jsonb_build_object('date', %L, 'period', 'day')) $f$,
     to_char((date_trunc('month', pg_temp.at(6, '07:00') at time zone 'America/Sao_Paulo') + interval '1 month')::date, 'YYYY-MM-DD')),
-  'P0001', 'O plantão que você recebe precisa ser no mesmo mês do que você passou.', 'recebido em outro mês é recusado');
+  'P0001', 'O dia da troca precisa ser no mesmo mês do seu plantão.', 'recebido em outro mês é recusado');
 select throws_ok(
   $$ select public.register_personal_swap(pg_temp.s1(6), pg_temp.k('c1')::uuid, null,
        pg_temp.slot(6, 'day') || '{"startTime": "08:00", "hours": 30}'::jsonb) $$,
-  'P0001', 'A duração do plantão recebido deve ficar entre 1 e 24 horas.', 'duração fora do limite na troca');
+  'P0001', 'A duração do plantão da troca deve ficar entre 1 e 24 horas.', 'duração fora do limite na troca');
 select throws_ok(
   $$ select public.register_personal_swap(pg_temp.s1(6), pg_temp.k('c1')::uuid, null,
        pg_temp.slot(6, 'day') || '{"startTime": "25:00", "hours": 6}'::jsonb) $$,

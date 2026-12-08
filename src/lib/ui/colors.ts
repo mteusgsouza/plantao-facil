@@ -3,7 +3,18 @@ import type { GroupColor, Period, ShiftKind, ShiftStatus, StaffingLevel } from '
 /** Nomes de tom semântico. Cada tom tem classes Tailwind: bg-X-soft, text-X-fg, border-X-border, bg-X (sólido),
  *  e utilitários prontos `.tone-X` (soft+fg+border) e `.tone-X-solid` definidos em globals.css. */
 export type Tone =
-  'day' | 'night' | 'swapped' | 'absent' | 'medical' | 'extra' | 'personal' | 'off' | 'ok' | 'warn' | 'critical';
+  | 'day'
+  | 'night'
+  | 'swapped'
+  | 'absent'
+  | 'medical'
+  | 'extra'
+  | 'personal'
+  | 'off'
+  | 'vacation'
+  | 'ok'
+  | 'warn'
+  | 'critical';
 
 export interface ToneClasses {
   /** soft bg + fg text + border (utilitário .tone-X) */
@@ -85,6 +96,14 @@ export const TONES: Record<Tone, ToneClasses> = {
     bg: 'bg-off-soft',
     border: 'border-off-border',
     dot: 'bg-off',
+  },
+  vacation: {
+    soft: 'tone-vacation',
+    solid: 'tone-vacation-solid',
+    text: 'text-vacation-fg',
+    bg: 'bg-vacation-soft',
+    border: 'border-vacation-border',
+    dot: 'bg-vacation',
   },
   ok: {
     soft: 'tone-ok',

@@ -5,7 +5,8 @@ import { Clock, Moon, Sun } from 'lucide-react';
 import { FormField } from '@/components/common/FormField';
 import { OptionCard } from '@/components/common/OptionCard';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { endOf, hhmmLabel, shiftWindow, startPresets } from '@/lib/schedule/startPresets';
+import { dutyPhrase } from '@/lib/schedule/dutyWindow';
+import { hhmmLabel, shiftWindow, startPresets } from '@/lib/schedule/startPresets';
 import { cn } from '@/lib/utils';
 import type { StartKind } from './scale';
 
@@ -51,8 +52,7 @@ function Summary({ start, hours }: { start: string; hours?: number }) {
   if (!start || !hours) return null;
   return (
     <p data-slot="start-picker-summary" className="text-sm text-muted-foreground num">
-      Plantão das {hhmmLabel(start)} às {hhmmLabel(endOf(start, hours))}
-      {hours >= 24 ? ` (${hours} h)` : ''}.
+      {dutyPhrase(start, hours)}.
     </p>
   );
 }

@@ -15,7 +15,7 @@ export interface SlotDraft {
 /** Durações oferecidas (horas). */
 export const SLOT_HOURS = [6, 8, 12, 24];
 
-interface PeriodStarts {
+export interface PeriodStarts {
   dayStart?: string;
   nightStart?: string;
 }

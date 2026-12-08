@@ -34,7 +34,7 @@ begin
     raise exception 'Contato não encontrado.' using errcode = 'P0001';
   end if;
   if p_received is null or jsonb_typeof(p_received) <> 'object' then
-    raise exception 'Informe o plantão que você recebe em troca.' using errcode = 'P0001';
+    raise exception 'Escolha o dia da troca.' using errcode = 'P0001';
   end if;
   v_note := public.clean_optional_note(p_note);
   v_o := public.personal_shift_lock(v_uid, p_shift);
@@ -52,14 +52,14 @@ begin
   begin
     v_date := (p_received ->> 'date')::date;
   exception when others then
-    raise exception 'Escolha o dia do plantão que você recebe.' using errcode = 'P0001';
+    raise exception 'Escolha o dia da troca.' using errcode = 'P0001';
   end;
   v_period := p_received ->> 'period';
   if v_date is null or v_period is null or v_period not in ('day', 'night') then
-    raise exception 'Escolha o dia e o turno do plantão que você recebe.' using errcode = 'P0001';
+    raise exception 'Escolha o dia e o turno da troca.' using errcode = 'P0001';
   end if;
   if date_trunc('month', v_date) <> date_trunc('month', v_o.starts_at at time zone v_tz) then
-    raise exception 'O plantão que você recebe precisa ser no mesmo mês do que você passou.' using errcode = 'P0001';
+    raise exception 'O dia da troca precisa ser no mesmo mês do seu plantão.' using errcode = 'P0001';
   end if;
 
   v_time := p_received ->> 'startTime';
@@ -72,7 +72,7 @@ begin
     if jsonb_typeof(p_received -> 'hours') is distinct from 'number'
        or (p_received ->> 'hours')::numeric <> round((p_received ->> 'hours')::numeric)
        or (p_received ->> 'hours')::int not between 1 and 24 then
-      raise exception 'A duração do plantão recebido deve ficar entre 1 e 24 horas.' using errcode = 'P0001';
+      raise exception 'A duração do plantão da troca deve ficar entre 1 e 24 horas.' using errcode = 'P0001';
     end if;
     v_hours := (p_received ->> 'hours')::int;
     v_start := (v_date + v_time::time) at time zone v_tz;

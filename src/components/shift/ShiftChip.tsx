@@ -1,8 +1,8 @@
 import { Moon, Repeat, Sun } from 'lucide-react';
 import { isStruck, markFor } from './shiftMarks';
-import { format } from 'date-fns';
 import type { ComponentProps } from 'react';
-import { formatRange } from '@/lib/format';
+import { isFullDayShift, shiftTimeLabel, shiftTurnLabel } from '@/lib/schedule/shiftTurn';
+import { FullDayChip } from './FullDayChip';
 import type { GroupColor, Period, Shift, ShiftKind, ShiftStatus } from '@/lib/types';
 import { groupColorVars, PERIOD_LABEL, PERIOD_TONE, STATUS_LABEL, TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
@@ -16,10 +16,8 @@ export interface ShiftChipProps extends Omit<ComponentProps<'span'>, 'children'>
   period?: Period;
   status?: ShiftStatus;
   kind?: ShiftKind;
-  /** 'time' = "07h–19h"; 'letter' = "D"/"N"; 'icon' = apenas ícone. Padrão: letter. */
+  /** 'time' = "07h–19h"; 'letter' = "D"/"N"; 'icon' e 'cell' = só ícone (+ marca). Padrão: letter. */
   label?: 'time' | 'letter' | 'icon' | 'cell';
-  /** Só para label='cell': início padrão do período no grupo ('HH:mm'). O horário só aparece se o plantão começar em outra hora. */
-  defaultStart?: string;
   /** 'period' (padrão): cor pelo turno. 'group': cor pelo grupo (`groupColor`); o ícone sol/lua marca o turno. */
   colorBy?: 'period' | 'group';
   groupColor?: GroupColor;
@@ -31,19 +29,23 @@ export interface ShiftChipProps extends Omit<ComponentProps<'span'>, 'children'>
 interface TextOptions {
   label: NonNullable<ShiftChipProps['label']>;
   shift?: ChipShift;
-  defaultStart?: string;
   period: Period;
 }
-/** Texto da pílula: horário ("07h–19h"), letra (D/N) ou nada. */
-function chipText({ label, shift, defaultStart, period }: TextOptions): string | null {
-  const odd = label === 'cell' && !!shift && !!defaultStart && format(shift.startsAt, 'HH:mm') !== defaultStart;
-  if (shift && (label === 'time' || odd)) return formatRange(shift.startsAt, shift.endsAt);
-  if (label === 'letter') return period === 'day' ? 'D' : 'N';
+/** Texto da pílula: horário ("07h–19h"), letra (D/N) ou nada. Na célula do mês só ícones: o horário fica na lista e no painel do dia. */
+function chipText({ label, shift, period }: TextOptions): string | null {
+  if (shift && label === 'time') return shiftTimeLabel(shift);
+  if (label === 'letter') return shift && isFullDayShift(shift) ? '24h' : period === 'day' ? 'D' : 'N';
   return null;
 }
 
-const ariaLabel = (p: Period, st: ShiftStatus, k: ShiftKind) =>
-  `${PERIOD_LABEL[p]}${st !== 'scheduled' ? ` · ${STATUS_LABEL[st]}` : ''}${k === 'extra' ? ' · Extra' : ''}`;
+const ariaLabel = (turn: string, st: ShiftStatus, k: ShiftKind) =>
+  `${turn}${st !== 'scheduled' ? ` · ${STATUS_LABEL[st]}` : ''}${k === 'extra' ? ' · Extra' : ''}`;
+
+/** Rótulo acessível: turno (ou "24h"), status, extra e "Passado adiante". */
+function chipAria(props: ShiftChipProps, m: Pick<ChipModel, 'period' | 'status' | 'kind' | 'givenAway'>) {
+  const turn = props.shift ? shiftTurnLabel(props.shift) : PERIOD_LABEL[m.period];
+  return `${ariaLabel(turn, m.status, m.kind)}${m.givenAway ? ' · Passado adiante' : ''}`;
+}
 
 interface ChipModel {
   period: Period;
@@ -69,20 +71,41 @@ function chipGroupVars({ colorBy, groupColor, status, givenAway }: GroupVarsOpti
 
 /** Resolve plantão/campos soltos em tudo o que a pílula precisa desenhar. */
 function resolveChip(props: ShiftChipProps): ChipModel {
-  const { shift, label = 'letter', defaultStart, colorBy = 'period', groupColor, givenAway = false } = props;
+  const { shift, label = 'letter', colorBy = 'period', groupColor, givenAway = false } = props;
   const period = shift?.period ?? props.period ?? 'day';
   const status = shift?.status ?? props.status ?? 'scheduled';
   const kind = shift?.kind ?? props.kind ?? 'regular';
+  const mark = givenAway ? null : markFor(status, kind);
   return {
     period,
     status,
     kind,
     struck: isStruck(status),
-    mark: givenAway ? null : markFor(status, kind),
+    mark,
     givenAway,
-    text: chipText({ label, shift, defaultStart, period }),
+    text: chipText({ label, shift, period }),
     // Folga aprovada: tom próprio (`off`), sem a cor do grupo.
     gv: chipGroupVars({ colorBy, groupColor, status, givenAway }),
+  };
+}
+
+/** Plantão de 24h ou mais em célula/ícone: usa o selo "24h" em vez do ícone sol/lua. */
+const isCompactFullDay = (p: ShiftChipProps) =>
+  !!p.shift && isFullDayShift(p.shift) && (p.label === 'cell' || p.label === 'icon');
+
+function fullDayProps(p: ShiftChipProps, aria: string) {
+  return {
+    shift: p.shift!,
+    colorBy: p.colorBy,
+    groupColor: p.groupColor,
+    classNames: p.classNames,
+    className: p.className,
+    style: p.style,
+    role: 'img' as const,
+    'aria-label': aria,
+    title: aria,
+    'data-status': p.shift!.status,
+    'data-kind': p.shift!.kind,
   };
 }
 
@@ -102,7 +125,7 @@ function toneClass({ gv, givenAway, status, period }: ToneOptions) {
   return gv ? undefined : TONES[status === 'day_off' ? 'off' : PERIOD_TONE[period]].soft;
 }
 
-/** Pílula compacta (label='cell': só ícone, + horário se fugir do padrão do grupo): cor por período (dia = âmbar / noite = índigo), ícone sol/lua e mini-ícone de status/kind. */
+/** Pílula compacta (label='cell': só ícone e marca): cor por período (dia = âmbar / noite = índigo), ícone sol/lua e mini-ícone de status/kind. */
 export function ShiftChip(allProps: ShiftChipProps) {
   const {
     /* eslint-disable @typescript-eslint/no-unused-vars -- campos consumidos por resolveChip; não devem ir ao DOM */
@@ -111,7 +134,6 @@ export function ShiftChip(allProps: ShiftChipProps) {
     status: _status,
     kind: _kind,
     label: _label,
-    defaultStart: _defaultStart,
     colorBy: _colorBy,
     groupColor: _groupColor,
     givenAway: _givenAway,
@@ -123,7 +145,8 @@ export function ShiftChip(allProps: ShiftChipProps) {
   } = allProps;
   const { period: p, status, kind, struck, mark, text, gv, givenAway } = resolveChip(allProps);
   const Icon = p === 'day' ? Sun : Moon;
-  const aria = givenAway ? `${ariaLabel(p, status, kind)} · Passado adiante` : ariaLabel(p, status, kind);
+  const aria = chipAria(allProps, { period: p, status, kind, givenAway });
+  if (isCompactFullDay(allProps) && !givenAway) return <FullDayChip {...fullDayProps(allProps, aria)} {...props} />;
   return (
     <span
       data-slot="shift-chip"
@@ -137,7 +160,7 @@ export function ShiftChip(allProps: ShiftChipProps) {
       style={gv ? { backgroundColor: gv.soft, color: gv.fg, borderColor: 'transparent', ...style } : style}
       {...props}
       className={cn(
-        'inline-flex h-[18px] min-w-0 items-center gap-0.5 rounded-full border px-1.5 text-[10px] leading-none font-semibold num',
+        'inline-flex h-[18px] max-w-full min-w-0 items-center gap-0.5 rounded-full border px-1.5 text-[10px] leading-none font-semibold num',
         toneClass({ gv: !!gv, givenAway, status, period: p }),
         (struck || status === 'day_off') && 'opacity-70',
         classNames.root,

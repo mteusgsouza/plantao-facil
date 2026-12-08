@@ -1,5 +1,7 @@
 import { startOfDay } from 'date-fns';
-import { formatHour, periodLabel } from '@/lib/format';
+import { periodLabel } from '@/lib/format';
+import { dutyWindow } from '@/lib/schedule/dutyWindow';
+import { FULL_DAY_HOURS } from '@/lib/schedule/shiftTurn';
 import type { Group, MockState, SchedulePattern } from '@/lib/types';
 import type { PreviewResult } from './computePreview';
 import {
@@ -35,7 +37,6 @@ const hhmmOf = (s: string) => {
   const [h, m] = s.split(':').map(Number);
   return (h ?? 0) * 60 + (m ?? 0);
 };
-const hourLabel = (mins: number) => formatHour(new Date(2000, 0, 1, Math.floor(mins / 60) % 24, mins % 60));
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function stepLabel(s: StepId, type: ScaleType | undefined) {
@@ -123,8 +124,10 @@ export function resolveShift(input: ShiftInput) {
     !!startTime && HHMM.test(startTime) && dutyHours >= 1 && dutyHours <= 48 && (!cycle || cycleValid(cycle));
   let shiftText = '';
   if (startTime && group) {
-    const start = hhmmOf(startTime);
-    shiftText = `${periodLabel(periodOf(group, startKind, startTime))} ${hourLabel(start)}–${hourLabel(start + dutyHours * 60)}`;
+    shiftText =
+      dutyHours >= FULL_DAY_HOURS
+        ? dutyWindow(startTime, dutyHours)
+        : `${periodLabel(periodOf(group, startKind, startTime))} · ${dutyWindow(startTime, dutyHours)}`;
   }
   return { startTime, dutyHours, shiftValid, shiftText };
 }

@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import { ShiftChip } from '@/components/shift/ShiftChip';
-import { dayLabel, formatRange } from '@/lib/format';
+import { dayLabel } from '@/lib/format';
+import { shiftTimeLabel } from '@/lib/schedule/shiftTurn';
 import type { Shift } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -29,7 +30,7 @@ export function ShiftLine({ shift, label, className, classNames, ...props }: Shi
         {dayLabel(shift.startsAt)}
       </span>
       <span data-slot="shift-line-time" className={cn('text-muted-foreground num', classNames?.time)}>
-        {formatRange(shift.startsAt, shift.endsAt)}
+        {shiftTimeLabel(shift)}
       </span>
       {label ? (
         <span data-slot="shift-line-label" className={cn('ml-auto text-xs text-muted-foreground', classNames?.label)}>

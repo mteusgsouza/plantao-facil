@@ -1,7 +1,7 @@
-import { addDays, differenceInCalendarDays, isValid, parseISO } from 'date-fns';
+import { addDays, differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
 import { isPersonalGroupId } from '../mock/selectors';
-import type { MockState, Shift } from '../types';
-import { canMarkPersonalDayOff } from './swaps';
+import type { MockState, PersonalVacation, Shift } from '../types';
+import { canMarkPersonalDayOff, swapFormError } from './swaps';
 
 /** Férias pessoais (P-09): no máximo este intervalo de uma vez. */
 export const VACATION_MAX_DAYS = 120;
@@ -61,4 +61,105 @@ export function vacationPlan(state: MockState, userId: string, range: VacationRa
     toMark: inRange.filter((s) => canMarkPersonalDayOff(s, now)),
     marked: inRange.filter((s) => s.kind === 'regular' && s.status === 'day_off'),
   };
+}
+
+/** Posição do dia dentro das férias: o calendário arredonda as pontas para a faixa ler como um período só. */
+export type VacationEdge = 'single' | 'start' | 'middle' | 'end';
+
+/** Quantos dias tem o período (inclusivo). */
+export const vacationDayCount = (v: Pick<PersonalVacation, 'from' | 'to'>): number =>
+  differenceInCalendarDays(day(v.to), day(v.from)) + 1;
+
+/** Todos os dias do período (`yyyy-MM-dd`), do primeiro ao último. */
+export const vacationDays = (v: Pick<PersonalVacation, 'from' | 'to'>): string[] =>
+  Array.from({ length: Math.max(vacationDayCount(v), 0) }, (_, i) => format(addDays(day(v.from), i), 'yyyy-MM-dd'));
+
+/** Férias que cobrem o dia `yyyy-MM-dd`, ou `undefined`. */
+export const vacationOnDay = (vacations: readonly PersonalVacation[], dayKey: string): PersonalVacation | undefined =>
+  vacations.find((v) => v.from <= dayKey && dayKey <= v.to);
+
+export function vacationEdge(v: Pick<PersonalVacation, 'from' | 'to'>, dayKey: string): VacationEdge {
+  if (v.from === v.to) return 'single';
+  if (dayKey === v.from) return 'start';
+  return dayKey === v.to ? 'end' : 'middle';
+}
+
+/** "Férias de 10/12 a 24/12 · 15 dias" (um dia só: "Férias em 10/12 · 1 dia"). */
+export function vacationLabel(v: Pick<PersonalVacation, 'from' | 'to'>): string {
+  const n = vacationDayCount(v);
+  const dm = (s: string) => format(day(s), 'dd/MM');
+  const span = v.from === v.to ? `em ${dm(v.from)}` : `de ${dm(v.from)} a ${dm(v.to)}`;
+  return `Férias ${span} · ${n} ${n === 1 ? 'dia' : 'dias'}`;
+}
+
+/** Férias que valem para a escala escolhida (`groupId` ausente = todas) e se encaixam inteiras no intervalo. */
+export function vacationsWithin(
+  vacations: readonly PersonalVacation[],
+  range: Pick<VacationRange, 'from' | 'to' | 'groupId'>,
+): PersonalVacation[] {
+  return vacations.filter((v) => v.groupId === range.groupId && v.from >= range.from && v.to <= range.to);
+}
+
+/**
+ * Férias bloqueiam plantão novo (C-11): extra pessoal ou plantão da troca num dia de férias da mesma escala (ou de
+ * férias de todas as escalas). Devolve o aviso, ou nada se o dia está livre. O banco confere o mesmo.
+ */
+export function vacationBlockError(
+  vacations: readonly PersonalVacation[],
+  dayKey: string,
+  groupId?: string,
+): string | undefined {
+  if (!dayKey) return undefined;
+  const hit = vacations.find((v) => (!v.groupId || v.groupId === groupId) && v.from <= dayKey && dayKey <= v.to);
+  return hit ? 'Esse dia está nas suas férias. Desfaça as férias para marcar plantão nele.' : undefined;
+}
+
+/** O que falta no diálogo de troca (plantão, contato, dia, mês) e, por último, se o dia da troca cai nas férias. */
+export function swapDialogError(input: {
+  shift?: Pick<Shift, 'startsAt' | 'groupId'>;
+  contactId?: string;
+  day: string;
+  vacations: readonly PersonalVacation[];
+}): string | undefined {
+  return swapFormError(input) ?? vacationBlockError(input.vacations, input.day, input.shift?.groupId);
+}
+
+export interface VacationChangePlan {
+  /** Folgas do período antigo que ficam de fora das novas datas: voltam a ser plantão. */
+  off: Shift[];
+  /** Plantões das novas datas que ainda não são folga: viram folga. */
+  on: Shift[];
+  error?: string;
+}
+
+/** Alterar as datas de férias já marcadas: o que deixa de ser folga e o que passa a ser (mesma escala). */
+export function vacationChangePlan(input: {
+  state: MockState;
+  userId: string;
+  vacation: PersonalVacation;
+  range: Pick<VacationRange, 'from' | 'to'>;
+  now: Date;
+}): VacationChangePlan {
+  const { state, userId, vacation, range, now } = input;
+  const next = vacationPlan(state, userId, { ...range, groupId: vacation.groupId }, now);
+  if (next.error) return { off: [], on: [], error: next.error };
+  const old = vacationPlan(state, userId, vacation, now);
+  const stays = new Set(next.marked.map((s) => s.id));
+  return { off: old.marked.filter((s) => !stays.has(s.id)), on: next.toMark };
+}
+
+/**
+ * Férias que ficaram com plantão sem folga (ex.: a escala mudou depois de marcar): para cada uma, os plantões que
+ * precisam virar folga. Só olha as férias que valem para `groupId` (as dela e as de todas as escalas).
+ */
+export function vacationGaps(
+  state: MockState,
+  userId: string,
+  groupId: string,
+  now: Date,
+): { vacation: PersonalVacation; onIds: string[] }[] {
+  return state.vacations
+    .filter((v) => !v.groupId || v.groupId === groupId)
+    .map((vacation) => ({ vacation, onIds: vacationPlan(state, userId, vacation, now).toMark.map((s) => s.id) }))
+    .filter((g) => g.onIds.length > 0);
 }

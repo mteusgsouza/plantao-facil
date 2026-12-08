@@ -13,12 +13,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { formatDayLong, formatShiftWhen } from '@/lib/format';
+import { formatDayLong } from '@/lib/format';
+import { shiftWhenLabel } from '@/lib/schedule/shiftTurn';
 import { useMockStore } from '@/lib/mock/store';
-import { initialSlotDraft, isSlotReady, slotPayload, withPeriod } from '@/lib/personal/slot';
-import { isSameSwapMonth, swapCandidates, swapMonthBounds } from '@/lib/personal/swaps';
+import { initialSlotDraft, isSlotReady, slotPayload } from '@/lib/personal/slot';
+import { draftForShift, swapCandidates, swapMonthBounds } from '@/lib/personal/swaps';
 import type { Shift } from '@/lib/types';
+import { swapDialogError } from '@/lib/personal/vacation';
 import { useBusy } from '@/lib/ui/useBusy';
+import { cn } from '@/lib/utils';
 import { ContactDialog } from './ContactDialog';
 import { ContactPicker } from './ContactPicker';
 import { PersonalSlotFields } from './PersonalSlotFields';
@@ -54,7 +57,7 @@ function ShiftChoice({
   const several = new Set(shifts.map((s) => s.groupId)).size > 1;
   return (
     <section data-slot="swap-shift-choice" className="flex flex-col gap-2">
-      <p className="text-sm font-medium">Qual plantão seu você passou adiante?</p>
+      <p className="text-sm font-medium">Qual plantão você trocou?</p>
       <SwapShiftPicker
         shifts={shifts}
         value={value}
@@ -77,14 +80,13 @@ function SwapForm({ shift: fixedShift, receivedDate, onDone }: FormProps) {
   const [draft, setDraft] = useState(() => initialSlotDraft(receivedDate ?? '', groupOf(shift)));
   const [note, setNote] = useState('');
   const bounds = shift ? swapMonthBounds(shift) : undefined;
-  const ready = !!contactId && !!shift && isSlotReady(draft) && isSameSwapMonth(shift, draft.date);
+  const missing = swapDialogError({ shift, contactId, day: draft.date, vacations: state.vacations });
+  const ready = !missing && !!shift && isSlotReady(draft);
 
   const pick = (id: string) => {
     setShiftId(id);
     const next = candidates.find((s) => s.id === id);
-    const g = groupOf(next);
-    // Outro plantão pode ser de outro mês: o dia recebido escolhido antes deixa de valer.
-    setDraft((d) => ({ ...withPeriod(d, d.period, g), date: next && isSameSwapMonth(next, d.date) ? d.date : '' }));
+    setDraft((d) => draftForShift(d, next, groupOf(next)));
   };
   const submit = () =>
     void run(async () => {
@@ -116,16 +118,21 @@ function SwapForm({ shift: fixedShift, receivedDate, onDone }: FormProps) {
           draft={draft}
           onChange={setDraft}
           group={groupOf(shift)}
-          dateLabel="Dia do plantão que você recebe"
+          dateLabel="Dia da troca"
           dateMin={bounds?.min}
           dateMax={bounds?.max}
           dateLocked={!!receivedDate || !shift}
-          summaryLabel="Você recebe o plantão"
+          summaryLabel="Plantão da troca"
         />
         <FormField
           label="Anotação (opcional)"
           inputProps={{ value: note, maxLength: 200, onChange: (e) => setNote(e.target.value) }}
         />
+        {missing ? (
+          <p data-slot="register-swap-missing" role="status" className="text-sm text-muted-foreground">
+            {missing}
+          </p>
+        ) : null}
       </div>
       <DialogFooter>
         <Button className="h-11" disabled={busy || !ready} onClick={submit}>
@@ -146,19 +153,19 @@ export function RegisterSwapDialog({ shift, receivedDate, open, onOpenChange, cl
   const none = swapCandidates({ state, userId: currentUserId, now, shift, receivedDate }).length === 0;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-slot="register-swap-dialog" className={className}>
+      <DialogContent data-slot="register-swap-dialog" className={cn('max-h-[90dvh] overflow-y-auto', className)}>
         <DialogHeader>
           <DialogTitle>Registrar troca</DialogTitle>
           <DialogDescription>
             {shift
-              ? `Plantão de ${formatShiftWhen(shift.startsAt, shift.endsAt)}. O dia que você recebe tem de ser no mesmo mês. `
+              ? `Plantão de ${shiftWhenLabel(shift)}. O dia da troca tem de ser no mesmo mês. `
               : receivedDate
-                ? `Você recebe o plantão de ${formatDayLong(parseISO(receivedDate))}. `
+                ? `Troca para ${formatDayLong(parseISO(receivedDate))}. `
                 : ''}
             Aqui é só o seu registro: ninguém é avisado.
           </DialogDescription>
         </DialogHeader>
-        {open && none ? <p className="text-sm text-muted-foreground">Você não tem plantão a passar adiante.</p> : null}
+        {open && none ? <p className="text-sm text-muted-foreground">Você não tem plantão para trocar.</p> : null}
         {open && !none ? (
           <SwapForm shift={shift} receivedDate={receivedDate} onDone={() => onOpenChange(false)} />
         ) : null}

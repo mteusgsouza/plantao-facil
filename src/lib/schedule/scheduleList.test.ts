@@ -55,7 +55,7 @@ describe('buildScheduleList', () => {
       ['gn', 'team', 'empty'],
       ['gp', 'personal', 'active'],
     ]);
-    expect(list[0]!.summary).toBe('12x36 · 07h–19h');
+    expect(list[0]!.summary).toBe('12x36 · das 07h às 19h');
     expect(list[1]!.summary).toBe('Só gerência (sem plantão)');
     expect(list[2]!.summary).toBe('Sem escala cadastrada');
     expect(list[3]).toMatchObject({ name: 'Hospital X', badge: PERSONAL_BADGE });

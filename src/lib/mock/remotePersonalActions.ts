@@ -6,7 +6,11 @@ import {
   endPersonalScheduleRemote,
   registerPersonalSwapRemote,
   setPersonalDayOffRemote,
-  setPersonalDaysOffRemote,
+  markPersonalVacationRemote,
+  undoPersonalVacationRemote,
+  changePersonalVacationRemote,
+  type VacationChangeInput,
+  type VacationRemoteInput,
   addPersonalExtraRemote,
   removePersonalExtraRemote,
   type PersonalExtraSlot,
@@ -18,7 +22,10 @@ import {
 import { extraIdOfShiftId } from '../groups/mergeExtras';
 import type { ApiResult } from '../groups/rpc';
 import type { GroupColor, MockState, PatternDraft } from '../types';
+import { now } from '../clock';
+import { vacationGaps } from '../personal/vacation';
 import { nextColor } from './actions/groups';
+import { CURRENT_USER_ID } from './emptyState';
 import type { ActionResult } from './persist';
 
 export interface RemotePersonalDeps {
@@ -82,8 +89,19 @@ export function createRemotePersonalActions(d: RemotePersonalDeps) {
       return { groupId: r.data.groupId };
     },
 
-    savePersonalSchedule: (groupId: string, pattern: PatternDraft): Promise<ActionResult> =>
-      guarded(() => setPersonalScheduleRemote(groupId, pattern)),
+    savePersonalSchedule: async (groupId: string, pattern: PatternDraft): Promise<ActionResult> => {
+      const r = await guarded(() => setPersonalScheduleRemote(groupId, pattern));
+      if (!r.ok) return r;
+      // Férias já marcadas valem para a escala nova: os plantões dela que caem no período viram folga (C-11).
+      const gaps = vacationGaps(d.getState(), CURRENT_USER_ID, groupId, now());
+      if (!gaps.length) return r;
+      for (const g of gaps) {
+        const done = await changePersonalVacationRemote({ ...g.vacation, offIds: [], onIds: g.onIds });
+        if (!done.ok) return { ok: false, error: `Escala salva, mas as férias não foram aplicadas: ${done.error}` };
+      }
+      await d.refresh();
+      return r;
+    },
 
     endPersonalSchedule: (groupId: string): Promise<ActionResult> => guarded(() => endPersonalScheduleRemote(groupId)),
 
@@ -93,8 +111,14 @@ export function createRemotePersonalActions(d: RemotePersonalDeps) {
     setPersonalDayOff: (shiftId: string, on: boolean): Promise<ActionResult> =>
       guarded(() => setPersonalDayOffRemote(shiftId, on)),
 
-    setPersonalDaysOff: (shiftIds: string[], on: boolean): Promise<ActionResult> =>
-      shiftIds.length ? guarded(() => setPersonalDaysOffRemote(shiftIds, on)) : Promise.resolve(OK),
+    markPersonalVacation: (input: VacationRemoteInput): Promise<ActionResult> =>
+      guarded(() => markPersonalVacationRemote(input)),
+
+    undoPersonalVacation: (input: VacationRemoteInput): Promise<ActionResult> =>
+      guarded(() => undoPersonalVacationRemote(input)),
+
+    changePersonalVacation: (input: VacationChangeInput): Promise<ActionResult> =>
+      guarded(() => changePersonalVacationRemote(input)),
 
     addPersonalExtra: (groupId: string, slot: PersonalExtraSlot): Promise<ActionResult> =>
       guarded(() => addPersonalExtraRemote(groupId, slot)),

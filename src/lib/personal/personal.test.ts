@@ -18,6 +18,8 @@ import {
   personalSwapOf,
   swapMonthBounds,
   swapCandidates,
+  draftForShift,
+  swapFormError,
   swapReceivedError,
   upcomingSwappableShifts,
   swappableShiftsInMonth,
@@ -146,6 +148,19 @@ describe('troca pessoal no mesmo mês', () => {
     expect(swapReceivedError(dez10, '')).toMatch(/Escolha o dia/);
     expect(swapReceivedError(dez10, '2027-01-02')).toMatch(/mesmo mês/);
     expect(swapReceivedError(dez10, '2026-12-12')).toBeUndefined();
+  });
+
+  it('draftForShift mantém o dia só no mesmo mês e volta o início ao padrão', () => {
+    const d = { date: '2026-12-12', period: 'night' as const, start: '21:00', hours: 12 };
+    expect(draftForShift(d, dez10, { nightStart: '20:00' })).toEqual({ ...d, start: '20:00' });
+    expect(draftForShift({ ...d, date: '2027-01-02' }, dez10).date).toBe('');
+    expect(draftForShift(d, undefined).date).toBe('');
+  });
+  it('swapFormError pede o contato depois do plantão', () => {
+    expect(swapFormError({ day: '2026-12-12' })).toMatch(/Escolha o plantão/);
+    expect(swapFormError({ shift: dez10, day: '2026-12-12' })).toMatch(/com quem você trocou/);
+    expect(swapFormError({ shift: dez10, contactId: 'c1', day: '' })).toMatch(/Escolha o dia/);
+    expect(swapFormError({ shift: dez10, contactId: 'c1', day: '2026-12-12' })).toBeUndefined();
   });
 
   it('swappableShiftsInMonth lista só plantões pessoais ativos do mês, em ordem', () => {

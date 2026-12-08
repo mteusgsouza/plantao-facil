@@ -1,7 +1,9 @@
 'use client';
 
+import { format } from 'date-fns';
 import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { useMockStore } from '@/lib/mock/store';
+import { vacationEdge, vacationOnDay } from '@/lib/personal/vacation';
 import type { GivenAway } from '@/lib/schedule/givenAway';
 import type { PersonalEvent, Shift } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -36,6 +38,13 @@ export function MyMonthSection({
 }: MyMonthSectionProps) {
   const { state } = useMockStore();
   const groupOf = (id: string) => state.groups.find((g) => g.id === id);
+  // Férias (P-09): todo dia do período ganha o fundo, tenha plantão ou não.
+  const vacationData = (date: Date) => {
+    // As férias guardam `yyyy-MM-dd`; `dayKey` é a chave interna dos mapas do calendário (outro formato).
+    const key = format(date, 'yyyy-MM-dd');
+    const v = vacationOnDay(state.vacations, key);
+    return v ? { 'data-vacation': vacationEdge(v, key) } : undefined;
+  };
   return (
     <div
       data-slot="my-month-section"
@@ -47,6 +56,7 @@ export function MyMonthSection({
         onMonthChange={onMonthChange}
         selected={selected}
         onSelectDay={onSelectDay}
+        getDayData={vacationData}
         getDayMarks={(date) =>
           buildDayMarks(shiftsByDay.get(dayKey(date)) ?? [], !!eventsByDay.get(dayKey(date))?.length, groupOf)
         }

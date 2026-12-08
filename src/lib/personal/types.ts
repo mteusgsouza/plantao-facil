@@ -21,6 +21,13 @@ export interface PersonalContact {
   color: GroupColor;
   icon: ContactIcon;
 }
+/** Período de férias da escala pessoal (P-09): `yyyy-MM-dd` inclusivo; `groupId` ausente = todas as escalas pessoais. */
+export interface PersonalVacation {
+  id: string;
+  from: string;
+  to: string;
+  groupId?: string;
+}
 /** Troca registrada pela própria pessoa na escala pessoal (sem pedido nem aceite). `contactId` ausente = contato apagado. */
 export interface PersonalSwap {
   id: string;

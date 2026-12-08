@@ -5,7 +5,9 @@ import { Moon, Repeat, Sun } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { ShiftStatusBadge, StatusBadge } from '@/components/common/StatusBadge';
 import { UserAvatar } from '@/components/common/UserAvatar';
-import { formatDayShort, formatRange, firstName, periodLabel } from '@/lib/format';
+import { formatDayShort, firstName } from '@/lib/format';
+import { shiftTimeLabel, shiftTurnLabel } from '@/lib/schedule/shiftTurn';
+import { TurnIcon } from './TurnIcon';
 import { hasPendingLeave } from '@/lib/mock/requestSelectors';
 import { groupById, userById } from '@/lib/mock/selectors';
 import { doubleFor } from '@/lib/schedule/doubles';
@@ -113,7 +115,6 @@ export function ShiftCard({
   ...props
 }: ShiftCardProps) {
   const { group, dbl, swapText, leavePending, coworkers } = useShiftCardData(shift, showCoworkers);
-  const Icon = shift.period === 'day' ? Sun : Moon;
 
   const body = (
     <div
@@ -138,7 +139,7 @@ export function ShiftCard({
           classNames.icon,
         )}
       >
-        <Icon className="size-5" aria-hidden />
+        <TurnIcon shift={shift} className="size-5" aria-hidden />
       </div>
       <div className="min-w-0 flex-1">
         <div
@@ -146,12 +147,12 @@ export function ShiftCard({
           className={cn('flex flex-wrap items-center gap-x-2 gap-y-1', classNames.header)}
         >
           <span className="font-medium">{formatDayShort(shift.startsAt)}</span>
-          <span className="text-sm text-muted-foreground num">{formatRange(shift.startsAt, shift.endsAt)}</span>
+          <span className="text-sm text-muted-foreground num">{shiftTimeLabel(shift)}</span>
           <ShiftStatusBadge status={shift.status} kind={shift.kind} />
           <ShiftCardFlags dblHours={dbl?.hours} leavePending={leavePending} />
         </div>
         <div data-slot="shift-card-meta" className={cn('mt-0.5 text-sm text-muted-foreground', classNames.meta)}>
-          {periodLabel(shift.period)}
+          {shiftTurnLabel(shift)}
           {showGroup && group ? ` · ${group.name}` : ''}
         </div>
         {swapText ? <SwapNote text={swapText} className={classNames.swap} /> : null}

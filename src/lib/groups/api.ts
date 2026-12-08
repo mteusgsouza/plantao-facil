@@ -7,7 +7,7 @@ import type { Group, PatternDraft, Role } from '../types';
 import { selectLeaveRequests, selectShiftAbsences } from './absencesApi';
 import { selectExtraOffers, selectExtraShifts } from './extrasApi';
 import { selectNotificationPrefs, selectNotifications } from './notificationsApi';
-import { selectPersonalContacts, selectPersonalSwaps } from './personalApi';
+import { selectPersonalContacts, selectPersonalSwaps, selectPersonalVacations } from './personalApi';
 import { callRpc, fail, type ApiResult } from './rpc';
 import { expireSwapRequestsRemote, selectShiftOverrides, selectSwapRequests } from './swapsApi';
 import type {
@@ -21,6 +21,7 @@ import type {
   NotificationPrefsRow,
   NotificationRow,
   PersonalContactRow,
+  PersonalVacationRow,
   PersonalSwapRow,
   PatternRequestRow,
   PatternRow,
@@ -87,7 +88,7 @@ export async function fetchSnapshot(): Promise<ApiResult<RemoteSnapshot>> {
   const sb = supabaseBrowser();
   const since = windowStart(now()).toISOString();
   void expireSwapRequestsRemote();
-  const [g, m, j, sp, pr, p, pe, ov, sw, ab, lv, ex, eo, nt, np, pc, ps] = await Promise.all([
+  const [g, m, j, sp, pr, p, pe, ov, sw, ab, lv, ex, eo, nt, np, pc, ps, pv] = await Promise.all([
     sb.from('groups').select('*'),
     sb.from('group_members').select('group_id, user_id, role, on_duty'),
     sb.from('group_join_requests').select('*'),
@@ -105,8 +106,9 @@ export async function fetchSnapshot(): Promise<ApiResult<RemoteSnapshot>> {
     selectNotificationPrefs(),
     selectPersonalContacts(),
     selectPersonalSwaps(),
+    selectPersonalVacations(),
   ]);
-  const failed = [g, m, j, sp, pr, p, pe, ov, sw, ab, lv, ex, eo, nt, np, pc, ps].find((r) => r.error);
+  const failed = [g, m, j, sp, pr, p, pe, ov, sw, ab, lv, ex, eo, nt, np, pc, ps, pv].find((r) => r.error);
   if (failed) return fail(failed.error);
   const rows = <T>(r: { data: unknown }) => (r.data ?? []) as T[];
   return {
@@ -129,6 +131,7 @@ export async function fetchSnapshot(): Promise<ApiResult<RemoteSnapshot>> {
       notificationPrefs: (np.data as NotificationPrefsRow | null) ?? null,
       personalContacts: rows<PersonalContactRow>(pc),
       personalSwaps: rows<PersonalSwapRow>(ps),
+      personalVacations: rows<PersonalVacationRow>(pv),
     },
   };
 }
