@@ -84,27 +84,23 @@ describe('ações simples (guarded)', () => {
 });
 
 describe('registerPersonalSwap', () => {
-  it('aprima a nota e manda received nulo por padrão', async () => {
+  it('aprima a nota e repassa o plantão recebido com início e duração', async () => {
     mocked.registerPersonalSwapRemote.mockResolvedValue(ok('ps'));
     const { actions, refresh } = setup();
-    await actions.registerPersonalSwap({ shiftId: 's', contactId: 'c', note: '  oi ' });
+    const received = { date: '2026-12-10', period: 'day' as const, startTime: '08:00', hours: 6 };
+    await actions.registerPersonalSwap({ shiftId: 's', contactId: 'c', note: '  oi ', received });
     expect(mocked.registerPersonalSwapRemote).toHaveBeenCalledWith({
       shiftId: 's',
       contactId: 'c',
       note: 'oi',
-      received: null,
+      received,
     });
-    await actions.registerPersonalSwap({
-      shiftId: 's',
-      contactId: 'c',
-      note: '   ',
-      received: { date: '2026-12-10', period: 'day' },
-    });
+    await actions.registerPersonalSwap({ shiftId: 's', contactId: 'c', note: '   ', received });
     expect(mocked.registerPersonalSwapRemote).toHaveBeenLastCalledWith({
       shiftId: 's',
       contactId: 'c',
       note: null,
-      received: { date: '2026-12-10', period: 'day' },
+      received,
     });
     expect(refresh).toHaveBeenCalledTimes(2);
   });

@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { startOfMonth } from 'date-fns';
-import { CalendarPlus } from 'lucide-react';
+import { CalendarPlus, Repeat } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { PersonalOverlapNotices } from '@/components/personal/PersonalOverlapNotices';
-import { buttonVariants } from '@/components/ui/button';
+import { RegisterSwapDialog } from '@/components/personal/RegisterSwapDialog';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { upcomingSwappableShifts } from '@/lib/personal/swaps';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { patternRequestForUser } from '@/lib/mock/requestSelectors';
 import { groupsForUser, isOnDutyIn, teamGroupsForUser } from '@/lib/mock/selectors';
@@ -41,6 +43,8 @@ function MyCalendarBody({ className, ...props }: React.ComponentProps<'div'>) {
   const [month, setMonth] = useState(() => startOfMonth(now));
   const [selected, setSelected] = useState<Date>(() => now);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [swapOpen, setSwapOpen] = useState(false);
+  const canSwap = upcomingSwappableShifts(state, currentUserId, now).length > 0;
 
   const groups = groupsForUser(state, currentUserId);
   const groupFilter = filter === 'all' || groups.some((g) => g.id === filter) ? filter : 'all';
@@ -117,6 +121,12 @@ function MyCalendarBody({ className, ...props }: React.ComponentProps<'div'>) {
             <Link href="/agenda" className={cn(buttonVariants({ variant: 'outline' }), 'h-11')}>
               <CalendarPlus aria-hidden /> Adicionar compromisso
             </Link>
+            {canSwap ? (
+              <Button variant="outline" className="h-11" onClick={() => setSwapOpen(true)}>
+                <Repeat aria-hidden /> Registrar troca
+              </Button>
+            ) : null}
+            <RegisterSwapDialog open={swapOpen} onOpenChange={setSwapOpen} />
           </>
         )}
 

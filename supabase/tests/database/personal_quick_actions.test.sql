@@ -125,7 +125,7 @@ select lives_ok($$ select public.remove_personal_extra(pg_temp.k('ex1')::uuid) $
 select ok(not pg_temp.overlap(pg_temp.at(3, '08:00'), pg_temp.at(3, '09:00')), 'extra: tirado, o horário fica livre');
 insert into public.personal_contacts (name) values ('Beto');
 select set_config('t.sw', public.register_personal_swap(pg_temp.s1(6),
-  (select id from public.personal_contacts limit 1), null, pg_temp.slot(7, 'day'))::text, true);
+  (select id from public.personal_contacts limit 1), null, pg_temp.slot(6, 'day'))::text, true);
 select throws_ok(
   format('select public.remove_personal_extra(%L::uuid)', pg_temp.received_of(pg_temp.k('sw')::uuid)),
   'P0001', 'Esse plantão veio de uma troca. Desfaça a troca para tirá-lo.', 'extra: o recebido em troca não sai por aqui');

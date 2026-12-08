@@ -5,7 +5,7 @@
 --   Grupo Um, Ana (equipe): 19h–07h em D+1, D+3, D+5...
 begin;
 
-select plan(116);
+select plan(122);
 
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
 select '00000000-0000-0000-0000-000000000000', u.id::uuid, 'authenticated', 'authenticated', u.email,
@@ -215,7 +215,7 @@ select is((select name from public.personal_contacts where id = pg_temp.k('c1'):
 -- Troca pessoal (registrada pela própria pessoa, com contato e contrapartida)
 -- ---------------------------------------------------------------------------------------------
 select set_config('t.sw1',
-  public.register_personal_swap(pg_temp.s1(4), pg_temp.k('c1')::uuid, 'troca combinada', pg_temp.slot(5, 'day'))::text, true);
+  public.register_personal_swap(pg_temp.s1(4), pg_temp.k('c1')::uuid, 'troca combinada', pg_temp.slot(4, 'day') || '{"startTime": "08:00", "hours": 6}'::jsonb)::text, true);
 select is(pg_temp.status_of(pg_temp.s1(4)), 'given_away', 'o plantão passado adiante vira given_away');
 select is((select contact_id from public.personal_swaps where id = pg_temp.k('sw1')::uuid), pg_temp.k('c1')::uuid,
   'a troca guarda o contato');
@@ -225,31 +225,51 @@ select is((select count(*) from public.extra_shifts
 select is((select count(*) from public.extra_assignments
             where group_id = pg_temp.k('gp1')::uuid and user_id = pg_temp.ana()::uuid and status = 'accepted'), 1::bigint,
   '...já aceito pela própria pessoa');
-select is(pg_temp.overlap(pg_temp.at(4, '08:00'), pg_temp.at(4, '09:00')), false,
+select is(pg_temp.overlap(pg_temp.at(4, '15:00'), pg_temp.at(4, '16:00')), false,
   'o plantão passado adiante deixa de bloquear o horário');
-select is(pg_temp.overlap(pg_temp.at(5, '08:00'), pg_temp.at(5, '09:00')), true,
+select is(pg_temp.overlap(pg_temp.at(4, '09:00'), pg_temp.at(4, '10:00')), true,
   'o plantão recebido passa a bloquear o horário');
+select is((select count(*) from public.extra_shifts
+            where group_id = pg_temp.k('gp1')::uuid and starts_at = pg_temp.at(4, '08:00') and ends_at = pg_temp.at(4, '14:00')),
+  1::bigint, 'o recebido guarda o início e a duração escolhidos');
 select is(pg_temp.notif_count(pg_temp.s1(4), pg_temp.at(4, '00:00'), pg_temp.at(4, '23:00')), 0,
   'o plantão passado adiante sai dos lembretes');
 select is(pg_temp.notifs_in(pg_temp.k('gp1')::uuid), 0, 'a troca pessoal não avisa ninguém');
 
 -- Sobreposição bloqueia a troca (com plantão próprio e com o Grupo Um) e nada fica gravado.
 select throws_like(
-  $$ select public.register_personal_swap(pg_temp.s1(6), pg_temp.k('c1')::uuid, null, pg_temp.slot(2, 'day')) $$,
+  $$ select public.register_personal_swap(pg_temp.s1(8), pg_temp.k('c1')::uuid, null, pg_temp.slot(8, 'night')) $$,
   'Você já tem plantão nesse horário%', 'recebido que bate com plantão pessoal é recusado');
 select throws_like(
-  $$ select public.register_personal_swap(pg_temp.s1(6), pg_temp.k('c1')::uuid, null, pg_temp.slot(3, 'night')) $$,
+  $$ select public.register_personal_swap(pg_temp.s1(6), pg_temp.k('c1')::uuid, null, pg_temp.slot(6, 'day') || '{"startTime": "03:00", "hours": 6}'::jsonb) $$,
   'Você já tem plantão nesse horário%', 'recebido que bate com plantão do grupo é recusado');
 select is(pg_temp.status_of(pg_temp.s1(6)), 'scheduled', 'a recusa não deixa o plantão alterado');
 select throws_ok(
-  $$ select public.register_personal_swap(pg_temp.s1(4), pg_temp.k('c1')::uuid) $$,
+  $$ select public.register_personal_swap(pg_temp.s1(4), pg_temp.k('c1')::uuid, null, pg_temp.slot(4, 'day')) $$,
   'P0001', 'Esse plantão já foi trocado.', 'plantão já trocado não troca de novo');
 select throws_ok(
-  $$ select public.register_personal_swap(pg_temp.s1(6), pg_temp.k('cb')::uuid) $$,
+  $$ select public.register_personal_swap(pg_temp.s1(6), pg_temp.k('cb')::uuid, null, pg_temp.slot(6, 'day')) $$,
   'P0001', 'Contato não encontrado.', 'contato de outra pessoa não vale');
 select throws_ok(
   $$ select public.register_personal_swap(pg_temp.s1(6), pg_temp.k('c1')::uuid, null, '{"date":"2026-13-45","period":"day"}'::jsonb) $$,
   'P0001', 'Escolha o dia do plantão que você recebe.', 'dia inválido na contrapartida');
+select throws_ok(
+  $$ select public.register_personal_swap(pg_temp.s1(6), pg_temp.k('c1')::uuid) $$,
+  'P0001', 'Informe o plantão que você recebe em troca.', 'troca sem plantão recebido é recusada');
+select throws_ok(
+  format($f$ select public.register_personal_swap(pg_temp.s1(6), pg_temp.k('c1')::uuid, null,
+    jsonb_build_object('date', %L, 'period', 'day')) $f$,
+    to_char((date_trunc('month', pg_temp.at(6, '07:00') at time zone 'America/Sao_Paulo') + interval '1 month')::date, 'YYYY-MM-DD')),
+  'P0001', 'O plantão que você recebe precisa ser no mesmo mês do que você passou.', 'recebido em outro mês é recusado');
+select throws_ok(
+  $$ select public.register_personal_swap(pg_temp.s1(6), pg_temp.k('c1')::uuid, null,
+       pg_temp.slot(6, 'day') || '{"startTime": "08:00", "hours": 30}'::jsonb) $$,
+  'P0001', 'A duração do plantão recebido deve ficar entre 1 e 24 horas.', 'duração fora do limite na troca');
+select throws_ok(
+  $$ select public.register_personal_swap(pg_temp.s1(6), pg_temp.k('c1')::uuid, null,
+       pg_temp.slot(6, 'day') || '{"startTime": "25:00", "hours": 6}'::jsonb) $$,
+  'P0001', 'Horário de início inválido.', 'horário inválido na troca');
+select is(pg_temp.status_of(pg_temp.s1(6)), 'scheduled', 'as recusas não alteram o plantão');
 select throws_ok(
   $$ select public.set_personal_day_off(pg_temp.s1(4), true) $$,
   'P0001', 'Esse plantão foi trocado. Desfaça a troca antes.', 'folga não vale em plantão trocado');
@@ -257,19 +277,20 @@ select throws_ok(
   $$ select public.set_shift_absence(pg_temp.s1(4), 'medical_leave') $$,
   'P0001', 'Esse plantão não está ativo.', 'atestado não vale em plantão trocado');
 
--- Troca sem contrapartida (só cobertura) em outro plantão.
-select set_config('t.sw2', public.register_personal_swap(pg_temp.s1(6), pg_temp.k('c1')::uuid)::text, true);
-select is(pg_temp.status_of(pg_temp.s1(6)), 'given_away', 'troca sem contrapartida também vale');
-select is((select received_extra_id is null from public.personal_swaps where id = pg_temp.k('sw2')::uuid), true,
-  '...e não cria plantão recebido');
+-- Segunda troca, em outro plantão, com o recebido no mesmo dia e duração de 8h.
+select set_config('t.sw2', public.register_personal_swap(pg_temp.s1(6), pg_temp.k('c1')::uuid, null,
+  pg_temp.slot(6, 'day') || '{"startTime": "08:00", "hours": 8}'::jsonb)::text, true);
+select is(pg_temp.status_of(pg_temp.s1(6)), 'given_away', 'outra troca com contrapartida vale');
+select is((select received_extra_id is not null from public.personal_swaps where id = pg_temp.k('sw2')::uuid), true,
+  '...e cria o plantão recebido');
 
 -- Lembretes: o plantão pessoal gera lembrete com o nome da escala; o passado adiante não; o recebido sim.
 select pg_temp.gen_reminders(interval '10 days');
 select is(pg_temp.reminders(pg_temp.s1(8)), 1, 'plantão pessoal gera lembrete');
 select ok(pg_temp.reminder_body(pg_temp.s1(8)) like '%Hospital X', 'o lembrete traz o nome da escala pessoal');
 select is(pg_temp.reminders(pg_temp.s1(4)), 0, 'plantão passado adiante não gera lembrete');
-select is(pg_temp.reminders(pg_temp.s1(6)), 0, 'cobertura (sem contrapartida) também não');
-select is(pg_temp.rx_reminders(pg_temp.k('gp1')::uuid), 1, 'plantão recebido em troca gera lembrete');
+select is(pg_temp.reminders(pg_temp.s1(6)), 0, 'o outro plantão trocado também não');
+select is(pg_temp.rx_reminders(pg_temp.k('gp1')::uuid), 2, 'plantões recebidos em troca geram lembrete');
 
 -- ---------------------------------------------------------------------------------------------
 -- Privacidade (V-08): ninguém vê escala, plantões, extras, trocas nem contatos pessoais
@@ -308,11 +329,11 @@ select throws_ok(
 select pg_temp.act(pg_temp.ana());
 select public.undo_personal_swap(pg_temp.k('sw1')::uuid);
 select is(pg_temp.status_of(pg_temp.s1(4)), 'scheduled', 'desfazer a troca devolve o plantão');
-select is((select count(*) from public.extra_shifts where group_id = pg_temp.k('gp1')::uuid), 0::bigint,
-  '...e tira o plantão recebido');
+select is((select count(*) from public.extra_shifts where group_id = pg_temp.k('gp1')::uuid), 1::bigint,
+  '...e tira o plantão recebido (sobra só o da outra troca)');
 select is((select count(*) from public.personal_swaps where id = pg_temp.k('sw1')::uuid), 0::bigint,
   '...e apaga o registro da troca');
-select is(pg_temp.overlap(pg_temp.at(4, '08:00'), pg_temp.at(4, '09:00')), true, '...e o plantão volta a bloquear');
+select is(pg_temp.overlap(pg_temp.at(4, '15:00'), pg_temp.at(4, '16:00')), true, '...e o plantão volta a bloquear');
 
 -- Apagar o contato mantém a troca registrada (contato nulo).
 delete from public.personal_contacts where id = pg_temp.k('c1')::uuid;
