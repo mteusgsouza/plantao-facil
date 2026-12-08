@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { addDays, parseISO } from 'date-fns';
-import { ChevronRight, Moon, Repeat, Sun } from 'lucide-react';
+import { ChevronRight, Repeat } from 'lucide-react';
 import { ShiftStatusBadge } from '@/components/common/StatusBadge';
 import { UserAvatar } from '@/components/common/UserAvatar';
-import { firstName, formatRange, periodLabel } from '@/lib/format';
+import { firstName } from '@/lib/format';
+import { shiftTimeLabel, shiftTurnLabel } from '@/lib/schedule/shiftTurn';
+import { TurnIcon } from '@/components/shift/TurnIcon';
 import { groupById, shiftsForUser, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { shiftHeadline } from '@/lib/schedule/shiftHeadline';
@@ -32,17 +34,17 @@ function useNextShift() {
         .map((s) => userById(state, s.assignedUserId))
     : [];
   const head = next ? shiftHeadline(parseISO(next.startsAt), parseISO(next.endsAt), now) : null;
-  const Icon = next?.period === 'night' ? Moon : Sun;
+
   const swappedText = next
     ? transferSummary(next, { nameOf: (id) => firstName(userById(state, id)?.name ?? '?'), viewerId: currentUserId })
     : null;
 
-  return { next, group, mates, head, Icon, swappedText };
+  return { next, group, mates, head, swappedText };
 }
 
 /** Card grande do plantão principal: em andamento ("Você está de plantão") ou o próximo. */
 export function NextShiftCard({ className, ...props }: React.ComponentProps<'div'>) {
-  const { next, group, mates, head, Icon, swappedText } = useNextShift();
+  const { next, group, mates, head, swappedText } = useNextShift();
   return (
     <div data-slot="next-shift-card" {...props} className={cn('flex flex-col gap-2', className)}>
       {next ? (
@@ -59,11 +61,11 @@ export function NextShiftCard({ className, ...props }: React.ComponentProps<'div
             <ShiftStatusBadge status={next.status} kind={next.kind} />
           </div>
           <div className="mt-2 flex items-center gap-3">
-            <Icon className="size-9 shrink-0" aria-hidden />
+            <TurnIcon shift={next} className="size-9 shrink-0" aria-hidden />
             <div className="min-w-0">
               <p className="font-display text-2xl leading-tight font-bold num">{head?.title}</p>
               <p className="text-sm opacity-90">
-                <span className="num">{formatRange(next.startsAt, next.endsAt)}</span> · {periodLabel(next.period)}
+                <span className="num">{shiftTimeLabel(next)}</span> · {shiftTurnLabel(next)}
                 {group ? ` · ${group.name}` : ''}
               </p>
             </div>

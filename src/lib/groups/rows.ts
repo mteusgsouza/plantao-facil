@@ -98,6 +98,13 @@ export interface PersonalContactRow {
   color: string;
   icon: string;
 }
+/** Férias pessoais (`personal_vacations`); o RLS só entrega as do próprio usuário (V-08). */
+export interface PersonalVacationRow {
+  id: string;
+  group_id: string | null;
+  from_date: string;
+  to_date: string;
+}
 /** Troca pessoal (`personal_swaps`); o RLS só entrega as do próprio usuário (V-08). */
 export interface PersonalSwapRow {
   id: string;
@@ -230,6 +237,7 @@ export interface RemoteSnapshot {
   extraOffers?: ExtraOfferRow[];
   /** Contatos pessoais do usuário (P-09). Ausente = não buscados: os locais ficam como estão. */
   personalContacts?: PersonalContactRow[];
+  personalVacations?: PersonalVacationRow[];
   /** Trocas pessoais do usuário (P-09). */
   personalSwaps?: PersonalSwapRow[];
   /** Notificações vencidas do usuário desde o começo do mês anterior (A-17). Ausente = não buscadas: as locais ficam. */

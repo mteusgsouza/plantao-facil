@@ -1,5 +1,5 @@
 import { addMonths, format, startOfDay, startOfMonth } from 'date-fns';
-import { periodLabel, weekdayAbbr } from '@/lib/format';
+import { formatSpan, periodLabel, weekdayAbbr } from '@/lib/format';
 import { isAvailable, type UnavailableReason } from '@/lib/schedule/availability';
 import { personalEventLabel } from '@/lib/schedule/personalNotice';
 import { doubleHoursLabel } from '@/lib/schedule/doubles';
@@ -72,7 +72,10 @@ function describeConflict(
   const g = other ? groupOf(other.groupId) : undefined;
   const name = g?.name ?? 'outro grupo';
   return {
-    text: `bate com seu plantão${other ? ' ' + whereLabel([{ name, personal: g?.personal }]) : ''}`,
+    // O horário do outro plantão explica o choque (ex.: um 24h de 20h a 20h pega o dia seguinte inteiro).
+    text: other
+      ? `bate com seu plantão de ${formatSpan(other.startsAt, other.endsAt)} ${whereLabel([{ name, personal: g?.personal }])}`
+      : 'bate com seu plantão',
     otherGroup: other ? name : undefined,
     otherPersonal: other ? !!g?.personal : undefined,
   };

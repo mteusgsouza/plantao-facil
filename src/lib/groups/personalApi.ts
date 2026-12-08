@@ -12,6 +12,10 @@ export const selectPersonalSwaps = () =>
     .from('personal_swaps')
     .select('id, group_id, shift_id, contact_id, received_extra_id, note, created_at');
 
+/** Férias pessoais do usuário (P-09); o RLS entrega só as dele (V-08). */
+export const selectPersonalVacations = () =>
+  supabaseBrowser().from('personal_vacations').select('id, group_id, from_date, to_date').order('from_date');
+
 export interface PersonalScheduleReply {
   groupId: string;
   patternId: string;
@@ -32,9 +36,54 @@ export const deletePersonalScheduleRemote = (groupId: string) =>
 export const setPersonalDayOffRemote = (shiftId: string, on: boolean) =>
   callRpc<null>('set_personal_day_off', { p_shift: shiftId, p_on: on });
 
-/** Férias (P-09): folga direta em vários plantões numa transação só. */
-export const setPersonalDaysOffRemote = (shiftIds: string[], on: boolean) =>
-  callRpc<number>('set_personal_days_off', { p_shifts: shiftIds, p_on: on });
+export interface VacationRemoteInput {
+  /** `yyyy-MM-dd`, inclusivo. */
+  from: string;
+  to: string;
+  /** Uma escala pessoal; ausente = todas. */
+  groupId?: string;
+  /** Plantões que viram (ou deixam de ser) folga no período. */
+  shiftIds: string[];
+}
+
+/** Marca férias (P-09): grava o período e liga a folga nos plantões, tudo ou nada. */
+export const markPersonalVacationRemote = (i: VacationRemoteInput) =>
+  callRpc<string>('mark_personal_vacation', {
+    p_from: i.from,
+    p_to: i.to,
+    p_group: i.groupId ?? null,
+    p_shifts: i.shiftIds,
+  });
+
+/** Desfaz férias (P-09): tira a folga dos plantões e apaga os períodos que cabem no intervalo. */
+export const undoPersonalVacationRemote = (i: VacationRemoteInput) =>
+  callRpc<number>('undo_personal_vacation', {
+    p_from: i.from,
+    p_to: i.to,
+    p_group: i.groupId ?? null,
+    p_shifts: i.shiftIds,
+  });
+
+export interface VacationChangeInput {
+  id: string;
+  /** Novas datas (`yyyy-MM-dd`, inclusivo). */
+  from: string;
+  to: string;
+  /** Folgas que saem do período (voltam a ser plantão). */
+  offIds: string[];
+  /** Plantões que entram no período (viram folga). */
+  onIds: string[];
+}
+
+/** Altera as datas de férias já marcadas (P-09, C-11): tira e põe folgas e muda o período, tudo ou nada. */
+export const changePersonalVacationRemote = (i: VacationChangeInput) =>
+  callRpc<string>('change_personal_vacation', {
+    p_id: i.id,
+    p_from: i.from,
+    p_to: i.to,
+    p_off: i.offIds,
+    p_on: i.onIds,
+  });
 
 /** Plantão extra pessoal (P-09): dia, turno e, se quiser, início e duração. */
 export interface PersonalExtraSlot extends ExtraSlot {

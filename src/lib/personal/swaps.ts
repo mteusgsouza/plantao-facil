@@ -1,6 +1,7 @@
 import { endOfMonth, format, parseISO, startOfDay, startOfMonth } from 'date-fns';
 import type { MockState, PersonalContact, PersonalSwap, Shift } from '../types';
 import { isPersonalShift } from './contacts';
+import { withPeriod, type PeriodStarts, type SlotDraft } from './slot';
 
 export interface PersonalSwapInfo {
   swap: PersonalSwap;
@@ -59,9 +60,9 @@ export function swappableShiftsInMonth(state: MockState, userId: string, day: st
 
 /** Motivo de não dar para registrar a troca ainda (ou nada se o recebido está no mesmo mês). */
 export function swapReceivedError(shift: Pick<Shift, 'startsAt'> | undefined, day: string): string | undefined {
-  if (!shift) return 'Escolha o plantão que você passou adiante.';
-  if (!day) return 'Escolha o dia do plantão que você recebe.';
-  if (!isSameSwapMonth(shift, day)) return 'O plantão que você recebe precisa ser no mesmo mês do que você passou.';
+  if (!shift) return 'Escolha o plantão que você trocou.';
+  if (!day) return 'Escolha o dia da troca.';
+  if (!isSameSwapMonth(shift, day)) return 'O dia da troca precisa ser no mesmo mês do seu plantão.';
   return undefined;
 }
 
@@ -102,4 +103,23 @@ export function swapCandidates({ state, userId, now, shift, receivedDate }: Cand
   return receivedDate
     ? swappableShiftsInMonth(state, userId, receivedDate)
     : upcomingSwappableShifts(state, userId, now);
+}
+
+/** O que ainda falta no diálogo de troca, na ordem dos campos (plantão, contato, dia); nada se dá para registrar. */
+export function swapFormError(input: {
+  shift?: Pick<Shift, 'startsAt'>;
+  contactId?: string;
+  day: string;
+}): string | undefined {
+  if (input.shift && !input.contactId) return 'Escolha ou cadastre a pessoa com quem você trocou.';
+  return swapReceivedError(input.shift, input.day);
+}
+
+/**
+ * Rascunho do plantão da troca ao escolher outro plantão: o turno volta ao início padrão da escala dele e o dia da troca
+ * só fica se ainda cair no mesmo mês (outro plantão pode ser de outro mês).
+ */
+export function draftForShift(draft: SlotDraft, shift: Shift | undefined, group?: PeriodStarts): SlotDraft {
+  const next = withPeriod(draft, draft.period, group);
+  return { ...next, date: shift && isSameSwapMonth(shift, draft.date) ? draft.date : '' };
 }

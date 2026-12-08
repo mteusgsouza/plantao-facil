@@ -65,7 +65,13 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **L-03** Intervalos que cruzam dias sempre com **dia da semana + hora** no início e no fim. Nunca só "07h → 07h".
 - **L-04** Avisos dizem a consequência concreta (com qual plantão, quantas horas, de quando até quando) antes de
   pedir confirmação; o botão de confirmar repete o essencial ("Aceitar as 24h").
+- **L-07** **Término sempre visível** (decisão do usuário em 2026-12-08): o assistente de escala, a revisão e o resumo da escala (cartões de Minhas escalas, Mais) dizem quando o plantão termina: "Plantão das 07h às 19h", "das 20h às 08h do dia seguinte", "Plantão de 24h: das 20h às 20h do dia seguinte"; resumo da escala "24x72 · 24h, das 20h às 20h do dia seguinte". Nunca "20h–20h". Helpers: `dutyWindow`/`dutyPhrase` em `lib/schedule/dutyWindow.ts`, `patternSummary`.
 - **L-05** O selo compacto "24h" no calendário é permitido (é visual, não frase).
+- **L-06** Troca pessoal na linguagem de quem dá plantão (decisão do usuário em 2026-12-08): na tela nada de
+  "plantão que você recebe" / "passou adiante". Diga **"Qual plantão você trocou?"**, **"Dia da troca"**, **"Plantão
+  da troca"**, "Você trocou este plantão com Ana" e "Plantão da troca com Ana"; erros do banco seguem o mesmo vocabulário
+  ("Escolha o dia da troca.", "O dia da troca precisa ser no mesmo mês do seu plantão."). Em docs e código os termos
+  técnicos (`given`/`received`, "recebido") continuam.
 
 ## Domínio: plantões e escalas
 
@@ -76,7 +82,10 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   os plantões futuros dela. Quando a troca vem de um pedido (G-05), a regra só é aplicada na **aprovação** do
   gerente. Nos grupos reais (A-11) o banco guarda só a regra e cada aparelho gera os plantões; só o plantão que **mudou
   de mãos** é gravado (`shift_overrides`, A-14), vence o gerado e **continua existindo mesmo se a regra mudar depois**
-  (trocar a regra remove só os futuros que nunca tiveram troca). No estado local (cliente) os plantões ficam
+  (trocar a regra remove só os futuros que nunca tiveram troca). Desde 2026-12-08 o banco também **apaga** esses
+  futuros gravados que só tinham status (folga ou folga desfeita) ao trocar ou encerrar a regra
+  (`prune_ended_pattern_overrides` em `20261220000000_pattern_change_cleanup.sql`); ficam os que mudaram de mãos, têm
+  falta/atestado, troca pessoal ou pedido pendente de troca ou de folga. No estado local (cliente) os plantões ficam
   materializados a partir das regras do banco.
 - **P-03** Cadastro de escala: no 12x36 pergunta "Você trabalha hoje ou amanhã?"; ciclos > 48h perguntam "Quando é
   seu próximo plantão?". O conceito de "turma" foi removido.
@@ -110,9 +119,15 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   (`set_personal_schedule`); **encerrar** (`end_personal_schedule`: os plantões passados ficam, os futuros somem, P-02) ou
   excluir (`delete_personal_schedule`, apaga também o histórico); **folga** e **falta/atestado** diretos, sem aprovação
   (`set_personal_day_off`; V-06 vale só para o dono; folga só em plantão que ainda não começou); lembretes (N-01, N-02) e
-  Meu mês; **férias** (pedido do usuário em 2026-12-07): folga direta em todos os plantões de regra que começam num
-  período (até 120 dias, uma escala ou todas; `set_personal_days_off`, tudo ou nada; "Desfazer folgas do período"
-  volta), em "Marcar férias" no cartão da escala (Minhas escalas) e na tela Pedidos de quem não tem grupo; **extra
+  Meu mês; **férias** (pedido do usuário em 2026-12-07; período guardado e pintado no calendário em 2026-12-08): o
+  **período** (primeiro e último dia, uma escala ou todas, até 120 dias) é gravado em `personal_vacations` (só o dono vê) e,
+  na mesma transação, vira folga direta em todos os plantões de regra que começam nele (`mark_personal_vacation`, tudo
+  ou nada; períodos da mesma pessoa **não se sobrepõem**; período sem plantão também vale). "Desfazer folgas do
+  período" (`undo_personal_vacation`) tira as folgas e apaga os períodos que cabem inteiros no intervalo, na mesma
+  escala. Em "Marcar férias" no cartão da escala (Minhas escalas) e na tela Pedidos de quem não tem grupo, onde as férias
+  já marcadas aparecem em lista (tocar leva o período ao formulário). **No Meu calendário todo dia do período tem fundo
+  próprio** (tom `vacation`, `data-vacation` na célula; fundo leve + filete no topo, sem cantos arredondados), com ou sem plantão, para a
+  quantidade de dias ficar clara; a Legenda tem "Férias" e o painel do dia mostra "Férias de 10/12 a 24/12 · 15 dias"; **extra
   pessoal** (pedido do usuário em 2026-12-07): um plantão avulso que a pessoa marca numa escala pessoal (dia, turno,
   início e duração 6/8/12/24h; `add_personal_extra`), que entra no calendário, nos lembretes e na sobreposição (bloqueia
   como P-05) e sai com "Tirar extra" (`remove_personal_extra`; o plantão recebido em troca só sai desfazendo a troca).
@@ -157,6 +172,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   Duração = sequência contínua inteira (24h, 36h…).
 - **D-02** Aceitar extra ou troca que forma plantões emendados sempre mostra aviso no cartão e pede confirmação (L-02 a L-04).
 - **D-03** No calendário os plantões emendados aparecem como chip compacto "24h" na célula (sem selo sobreposto).
+- **D-05** Plantão de **24h ou mais** (duração do `startsAt`→`endsAt`, não o `period`) aparece como "24h", nunca como Diurno/Noturno (decisão do usuário em 2026-12-08): rótulo "24h", horário com dia da semana e hora nas duas pontas (L-03: "ter 20h a qua 20h"), ícone de relógio no lugar de sol/lua e, no calendário, o mesmo selo compacto "24h" dos plantões emendados (C-01, D-03). `period` continua no dado. Helpers em `lib/schedule/shiftTurn.ts` (`isFullDayShift`, `shiftTurnLabel`, `shiftTimeLabel`, `shiftWhenLabel`); componentes `shift/TurnIcon` e `shift/FullDayChip`.
 - **D-04** **Privacidade entre hospitais:** o gerente vê só o selo "24h seguidas" (`DoubleFlag`) e "pode emendar
   com outro plantão" (seção "Podem emendar plantões"). O grupo, o turno e o horário do outro plantão só aparecem quando o vizinho é do mesmo grupo dele.
 - **D-05** No cadastro, a emenda entre grupos aparece como resumo neutro ("Em 8 dias você emenda com seu diurno no
@@ -393,7 +409,9 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 ## Calendário e visual
 
 - **C-01** Cor do chip = grupo; ícone sol/lua = turno (calendário pessoal). Escala pessoal (P-09): a cor é a que a
-  pessoa escolheu para ela, e a legenda/filtro mostra o nome da escala.
+  pessoa escolheu para ela, e a legenda/filtro mostra o nome da escala. Na grade do mês o chip é **só ícone** (turno +
+  marca de status), sem horário (decisão do usuário em 2026-12-08): horário e detalhes ficam na lista, no painel do dia
+  e no cartão do próximo plantão. Exceção (D-05): plantão de 24h ou mais usa o selo compacto "24h" em vez do sol/lua.
 - **C-02** Hoje = célula inteira contornada, sem círculo no número.
 - **C-03** Rodapé do dia: barra de 3px com um segmento por atividade.
 - **C-04** Mobile-first (375px), sem rolagem horizontal, alvos ≥ 44px, claro e escuro.
@@ -416,6 +434,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   ações). Não entra em horas, "Meu mês", próximo plantão, disponibilidade, sobreposição, lotação nem em listas de
   plantões negociáveis. Se a pessoa tem outro plantão no mesmo dia, a célula mostra só o dela (o apagado fica no
   painel). Privacidade (T-06): só aparece o que passa pela própria cadeia da pessoa (`lib/schedule/givenAway`).
+- **C-11** Férias (P-09; pedido do usuário em 2026-12-08): todo dia de um período de férias da pessoa tem fundo próprio na grade do mês do Meu calendário (token `--tone-vacation`, `data-vacation=start|middle|end|single` na célula, claro e escuro; fundo leve do tom + filete de 3px no topo, formando uma faixa contínua na semana, sem cantos arredondados — decisão do usuário em 2026-12-08), inclusive dias sem plantão; vence o fundo normal, não o dia selecionado. Legenda: "Férias". Painel do dia: "Férias de 10/12 a 24/12 · 15 dias" + "Dia de férias: não dá para marcar plantão.". **Férias bloqueiam plantão novo** (pedido do usuário em 2026-12-08: o período serve para a pessoa não marcar plantão nele): no dia de férias o painel esconde "Marcar extra", "Registrar troca" e "Quero fazer extra neste dia"; os diálogos de extra e de troca recusam dia de férias (`vacationBlockError`); o banco também recusa (gatilho `extra_shifts_personal_vacation` em `20261218000000_personal_vacation_guard.sql`, que cobre extra pessoal e plantão da troca). Vale o período da mesma escala ou o de todas. **Alterar férias** (pedido do usuário em 2026-12-08): o painel de um dia de férias tem "Alterar férias", e a lista "Férias já marcadas" do diálogo de férias abre o mesmo formulário: mudar o primeiro/último dia ou "Excluir férias" (vermelho, com confirmação: o período sai e as folgas dele voltam a ser plantão). Mudar as datas é uma transação só (`change_personal_vacation`, `20261219000000_personal_vacation_change.sql`): tira a folga dos plantões que saem, muda o período e dá folga nos que entram (`vacationChangePlan`); com as mesmas datas, salvar ainda dá folga nos plantões do período que estão sem (ex.: a escala mudou depois das férias). Mudar a escala pessoal já aplica as férias marcadas: os plantões novos que caem no período viram folga logo depois de salvar (`vacationGaps` em `savePersonalSchedule`; se falhar, o aviso diz que a escala foi salva e as férias não).
 
 ## Arquitetura e processo
 
@@ -715,6 +734,7 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 
 | Antes                                                                                                                                                   | Agora                                                                                                                                                                                             | Ref.      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Férias pessoais só viravam folga nos plantões do período (o período não era guardado; o calendário mostrava só a marca de folga nos dias de plantão)    | O período é gravado (`personal_vacations`) e todos os dias dele têm fundo próprio no Meu calendário, com ou sem plantão (P-09, C-11; pedido do usuário em 2026-12-08)                             | —         |
 | Troca pessoal com plantão recebido opcional ("Só passei o meu"), só diurno/noturno, em qualquer mês                                                     | Recebido obrigatório, no mesmo mês, com início e duração ajustáveis; também a partir de um dia vazio e da lista (P-09, A-24)                                                                      | —         |
 | Nome "Escala", ícone de calendário genérico                                                                                                             | "Meu Plantão" com logo dia/noite (M-01, M-02)                                                                                                                                                     | `da0ce6d` |
 | "Aceitar gera uma dobra de 24h (07h → 07h)"                                                                                                             | Frase explicando a emenda com dia e hora (L-02, L-03)                                                                                                                                             | `6e3026d` |

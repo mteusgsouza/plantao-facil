@@ -11,6 +11,7 @@ import {
   formatRange,
   formatRelative,
   formatShiftWhen,
+  formatSpan,
   hhmmToMinutes,
   initials,
   periodLabel,
@@ -39,6 +40,7 @@ describe('format', () => {
   it('formatRange e formatShiftWhen', () => {
     const end = new Date(2026, 11, 2, 19, 0);
     expect(formatRange(d, end)).toBe('07h–19h');
+    expect(formatSpan(d, end)).toBe(`${weekdayAbbr(d)} 07h a ${weekdayAbbr(end)} 19h`);
     expect(formatShiftWhen(d, end)).toBe('qua, 02/12 · 07h–19h');
   });
   it('formatDateTime', () => {

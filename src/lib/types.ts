@@ -1,7 +1,7 @@
-import type { PersonalContact, PersonalSwap } from './personal/types';
+import type { PersonalContact, PersonalSwap, PersonalVacation } from './personal/types';
 
 export { CONTACT_ICONS } from './personal/types';
-export type { ContactIcon, PersonalContact, PersonalSwap } from './personal/types';
+export type { ContactIcon, PersonalContact, PersonalSwap, PersonalVacation } from './personal/types';
 
 export type Role = 'member' | 'manager';
 export type Period = 'day' | 'night';
@@ -253,6 +253,8 @@ export interface MockState {
   patternRequests: PatternRequest[];
   /** Contatos pessoais do usuário atual (P-09). */
   contacts: PersonalContact[];
+  /** Períodos de férias da escala pessoal (P-09); só os do próprio usuário. */
+  vacations: PersonalVacation[];
   /** Trocas pessoais do usuário atual (P-09). */
   personalSwaps: PersonalSwap[];
   notifications: AppNotification[];

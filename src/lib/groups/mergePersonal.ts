@@ -1,14 +1,21 @@
 import { contactUserId, toContactColor, toContactIcon } from '../personal/contacts';
 import { CURRENT_USER_ID } from '../mock/emptyState';
-import type { PersonalContact, PersonalSwap, Shift } from '../types';
+import type { PersonalContact, PersonalSwap, PersonalVacation, Shift } from '../types';
 import { remoteExtraShiftId } from './mergeExtras';
-import type { PersonalContactRow, PersonalSwapRow } from './rows';
+import type { PersonalContactRow, PersonalSwapRow, PersonalVacationRow } from './rows';
 
 export const toContact = (r: PersonalContactRow): PersonalContact => ({
   id: r.id,
   name: r.name,
   color: toContactColor(r.color),
   icon: toContactIcon(r.icon),
+});
+
+export const toVacation = (r: PersonalVacationRow): PersonalVacation => ({
+  id: r.id,
+  from: r.from_date,
+  to: r.to_date,
+  ...(r.group_id ? { groupId: r.group_id } : {}),
 });
 
 export const toPersonalSwap = (r: PersonalSwapRow, authUserId: string): PersonalSwap => ({

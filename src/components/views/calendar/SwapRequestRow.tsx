@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { ArrowLeftRight } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { buttonVariants } from '@/components/ui/button';
-import { firstName, formatShiftWhen } from '@/lib/format';
+import { firstName } from '@/lib/format';
+import { shiftWhenLabel } from '@/lib/schedule/shiftTurn';
 import { groupById, shiftById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import type { SwapRequest } from '@/lib/types';
@@ -32,8 +33,7 @@ export function SwapRequestRow({ swap, ...props }: SwapRequestRowProps) {
       title={`${name} pede que você cubra`}
       subtitle={
         <>
-          <span className="num">{formatShiftWhen(shift.startsAt, shift.endsAt)}</span> ·{' '}
-          {groupById(state, shift.groupId)?.name}
+          <span className="num">{shiftWhenLabel(shift)}</span> · {groupById(state, shift.groupId)?.name}
         </>
       }
       actions={

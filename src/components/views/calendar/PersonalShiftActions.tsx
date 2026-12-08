@@ -33,7 +33,7 @@ function SwapInfo({ info, onUndo, busy }: { info: PersonalSwapInfo; onUndo: () =
         {info.contact ? <ContactAvatar icon={info.contact.icon} color={info.contact.color} /> : null}
         <div className="min-w-0 flex-1 text-sm">
           <p className="font-medium">
-            {info.role === 'given' ? `Você passou este plantão para ${name}` : `Você recebeu este plantão de ${name}`}
+            {info.role === 'given' ? `Você trocou este plantão com ${name}` : `Plantão da troca com ${name}`}
           </p>
           {info.swap.note ? <p className="text-muted-foreground">“{info.swap.note}”</p> : null}
         </div>
@@ -103,7 +103,7 @@ export function PersonalShiftActions({ shift, absent, onMarkAbsence, className, 
           title="Desfazer troca?"
           description={
             info.swap.receivedShiftId
-              ? 'O plantão que você passou volta para a sua agenda e o que você recebeu em troca sai.'
+              ? 'Seu plantão volta para a agenda e o plantão da troca sai.'
               : 'O plantão volta para a sua agenda.'
           }
           confirmLabel="Desfazer troca"

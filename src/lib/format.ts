@@ -26,6 +26,8 @@ export const dayLabel = (d: D) => `${weekdayAbbr(d)} ${format(toDate(d), 'dd/MM'
 /** "qua 03/12 19h–07h" */
 export const shiftWhen = (s: { startsAt: D; endsAt: D }) =>
   `${dayLabel(s.startsAt)} ${formatRange(s.startsAt, s.endsAt)}`;
+/** "seg 20h a ter 20h" (dia da semana + hora nas duas pontas, L-03). */
+export const formatSpan = (a: D, b: D) => `${weekdayAbbr(a)} ${formatHour(a)} a ${weekdayAbbr(b)} ${formatHour(b)}`;
 /** "seg, 02/12 · 07h–19h" */
 export const formatShiftWhen = (a: D, b: D) => `${formatDayShort(a)} · ${formatRange(a, b)}`;
 /** "01/12 às 09:00" */

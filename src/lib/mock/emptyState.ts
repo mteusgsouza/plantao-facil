@@ -31,6 +31,7 @@ export function createEmptyState(): MockState {
     extraOffers: [],
     patternRequests: [],
     contacts: [],
+    vacations: [],
     personalSwaps: [],
     notifications: [],
     prefs: structuredClone(defaultPrefs),

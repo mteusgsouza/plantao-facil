@@ -59,15 +59,8 @@ function SingleChip({ shifts, paired }: { shifts: Shift[]; paired: boolean }) {
   if (!first) return null;
   const g = state.groups.find((x) => x.id === first.groupId);
   return (
-    <span data-slot="cell-chip" className="relative inline-flex w-fit">
-      <ShiftChip
-        shift={first}
-        label="cell"
-        colorBy="group"
-        groupColor={g?.color}
-        defaultStart={first.period === 'day' ? g?.dayStart : g?.nightStart}
-        className="w-fit"
-      />
+    <span data-slot="cell-chip" className="relative inline-flex w-fit max-w-full">
+      <ShiftChip shift={first} label="cell" colorBy="group" groupColor={g?.color} className="w-fit" />
       <OtherMark shifts={paired ? shifts.filter((s) => s !== first) : []} />
     </span>
   );
@@ -85,17 +78,7 @@ function CellChips({ shifts }: { shifts: Shift[] }) {
 
 /** Chip apagado do plantão que a pessoa passou adiante (só quando ela não tem outro plantão no dia). */
 function GivenChip({ shift }: { shift: Shift }) {
-  const { state } = useMockStore();
-  const g = state.groups.find((x) => x.id === shift.groupId);
-  return (
-    <ShiftChip
-      shift={shift}
-      label="cell"
-      givenAway
-      defaultStart={shift.period === 'day' ? g?.dayStart : g?.nightStart}
-      className="w-fit"
-    />
-  );
+  return <ShiftChip shift={shift} label="cell" givenAway className="w-fit" />;
 }
 
 /** Conteúdo de uma célula do mês no calendário pessoal: chip(s) + "+N". Emenda aparece como chip "24h". */

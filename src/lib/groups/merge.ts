@@ -8,7 +8,7 @@ import { toLocalUserId } from './ids';
 import { applyAbsenceTypes, mergeAbsences } from './mergeAbsences';
 import { mergeExtras } from './mergeExtras';
 import { mergeNotifications, toPrefs } from './mergeNotifications';
-import { applyPersonalReceived, toContact, toPersonalSwap } from './mergePersonal';
+import { applyPersonalReceived, toContact, toPersonalSwap, toVacation } from './mergePersonal';
 import { mergeSchedules } from './mergeSchedules';
 import { isRemoteShiftId, markPendingSwaps, toSwapRequest } from './mergeTransfers';
 import type { GroupRow, InviteMatch, JoinRequestRow, PersonRow, RemoteSnapshot } from './rows';
@@ -158,6 +158,7 @@ export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: 
     }),
     patternRequests: [...state.patternRequests.filter((r) => !isRemote(r.groupId)), ...joins, ...changes],
     contacts: snap.personalContacts ? snap.personalContacts.map(toContact) : state.contacts,
+    vacations: snap.personalVacations ? snap.personalVacations.map(toVacation) : state.vacations,
     personalSwaps,
     notifications: mergeNotifications(state.notifications, snap.notifications),
     prefs: toPrefs(state.prefs, snap.notificationPrefs),

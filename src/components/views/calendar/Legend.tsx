@@ -13,6 +13,7 @@ const MARKS: { tone: Tone; label: string }[] = [
   { tone: 'medical', label: 'Atestado' },
   { tone: 'extra', label: 'Extra' },
   { tone: 'off', label: 'Folga' },
+  { tone: 'vacation', label: 'Férias' },
 ];
 
 /** Legenda recolhível: cor = atividade; ícone = turno. */
@@ -64,6 +65,15 @@ export function Legend({ className }: { className?: string }) {
               </li>
               <li className="flex items-center gap-2">
                 <Moon className="size-3.5 shrink-0" aria-hidden /> Noturno (19h–07h)
+              </li>
+              <li className="flex items-center gap-2">
+                <span
+                  className="w-3.5 shrink-0 text-center text-[10px] leading-none font-bold text-foreground num"
+                  aria-hidden
+                >
+                  24h
+                </span>{' '}
+                Plantão de 24h ou mais
               </li>
               <li className="flex items-center gap-2">
                 <span

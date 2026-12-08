@@ -46,7 +46,12 @@ export function parsePersisted(raw: string | null): Persisted {
     // Estados salvos antes da escala pessoal (P-09) não têm contatos nem trocas pessoais.
     return {
       ...p,
-      state: { ...p.state, contacts: p.state.contacts ?? [], personalSwaps: p.state.personalSwaps ?? [] },
+      state: {
+        ...p.state,
+        contacts: p.state.contacts ?? [],
+        vacations: p.state.vacations ?? [],
+        personalSwaps: p.state.personalSwaps ?? [],
+      },
     };
   } catch {
     return initialPersisted();

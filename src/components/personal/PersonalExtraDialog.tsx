@@ -17,8 +17,10 @@ import {
 import { personalGroupsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { initialSlotDraft, isSlotReady, slotPayload } from '@/lib/personal/slot';
+import { vacationBlockError } from '@/lib/personal/vacation';
 import { groupColorVars } from '@/lib/ui/colors';
 import { useBusy } from '@/lib/ui/useBusy';
+import { cn } from '@/lib/utils';
 import { PersonalSlotFields } from './PersonalSlotFields';
 
 export interface PersonalExtraDialogProps {
@@ -36,7 +38,8 @@ function ExtraForm({ date: initialDate, onDone }: { date?: string; onDone: () =>
   const [groupId, setGroupId] = useState(schedules[0]?.id ?? '');
   const group = schedules.find((g) => g.id === groupId);
   const [draft, setDraft] = useState(() => initialSlotDraft(initialDate ?? format(now, 'yyyy-MM-dd'), group));
-  const ready = !!group && isSlotReady(draft);
+  const blocked = vacationBlockError(state.vacations, draft.date, groupId);
+  const ready = !!group && isSlotReady(draft) && !blocked;
 
   const submit = () =>
     void run(async () => {
@@ -59,6 +62,11 @@ function ExtraForm({ date: initialDate, onDone }: { date?: string; onDone: () =>
           />
         ) : null}
         <PersonalSlotFields draft={draft} onChange={setDraft} group={group} summaryLabel="Extra" />
+        {blocked ? (
+          <p data-slot="personal-extra-blocked" role="status" className="text-sm text-muted-foreground">
+            {blocked}
+          </p>
+        ) : null}
       </div>
       <DialogFooter>
         <Button className="h-11" disabled={busy || !ready} onClick={submit}>
@@ -73,7 +81,7 @@ function ExtraForm({ date: initialDate, onDone }: { date?: string; onDone: () =>
 export function PersonalExtraDialog({ open, onOpenChange, date, className }: PersonalExtraDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-slot="personal-extra-dialog" className={className}>
+      <DialogContent data-slot="personal-extra-dialog" className={cn('max-h-[90dvh] overflow-y-auto', className)}>
         <DialogHeader>
           <DialogTitle>Marcar extra</DialogTitle>
           <DialogDescription>

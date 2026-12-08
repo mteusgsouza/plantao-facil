@@ -79,8 +79,12 @@ export interface MockStore {
   deletePersonalSchedule: PersonalActions['deletePersonalSchedule'];
   /** Folga direta num plantão pessoal (sem pedido); `on: false` desfaz. */
   setPersonalDayOff: PersonalActions['setPersonalDayOff'];
-  /** Férias: folga direta em vários plantões pessoais de uma vez (tudo ou nada); `on: false` desfaz. */
-  setPersonalDaysOff: PersonalActions['setPersonalDaysOff'];
+  /** Marca férias: grava o período e liga a folga direta nos plantões pessoais dele (tudo ou nada). */
+  markPersonalVacation: PersonalActions['markPersonalVacation'];
+  /** Desfaz as folgas do período e apaga o período das férias. */
+  undoPersonalVacation: PersonalActions['undoPersonalVacation'];
+  /** Muda as datas de férias já marcadas (folgas que saem e que entram, tudo ou nada). */
+  changePersonalVacation: PersonalActions['changePersonalVacation'];
   /** Plantão extra avulso numa escala pessoal (direto, sem pedido). */
   addPersonalExtra: PersonalActions['addPersonalExtra'];
   /** Tira o extra pessoal (pelo id do plantão `rx_…`). */
@@ -131,7 +135,9 @@ export type RemoteAware =
   | 'endPersonalSchedule'
   | 'deletePersonalSchedule'
   | 'setPersonalDayOff'
-  | 'setPersonalDaysOff'
+  | 'markPersonalVacation'
+  | 'undoPersonalVacation'
+  | 'changePersonalVacation'
   | 'addPersonalExtra'
   | 'removePersonalExtra'
   | 'registerPersonalSwap'
