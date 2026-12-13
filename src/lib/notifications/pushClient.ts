@@ -4,6 +4,7 @@ import {
   hasPushSubscriptionRemote,
   savePushSubscriptionRemote,
 } from '../groups/notificationsApi';
+import { isStandalone } from '../pwa/installPrompt';
 import { serviceWorkerUrl } from '../pwa/serviceWorker';
 import { pushSupport, serializeSubscription, urlBase64ToUint8Array, type PushSupport } from './push';
 
@@ -16,14 +17,10 @@ export interface PushState {
 
 export type PushResult = { ok: true } | { ok: false; error: string };
 
-const standalone = () =>
-  window.matchMedia('(display-mode: standalone)').matches ||
-  (navigator as Navigator & { standalone?: boolean }).standalone === true;
-
 const support = (): PushSupport =>
   pushSupport({
     userAgent: navigator.userAgent,
-    standalone: standalone(),
+    standalone: isStandalone(),
     hasServiceWorker: 'serviceWorker' in navigator,
     hasPushManager: 'PushManager' in window,
     hasNotification: 'Notification' in window,

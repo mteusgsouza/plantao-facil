@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Suspense, type ComponentProps } from 'react';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { cn } from '@/lib/utils';
+import { AppPrompts } from './AppPrompts';
 import { Header } from './Header';
 import { NavLink } from './NavLink';
 import { isActive } from './nav';
@@ -87,6 +88,7 @@ export function AppShell({ children, className, classNames, ...props }: AppShell
           data-slot="app-main"
           className={cn('mx-auto w-full max-w-3xl flex-1 px-4 pt-4 pb-24 md:pb-8', classNames?.main)}
         >
+          <AppPrompts className="mb-4" />
           {children}
         </main>
       </div>

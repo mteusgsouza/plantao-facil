@@ -8,6 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'Meu Plantão',
     description: 'Escalas de plantão, trocas e lotação para equipes de saúde.',
     lang: 'pt-BR',
+    // `id` explícito = o mesmo que o Chrome já calculava (start_url): quem instalou continua com o mesmo app.
+    id: '/calendario',
     start_url: '/calendario',
     scope: '/',
     display: 'standalone',
