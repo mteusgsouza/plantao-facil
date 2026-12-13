@@ -2,6 +2,8 @@
 
 import { useEffect } from 'react';
 import { serviceWorkerUrl } from './serviceWorker';
+// Efeito colateral: começa a escutar o `beforeinstallprompt` já no carregamento (A-25).
+import './installPrompt';
 
 /** Registra o service worker (offline seguro, A-05) em produção. Não renderiza nada. Push registra o mesmo arquivo. */
 export function ServiceWorkerRegister() {

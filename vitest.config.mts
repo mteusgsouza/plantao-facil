@@ -45,6 +45,10 @@ export default defineConfig({
         'src/lib/ui/useBusy.ts',
         // Registro do service worker no navegador (A-05): só cola. A regra de cache é public/cache-policy.js (testada).
         'src/lib/pwa/ServiceWorkerRegister.tsx',
+        // Convite de instalar e de avisos (A-19, N-08): eventos do navegador e hook de UI (cola). Regras em pwa/install.ts
+        // e notifications/pushPrompt.ts (testadas).
+        'src/lib/pwa/installPrompt.ts',
+        'src/lib/pwa/useAppPrompt.ts',
         // Google Agenda no navegador: chamadas ao Supabase e hook de UI (cola). Regras puras em google/integration.ts e
         // google/connectReturn.ts (testadas); a sincronização é a Edge Function (supabase/functions/_shared, testada).
         'src/lib/google/api.ts',

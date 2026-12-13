@@ -405,6 +405,13 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   (sono, lembretes, urgentes, pós-noturno) ficam em `notification_prefs` (só o dono lê), as inscrições de push em
   `push_subscriptions` (só o dono lê; as chaves nunca voltam ao navegador). A Política de Privacidade (V-03) descreve o
   push: endpoint do navegador, o que é enviado e como desligar.
+- **N-08** Pedido de permissão (decisão de 2026-12-08). O navegador **nunca** pede permissão de notificação na carga da
+  página: só no toque em "Ativar avisos", no convite da casca do app (`AppPrompts`, acima do conteúdo) ou em Mais ›
+  Notificações › Preferências. O convite explica o porquê (lembrete do plantão, trocas e extras com o app fechado; o
+  aviso mostra só o que já está em Notificações, N-07) e aparece só quando o aparelho pode receber push, ainda não está
+  inscrito e o navegador não bloqueou (`shouldOfferPush`, `src/lib/notifications/pushPrompt.ts`). "Agora não" e
+  desligar os avisos em Preferências são lembrados no aparelho (`localStorage`) e o convite não volta; as Preferências
+  continuam sempre disponíveis. Um convite por vez: o de instalar (A-25) vem antes.
 
 ## Calendário e visual
 
@@ -714,6 +721,16 @@ hours?}`; sem horário usa `extra_slot_range`; dia de 60 dias atrás a um ano à
   civil (fuso do grupo) do plantão passado adiante; erros em pt-BR. **Cliente:** `lib/personal/{swaps,slot}.ts`
   (`swapCandidates`, `isSameSwapMonth`, `canRegisterSwapOnDay`, `SlotDraft`) e
   `components/personal/{PersonalSlotFields,SwapShiftPicker,RegisterSwapDialog}`.
+- **A-25** Convite para instalar (decisão de 2026-12-08). **Por que sumiu:** manifest, ícones e service worker
+  estavam válidos (em dev e em produção), mas o app nunca tratava `beforeinstallprompt` e dependia só da oferta automática
+  do navegador, que o Chrome mostra uma vez (some por meses depois de dispensada, não existe no iPhone e no desktop é só
+  um ícone na barra). Agora `src/lib/pwa/installPrompt.ts` captura o evento já no carregamento (importado pelo
+  `ServiceWorkerRegister`, layout raiz), suprime a mini barra do Chrome e a casca do app mostra o convite
+  (`AppPrompts` + `common/PromptBanner`): "Instalar" abre o pedido nativo; no iPhone, a instrução "Compartilhar ›
+  Adicionar à Tela de Início". Some quando o app está instalado/aberto pela Tela de Início (`appinstalled`,
+  `display-mode: standalone`) ou quando a pessoa toca em "Agora não"/"Entendi" ou recusa o pedido nativo (lembrado em
+  `localStorage`). Regras puras em `src/lib/pwa/install.ts` (`installOffer`, `pickAppPrompt`, Vitest). O manifest ganhou
+  `id: '/calendario'` explícito (o mesmo que o Chrome já calculava pelo `start_url`, então quem instalou não muda).
 
 ## Horizonte de melhorias
 
@@ -772,6 +789,7 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 | O app editava e apagava qualquer compromisso próprio (A-13)                                                                                             | Só os `manual`; importado do Google é só leitura (A-13, A-18)                                                                                                                                     | —         |
 | Google Agenda de mão dupla: exportava plantões (`calendar.app.created`), com opções, vínculos e triggers de "sujo"                                      | Só importação (`calendar.events.readonly`). Motivo: plantões só no app, fonte única; exportar criava uma segunda agenda para manter atualizada sem necessidade; avisos já vêm do app (V-05, A-18) | 9b        |
 | Cores do app (botões, `--brand`, `theme_color`) em azul/índigo (M-05 antiga)                                                                            | Marinho `#24306e` e âmbar `#ffb347` da logo por tokens (M-05, H-02)                                                                                                                               | —         |
+| Instalação dependia só da oferta automática do navegador; permissão de notificação só em Preferências                                                   | Convite próprio para instalar (pedido nativo ou instrução do iPhone) e para ativar avisos, na casca do app, dispensável e lembrado (A-25, N-08)                                                   | —         |
 | Service worker só de push, sem cache nem offline (A-05 antiga)                                                                                          | Push + offline seguro: só assets estáticos e página offline (A-05, H-03)                                                                                                                          | —         |
 | "Começar do zero" / "Carregar dados de exemplo" em Mais; grupos de exemplo e "Simular aceite/recusa"; rodapé "Mock · dados fictícios"; "Ver como" local | Nada de dado fictício em nenhum ambiente (A-21)                                                                                                                                                   | —         |
 | "Mais › Minha escala" (`/escala`) escondida numa linha de Mais, botão "Nova escala pessoal" e entrar/criar grupo só no `/onboarding` (G-06, G-04)       | Bloco "Minhas escalas" no topo de Mais, `/escala` = "Minhas escalas" e "Adicionar escala" com as três opções (G-06; decisão de 2026-12-08)                                                        | —         |
