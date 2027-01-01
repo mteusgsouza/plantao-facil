@@ -11,20 +11,21 @@ import { ContactAvatar } from './ContactAvatar';
 export interface ContactPickerProps extends Omit<ComponentProps<'div'>, 'onChange'> {
   contacts: PersonalContact[];
   value?: string;
-  onChange: (contactId: string) => void;
+  /** `undefined` = a pessoa preferiu não informar. */
+  onChange: (contactId: string | undefined) => void;
   onCreate: () => void;
   /** Título visível acima da lista (também vira o nome do grupo para leitores de tela). */
   label?: string;
   classNames?: Partial<Record<'root' | 'label' | 'empty' | 'row' | 'create', string>>;
 }
 
-/** Escolha de um contato pessoal (uma só) com atalho para criar um novo; sem contatos, explica que precisa cadastrar. */
+/** Com quem a pessoa trocou (opcional, uma só), com atalho para adicionar um colega. Começa em "Não informar". */
 export function ContactPicker({
   contacts,
   value,
   onChange,
   onCreate,
-  label = 'Com quem você trocou?',
+  label = 'Com quem você trocou? (opcional)',
   className,
   classNames,
   ...props
@@ -42,9 +43,17 @@ export function ContactPicker({
       </p>
       {contacts.length === 0 ? (
         <p data-slot="contact-picker-empty" className={cn('text-sm text-muted-foreground', classNames?.empty)}>
-          Cadastre a pessoa com quem trocou. Só você vê seus contatos.
+          Se quiser lembrar com quem trocou, adicione o nome. Só você vê.
         </p>
-      ) : null}
+      ) : (
+        <SelectableRow
+          mode="radio"
+          checked={!value}
+          onCheckedChange={() => onChange(undefined)}
+          title="Não informar"
+          className={classNames?.row}
+        />
+      )}
       {contacts.map((c) => (
         <SelectableRow
           key={c.id}
@@ -57,7 +66,7 @@ export function ContactPicker({
         />
       ))}
       <Button variant="outline" className={cn('h-11', classNames?.create)} onClick={onCreate}>
-        <Plus aria-hidden /> {contacts.length === 0 ? 'Cadastrar contato' : 'Novo contato'}
+        <Plus aria-hidden /> Adicionar colega
       </Button>
     </div>
   );

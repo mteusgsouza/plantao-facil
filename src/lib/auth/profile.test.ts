@@ -44,11 +44,11 @@ describe('withProfile', () => {
       quietEnd: '07:00',
     });
   });
-  it('sem nome no perfil cai no nome do mock; sem mock usa o e-mail', () => {
+  it('sem nome no perfil cai no nome do mock; sem mock fica vazio, nunca o e-mail', () => {
     expect(withProfile(mock, { ...profile, full_name: '  ' })?.name).toBe('Mateus Lima');
     expect(withProfile(undefined, { ...profile, full_name: null })).toMatchObject({
       id: 'uuid-1',
-      name: 'ana@gmail.example',
+      name: '',
     });
   });
 });

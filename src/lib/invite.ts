@@ -48,7 +48,7 @@ export function generateInviteCode(name: string, id: string, existing: string[])
   return `${initials}-${id}`;
 }
 
-/** Link de convite (G-08): abre o onboarding com o código; o login com Google o preserva (`postLoginPath`). */
+/** Link de convite (G-08): abre o onboarding com o código; o login o preserva (`postLoginPath`). */
 export const inviteLink = (origin: string, code: string): string =>
   `${origin}/onboarding?code=${encodeURIComponent(normalizeInviteCode(code))}`;
 

@@ -77,7 +77,7 @@ select throws_ok(
   'férias: extra num dia de férias é recusado');
 select throws_ok(
   $$ select public.register_personal_swap(pg_temp.s1(-2), null) $$,
-  'P0001', 'Contato não encontrado.', 'férias: (controle) troca sem contato continua recusada antes');
+  'P0001', 'Escolha o dia em que você vai pagar o plantão.', 'férias: (controle) troca sem dia de pagar continua recusada');
 select lives_ok(
   $$ select public.add_personal_extra(pg_temp.k('p1')::uuid, jsonb_build_object('date', pg_temp.d(151), 'period', 'day')) $$,
   'férias: extra fora das férias continua valendo');

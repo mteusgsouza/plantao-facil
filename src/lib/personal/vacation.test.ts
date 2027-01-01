@@ -137,9 +137,9 @@ describe('períodos de férias', () => {
   });
   it('swapDialogError checa o formulário antes e as férias por último', () => {
     const sh = { startsAt: '2026-12-08T23:00:00.000Z', groupId: 'gp' };
-    expect(swapDialogError({ shift: sh, day: '2026-12-15', vacations: [v] })).toMatch(/com quem/);
-    expect(swapDialogError({ shift: sh, contactId: 'c', day: '2026-12-15', vacations: [v] })).toMatch(/férias/);
-    expect(swapDialogError({ shift: sh, contactId: 'c', day: '2026-12-26', vacations: [v] })).toBeUndefined();
+    expect(swapDialogError({ shift: sh, day: '', vacations: [v] })).toMatch(/Escolha o dia/);
+    expect(swapDialogError({ shift: sh, day: '2026-12-15', vacations: [v] })).toMatch(/férias/);
+    expect(swapDialogError({ shift: sh, day: '2026-12-26', vacations: [v] })).toBeUndefined();
   });
   it('bloqueia plantão novo em dia de férias da escala (ou de todas)', () => {
     const only = { id: 'v3', from: '2027-01-05', to: '2027-01-06', groupId: 'gp' };

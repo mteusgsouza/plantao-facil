@@ -48,8 +48,8 @@ export function LandingPrivacy({ className, classNames, ...props }: LandingSecti
       <div data-slot="landing-google-why" className="mt-8 space-y-2 rounded-2xl border bg-card p-5 text-sm">
         <h3 className="font-display text-lg font-bold">Por que pedimos sua conta Google</h3>
         <p>
-          O Meu Plantão usa a conta Google para você entrar sem senha. Para isso, recebemos seu nome, e-mail e foto de
-          perfil.
+          Entrar com o Google é opcional: você também pode usar e-mail e senha. Quem escolhe o Google entra sem criar
+          senha, e para isso recebemos seu nome, e-mail e foto de perfil.
         </p>
         <p>
           Só se você ligar a integração com o Google Agenda, o Meu Plantão também lê o título, o horário e se é o dia

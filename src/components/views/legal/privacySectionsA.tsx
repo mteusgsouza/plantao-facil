@@ -29,6 +29,11 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           <strong>Login com Google:</strong> nome, e-mail, foto de perfil e o identificador da sua conta Google.
         </li>
         <li>
+          <strong>Login com e-mail e senha:</strong> seu e-mail, a senha (guardada pelo Supabase só como hash, um código
+          embaralhado: nem nós conseguimos ler) e o nome que você informar. Enviamos ao seu e-mail os códigos para
+          confirmar o cadastro e para criar uma senha nova.
+        </li>
+        <li>
           <strong>Preferências do perfil e dos avisos:</strong> fuso horário, horário de silêncio e quando você quer ser
           lembrado dos plantões.
         </li>
@@ -37,11 +42,12 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           ou gerente), sua escala e horários, plantões, trocas, folgas, plantões extras e faltas.
         </li>
         <li>
-          <strong>Escala pessoal e contatos pessoais:</strong> você pode cadastrar escalas só suas, sem grupo (com nome,
-          cor, horários, plantões, folgas, faltas e trocas). Ao registrar uma troca, você pode guardar um contato
-          pessoal: o nome que você digitar (livre), uma cor e um ícone. Isso é informação sobre outra pessoa, digitada
-          por você; informe só o nome e não inclua dados sensíveis dela. Só você vê a escala pessoal e os contatos, e
-          pode editar ou apagar quando quiser. Ninguém mais tem acesso, nem o gerente de um grupo em comum.
+          <strong>Escala pessoal e colegas de troca:</strong> você pode cadastrar escalas só suas, sem grupo (com nome,
+          cor, horários, plantões, folgas, faltas e trocas). Ao registrar uma troca, você pode, se quiser, guardar com
+          quem trocou: o nome que você digitar (livre), uma cor e um ícone. O app não lê os contatos do seu celular.
+          Isso é informação sobre outra pessoa, digitada por você; informe só o nome e não inclua dados sensíveis dela.
+          Só você vê a escala pessoal e esses nomes, e pode editar ou apagar quando quiser. Ninguém mais tem acesso, nem
+          o gerente de um grupo em comum.
         </li>
         <li>
           <strong>Faltas e atestados:</strong> quando você (ou o gerente do seu grupo) registra uma falta ou um atestado
@@ -79,7 +85,7 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
         <li>
           <strong>
             Entrar, manter sua conta e organizar plantões, trocas, folgas e extras (inclusive a escala pessoal e os
-            contatos pessoais):
+            colegas de troca):
           </strong>{' '}
           execução do contrato de uso do app (art. 7º, V).
         </li>
@@ -142,7 +148,8 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
         <ul>
           <li>Supabase: banco de dados e autenticação.</li>
           <li>Vercel: hospedagem do site.</li>
-          <li>Google: login e, se você ativar, Google Agenda.</li>
+          <li>Google: login (se você escolher entrar com o Google) e, se você ativar, Google Agenda.</li>
+          <li>Serviço de envio de e-mails, para os códigos de confirmação e de nova senha.</li>
           <li>
             Serviço de push do seu navegador (Google, Apple ou Mozilla, conforme o navegador), só se você ativar os
             avisos no aparelho: ele entrega o aviso ao seu aparelho.

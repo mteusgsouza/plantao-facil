@@ -145,10 +145,10 @@ describe('registerPersonalSwap', () => {
       note: 'oi',
       received,
     });
-    await actions.registerPersonalSwap({ shiftId: 's', contactId: 'c', note: '   ', received });
+    await actions.registerPersonalSwap({ shiftId: 's', note: '   ', received });
     expect(mocked.registerPersonalSwapRemote).toHaveBeenLastCalledWith({
       shiftId: 's',
-      contactId: 'c',
+      contactId: null,
       note: null,
       received,
     });
@@ -162,7 +162,7 @@ describe('saveContact', () => {
     expect(await setup(null).actions.saveContact(fields)).toEqual({ ok: false, error: NO_SESSION });
     expect(await setup().actions.saveContact({ ...fields, name: ' ' })).toEqual({
       ok: false,
-      error: 'Escreva o nome do contato.',
+      error: 'Escreva o nome do colega.',
     });
   });
   it('cria e devolve o id novo', async () => {

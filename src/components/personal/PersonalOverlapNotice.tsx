@@ -14,7 +14,7 @@ export interface PersonalOverlapNoticeProps extends Omit<ComponentProps<'section
   classNames?: Partial<Record<'root' | 'actions', string>>;
 }
 
-/** Aviso ao entrar num grupo: a escala pessoal X repete plantões do grupo Y. Oferece encerrar a pessoal; nada é feito sozinho. */
+/** Aviso ao entrar num grupo: a escala pessoal X repete plantões do grupo Y. Oferece tirar os próximos plantões da pessoal; nada é feito sozinho. */
 export function PersonalOverlapNotice({
   overlap,
   busy,
@@ -36,12 +36,12 @@ export function PersonalOverlapNotice({
         <p className="text-sm">
           Sua escala pessoal <strong>{group.name}</strong> tem {count} {count === 1 ? 'plantão' : 'plantões'} no mesmo
           horário de {teamNames.length === 1 ? 'um grupo' : 'grupos'} ({teamNames.join(', ')}). Para não contar em
-          dobro, encerre a escala pessoal: os plantões futuros dela somem, e o grupo passa a valer.
+          dobro, tire os próximos plantões da escala pessoal: os que já passaram ficam, e o grupo passa a valer.
         </p>
       </div>
       <div className={cn('flex flex-col gap-2 sm:flex-row', classNames?.actions)}>
         <Button className="h-11" disabled={busy} onClick={onEnd}>
-          Encerrar escala pessoal
+          Tirar próximos plantões
         </Button>
         <Button variant="outline" className="h-11" disabled={busy} onClick={onKeep}>
           Manter as duas

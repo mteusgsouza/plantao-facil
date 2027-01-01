@@ -8,11 +8,21 @@ function hhmm(s: string) {
   return (h ?? 0) * 60 + (m ?? 0);
 }
 
-/** Período derivado da hora de início: dayStart <= início < nightStart => 'day', senão 'night'. */
-export function periodFor(start: Date, group: Pick<Group, 'dayStart' | 'nightStart'>): Period {
-  const m = start.getHours() * 60 + start.getMinutes();
-  return m >= hhmm(group.dayStart) && m < hhmm(group.nightStart) ? 'day' : 'night';
+/** Quem começa até 2h antes do turno já é daquele turno (P-01): 06h30 é diurno e 18h30 é noturno num grupo 07h/19h. */
+const EARLY_START_MIN = 120;
+const DAY_MIN = 1440;
+const wrap = (min: number) => ((min % DAY_MIN) + DAY_MIN) % DAY_MIN;
+
+type TurnStarts = Pick<Group, 'dayStart' | 'nightStart'>;
+
+/** Turno de um início 'HH:mm' (P-01). Mesma conta de `public.period_at` no banco. */
+export function periodAt(time: string, { dayStart, nightStart }: TurnStarts): Period {
+  const day = hhmm(dayStart);
+  return wrap(hhmm(time) + EARLY_START_MIN - day) < wrap(hhmm(nightStart) - day) ? 'day' : 'night';
 }
+
+/** Turno derivado da hora de início do plantão. */
+export const periodFor = (start: Date, group: TurnStarts): Period => periodAt(format(start, 'HH:mm'), group);
 
 export function shiftId(patternId: string, start: Date) {
   return `sh_${patternId}_${format(start, 'yyyyMMddHH')}`;

@@ -56,7 +56,7 @@ export function LandingHero({ className, classNames, ...props }: LandingHeroProp
             </LandingCtaButton>
           </div>
           <p className="text-sm text-muted-foreground">
-            Entre com sua conta Google. Sem senha, sem cartão. Abre como aplicativo no celular.
+            Entre com o Google ou com e-mail e senha. Sem cartão. Abre como aplicativo no celular.
           </p>
         </div>
         <div className={cn('relative flex items-center justify-center', classNames?.visual)}>

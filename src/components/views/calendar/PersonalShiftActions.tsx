@@ -1,18 +1,20 @@
 'use client';
 
-import { CalendarCheck, CalendarOff, CalendarX2, Eraser, Repeat, Stethoscope, Undo2 } from 'lucide-react';
+import { CalendarX2, Ellipsis } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
 import { toast } from 'sonner';
+import { ActionButton, ActionMenu } from '@/components/common/ActionMenu';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { ContactAvatar } from '@/components/personal/ContactAvatar';
 import { RegisterSwapDialog } from '@/components/personal/RegisterSwapDialog';
+import { UndoSwapButton } from '@/components/personal/UndoSwapButton';
 import { Button } from '@/components/ui/button';
-import type { ActionResult } from '@/lib/mock/persist';
 import { useMockStore } from '@/lib/mock/store';
-import { canMarkPersonalDayOff, isPersonalWorking, personalSwapOf, type PersonalSwapInfo } from '@/lib/personal/swaps';
+import { personalSwapOf, swapOtherSide, type PersonalSwapInfo } from '@/lib/personal/swaps';
 import type { Shift } from '@/lib/types';
 import { useBusy } from '@/lib/ui/useBusy';
 import { cn } from '@/lib/utils';
+import { usePersonalShiftItems } from './usePersonalShiftItems';
 
 export interface PersonalShiftActionsProps extends ComponentProps<'div'> {
   shift: Shift;
@@ -20,27 +22,30 @@ export interface PersonalShiftActionsProps extends ComponentProps<'div'> {
   absent: boolean;
   /** Abre o registro de falta/atestado (o mesmo dos grupos, V-06; aqui só a dona existe). */
   onMarkAbsence: () => void;
+  /** `full`: todas as ações como botões (detalhe). `compact`: a mais usada e "Mais" (painel do dia, C-14). */
+  variant?: 'full' | 'compact';
 }
 
 // `flex-1` só lado a lado (sm+): na coluna (mobile) o flex-basis 0 achata o botão abaixo de 44px.
 const BTN = 'h-11 sm:flex-1';
 
-function SwapInfo({ info, onUndo, busy }: { info: PersonalSwapInfo; onUndo: () => void; busy: boolean }) {
-  const name = info.contact?.name ?? 'um contato apagado';
+function SwapInfo({ info }: { info: PersonalSwapInfo }) {
+  const { state } = useMockStore();
+  const withName = info.contact ? ` com ${info.contact.name}` : '';
+  const otherSide = swapOtherSide(state, info);
   return (
     <section data-slot="personal-swap-info" className="flex flex-col gap-3 rounded-xl border bg-card p-4">
       <div className="flex items-center gap-3">
         {info.contact ? <ContactAvatar icon={info.contact.icon} color={info.contact.color} /> : null}
         <div className="min-w-0 flex-1 text-sm">
           <p className="font-medium">
-            {info.role === 'given' ? `Você trocou este plantão com ${name}` : `Plantão da troca com ${name}`}
+            {info.role === 'given' ? `Você trocou este plantão${withName}` : `Plantão da troca${withName}`}
           </p>
+          {otherSide ? <p className="text-muted-foreground num">{otherSide}</p> : null}
           {info.swap.note ? <p className="text-muted-foreground">“{info.swap.note}”</p> : null}
         </div>
       </div>
-      <Button variant="outline" className="h-11" disabled={busy} onClick={onUndo}>
-        <Undo2 aria-hidden /> Desfazer troca
-      </Button>
+      <UndoSwapButton swap={info.swap} />
     </section>
   );
 }
@@ -76,95 +81,64 @@ function ExtraRemove({ shift, className, ...props }: { shift: Shift } & Componen
   );
 }
 
+/** No painel do dia: a outra ponta da troca numa linha e "Desfazer" (o nome e a marca de troca já estão no cartão). */
+function SwapLine({ info }: { info: PersonalSwapInfo }) {
+  const { state } = useMockStore();
+  return (
+    <div data-slot="personal-swap-line" className="flex items-center gap-2 border-t pt-1 pl-0.5">
+      <p className="min-w-0 flex-1 text-xs text-muted-foreground num">{swapOtherSide(state, info)}</p>
+      <UndoSwapButton swap={info.swap} compact className="-mr-2 shrink-0" />
+    </div>
+  );
+}
+
 /**
- * Ações de um plantão da escala pessoal (P-09): a própria pessoa registra troca (com um contato), folga e falta, sem
+ * Ações de um plantão da escala pessoal (P-09): a própria pessoa registra troca, folga e falta, sem
  * pedido nem aprovação, e desfaz o que registrou. Nada disso avisa ninguém (V-08).
  */
-export function PersonalShiftActions({ shift, absent, onMarkAbsence, className, ...props }: PersonalShiftActionsProps) {
-  const { state, now, setPersonalDayOff, undoPersonalSwap, clearAbsence } = useMockStore();
-  const { busy, run } = useBusy();
+export function PersonalShiftActions({
+  shift,
+  absent,
+  onMarkAbsence,
+  variant = 'full',
+  className,
+  ...props
+}: PersonalShiftActionsProps) {
+  const { state } = useMockStore();
   const [swapOpen, setSwapOpen] = useState(false);
-  const [undoOpen, setUndoOpen] = useState(false);
+  const { items, busy } = usePersonalShiftItems({ shift, absent, onMarkAbsence, onSwap: () => setSwapOpen(true) });
   const info = personalSwapOf(state, shift.id);
-  const act = (call: () => Promise<ActionResult>, done: string) =>
-    void run(async () => {
-      const r = await call();
-      if (r.ok) toast.success(done);
-      else toast.error(r.error ?? 'Não foi possível concluir.');
-    });
+  const compact = variant === 'compact';
 
   if (info)
     return (
       <div data-slot="personal-shift-actions" {...props} className={cn('flex flex-col gap-2', className)}>
-        <SwapInfo info={info} busy={busy} onUndo={() => setUndoOpen(true)} />
-        <ConfirmDialog
-          open={undoOpen}
-          onOpenChange={setUndoOpen}
-          title="Desfazer troca?"
-          description={
-            info.swap.receivedShiftId
-              ? 'Seu plantão volta para a agenda e o plantão da troca sai.'
-              : 'O plantão volta para a sua agenda.'
-          }
-          confirmLabel="Desfazer troca"
-          busy={busy}
-          onConfirm={() => {
-            setUndoOpen(false);
-            act(() => undoPersonalSwap(info.swap.id), 'Troca desfeita');
-          }}
-        />
+        {compact ? <SwapLine info={info} /> : <SwapInfo info={info} />}
       </div>
     );
 
   if (shift.kind === 'extra') return <ExtraRemove shift={shift} {...props} className={className} />;
-  const working = isPersonalWorking(shift);
-  const dayOff = canMarkPersonalDayOff(shift, now);
+  const [main, ...rest] = items;
+  if (!main) return null;
   return (
     <div
       data-slot="personal-shift-actions"
+      data-variant={variant}
       {...props}
-      className={cn('flex flex-col gap-2 sm:flex-row sm:flex-wrap', className)}
+      className={cn('flex gap-2', compact ? 'flex-row' : 'flex-col sm:flex-row sm:flex-wrap', className)}
     >
-      {working ? (
-        <Button className={BTN} disabled={busy} onClick={() => setSwapOpen(true)}>
-          <Repeat aria-hidden /> Registrar troca
-        </Button>
+      <ActionButton
+        action={main}
+        variant={main.key === 'swap' && !compact ? 'default' : 'outline'}
+        className={compact ? 'flex-1' : BTN}
+        disabled={busy}
+      />
+      {compact && rest.length ? (
+        <ActionMenu items={rest} disabled={busy}>
+          <Ellipsis aria-hidden /> Mais
+        </ActionMenu>
       ) : null}
-      {dayOff ? (
-        <Button
-          variant="outline"
-          className={BTN}
-          disabled={busy}
-          onClick={() => act(() => setPersonalDayOff(shift.id, true), 'Folga marcada')}
-        >
-          <CalendarOff aria-hidden /> Marcar folga
-        </Button>
-      ) : null}
-      {shift.status === 'day_off' ? (
-        <Button
-          variant="outline"
-          className={BTN}
-          disabled={busy}
-          onClick={() => act(() => setPersonalDayOff(shift.id, false), 'Folga desfeita')}
-        >
-          <CalendarCheck aria-hidden /> Desfazer folga
-        </Button>
-      ) : null}
-      {working || absent ? (
-        <Button variant="outline" className={BTN} disabled={busy} onClick={onMarkAbsence}>
-          <Stethoscope aria-hidden /> {absent ? 'Alterar falta / atestado' : 'Marcar falta / atestado'}
-        </Button>
-      ) : null}
-      {absent ? (
-        <Button
-          variant="outline"
-          className={BTN}
-          disabled={busy}
-          onClick={() => act(() => clearAbsence(shift.id), 'Registro removido.')}
-        >
-          <Eraser aria-hidden /> Remover registro
-        </Button>
-      ) : null}
+      {compact ? null : rest.map((a) => <ActionButton key={a.key} action={a} className={BTN} disabled={busy} />)}
       <RegisterSwapDialog shift={shift} open={swapOpen} onOpenChange={setSwapOpen} />
     </div>
   );

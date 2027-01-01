@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateShifts, shiftId, startOfShiftId } from './generate';
+import { generateShifts, periodAt, shiftId, startOfShiftId } from './generate';
 import type { Group, SchedulePattern } from '../types';
 
 const group: Group = {
@@ -143,5 +143,34 @@ describe('startOfShiftId', () => {
     expect(startOfShiftId('rx_1_2')).toBeUndefined();
     expect(startOfShiftId('sh_p1_2027139907')).toBeUndefined();
     expect(startOfShiftId('')).toBeUndefined();
+  });
+});
+
+describe('periodAt (P-01)', () => {
+  const turns = { dayStart: '07:00', nightStart: '19:00' };
+  it.each([
+    ['05:00', 'day'],
+    ['06:30', 'day'],
+    ['07:00', 'day'],
+    ['13:00', 'day'],
+    ['16:59', 'day'],
+    ['17:00', 'night'],
+    ['18:30', 'night'],
+    ['19:00', 'night'],
+    ['00:00', 'night'],
+    ['04:59', 'night'],
+  ])('%s é %s num grupo 07h/19h', (time, period) => {
+    expect(periodAt(time, turns)).toBe(period);
+  });
+
+  it('segue os horários do grupo', () => {
+    expect(periodAt('17:30', { dayStart: '06:00', nightStart: '18:00' })).toBe('night');
+    expect(periodAt('17:30', { dayStart: '08:00', nightStart: '20:00' })).toBe('day');
+  });
+
+  it('o plantão gerado das 06h30 às 18h30 é diurno', () => {
+    const anchor = new Date(2026, 11, 1, 6, 30);
+    const [first] = generateShifts(pattern(anchor, { startTime: '06:30' }), group, anchor, new Date(2026, 11, 2));
+    expect(first?.period).toBe('day');
   });
 });

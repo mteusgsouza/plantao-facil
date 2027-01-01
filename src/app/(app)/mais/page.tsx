@@ -49,7 +49,7 @@ export default function MaisPage() {
       <div className="mb-4 flex items-center gap-3 rounded-xl border bg-card p-3">
         <UserAvatar user={me} size="lg" />
         <div className="min-w-0">
-          <p className="truncate font-medium">{me?.name}</p>
+          <p className="truncate font-medium">{me?.name || 'Sem nome'}</p>
           <p className="truncate text-sm text-muted-foreground">{me?.email}</p>
         </div>
       </div>

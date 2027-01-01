@@ -1,6 +1,7 @@
 import { startOfDay } from 'date-fns';
 import { periodLabel } from '@/lib/format';
 import { dutyWindow } from '@/lib/schedule/dutyWindow';
+import { periodAt } from '@/lib/schedule/generate';
 import { FULL_DAY_HOURS } from '@/lib/schedule/shiftTurn';
 import type { Group, MockState, SchedulePattern } from '@/lib/types';
 import type { PreviewResult } from './computePreview';
@@ -33,10 +34,6 @@ const STEP_LABEL: Record<Exclude<StepId, 'adjust'>, string> = {
 };
 
 export const num = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-const hhmmOf = (s: string) => {
-  const [h, m] = s.split(':').map(Number);
-  return (h ?? 0) * 60 + (m ?? 0);
-};
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function stepLabel(s: StepId, type: ScaleType | undefined) {
@@ -110,8 +107,7 @@ function startTimeOf({ group, startKind, otherTime }: ShiftInput) {
 
 function periodOf(group: Group, startKind: StartKind | null, startTime: string) {
   if (startKind === 'day' || startKind === 'night') return startKind;
-  const t = hhmmOf(startTime);
-  return t >= hhmmOf(group.dayStart) && t < hhmmOf(group.nightStart) ? 'day' : 'night';
+  return periodAt(startTime, group);
 }
 
 const cycleValid = (c: ResolvedCycle) => c.cycleHours >= c.dutyHours && c.cycleHours <= 480;

@@ -10,8 +10,10 @@ export interface OnboardingFooterProps extends ComponentProps<'div'> {
   /** Último passo (0-based). */
   lastStep: number;
   groupReady: boolean;
-  /** Criando o grupo: desabilita o botão do passo do grupo. */
+  /** Criando o grupo ou gravando o nome: desabilita o botão principal. */
   busy?: boolean;
+  /** Passo 1 sem nome digitado: não dá para seguir. */
+  nameMissing?: boolean;
   mode: OnboardingMode;
   /** Criou o grupo só para gerenciar (G-09): o último passo convida a equipe em vez de pedir a escala. */
   managerOnly?: boolean;
@@ -28,7 +30,15 @@ const BIG = 'h-12 w-full text-base';
 
 type PrimaryActionProps = Pick<
   OnboardingFooterProps,
-  'step' | 'lastStep' | 'groupReady' | 'busy' | 'mode' | 'onNext' | 'onConfirmGroup' | 'onCreateSchedule'
+  | 'step'
+  | 'lastStep'
+  | 'groupReady'
+  | 'busy'
+  | 'nameMissing'
+  | 'mode'
+  | 'onNext'
+  | 'onConfirmGroup'
+  | 'onCreateSchedule'
 >;
 
 function PrimaryAction({
@@ -36,6 +46,7 @@ function PrimaryAction({
   lastStep,
   groupReady,
   busy,
+  nameMissing,
   mode,
   onNext,
   onConfirmGroup,
@@ -56,7 +67,7 @@ function PrimaryAction({
     );
   }
   return (
-    <Button size="lg" className={BIG} onClick={onNext}>
+    <Button size="lg" className={BIG} disabled={step === 0 && (nameMissing || busy)} onClick={onNext}>
       {step === 0 ? 'Confirmar e continuar' : 'Continuar'}
     </Button>
   );
@@ -68,6 +79,7 @@ export function OnboardingFooter({
   lastStep,
   groupReady,
   busy,
+  nameMissing,
   mode,
   managerOnly,
   onInviteTeam,
@@ -99,6 +111,7 @@ export function OnboardingFooter({
         lastStep={lastStep}
         groupReady={groupReady}
         busy={busy}
+        nameMissing={nameMissing}
         mode={mode}
         onNext={onNext}
         onConfirmGroup={onConfirmGroup}

@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { Settings2 } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
-import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { VacationDialog } from '@/components/personal/VacationDialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import type { PersonalScheduleRow } from '@/lib/mock/scheduleSelectors';
@@ -11,6 +10,7 @@ import { patternSummary } from '@/lib/schedule/patternSummary';
 import { groupColorVars } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 import { PersonalSettingsDialog } from './PersonalSettingsDialog';
+import { RemoveScheduleDialog } from './RemoveScheduleDialog';
 
 export interface PersonalScheduleCardProps extends Omit<ComponentProps<'li'>, 'children'> {
   row: PersonalScheduleRow;
@@ -20,7 +20,7 @@ export interface PersonalScheduleCardProps extends Omit<ComponentProps<'li'>, 'c
   classNames?: Partial<Record<'root' | 'header' | 'current' | 'actions', string>>;
 }
 
-/** Uma escala pessoal em "Minhas escalas" (P-09): resumo, mudar, encerrar, excluir e ajustes. Só o dono vê (V-08). */
+/** Uma escala pessoal em "Minhas escalas" (P-09): resumo, mudar, férias, remover e ajustes. Só o dono vê (V-08). */
 export function PersonalScheduleCard({
   row,
   busy,
@@ -31,7 +31,7 @@ export function PersonalScheduleCard({
   ...props
 }: PersonalScheduleCardProps) {
   const { group, pattern } = row;
-  const [confirm, setConfirm] = useState<'end' | 'delete' | null>(null);
+  const [removing, setRemoving] = useState(false);
   const [settings, setSettings] = useState(false);
   const [vacation, setVacation] = useState(false);
   return (
@@ -69,59 +69,40 @@ export function PersonalScheduleCard({
           <span className="text-muted-foreground">Sem escala cadastrada</span>
         )}
       </p>
-      <div className={cn('flex flex-col gap-2 sm:flex-row sm:flex-wrap', classNames?.actions)}>
+      <div className={cn('grid grid-cols-2 gap-2', classNames?.actions)}>
         <Link
           href={`/escala/nova?personal=${group.id}`}
-          className={cn(buttonVariants({ variant: pattern ? 'outline' : 'default' }), 'h-11 sm:flex-1')}
+          className={cn(
+            buttonVariants({ variant: pattern ? 'outline' : 'default' }),
+            pattern ? 'h-11' : 'col-span-full h-11',
+          )}
         >
           {pattern ? 'Mudar escala' : 'Cadastrar escala'}
         </Link>
         {pattern ? (
-          <Button variant="outline" className="h-11 sm:flex-1" disabled={busy} onClick={() => setVacation(true)}>
+          <Button variant="outline" className="h-11" disabled={busy} onClick={() => setVacation(true)}>
             Marcar férias
           </Button>
         ) : null}
-        {pattern ? (
-          <Button variant="outline" className="h-11 sm:flex-1" disabled={busy} onClick={() => setConfirm('end')}>
-            Encerrar
-          </Button>
-        ) : null}
         <Button
-          variant="outline"
-          className="h-11 text-destructive sm:flex-1"
+          variant="ghost"
+          className="col-span-full h-11 text-muted-foreground"
           disabled={busy}
-          onClick={() => setConfirm('delete')}
+          onClick={() => setRemoving(true)}
         >
-          Excluir
+          Remover escala
         </Button>
       </div>
       <VacationDialog open={vacation} onOpenChange={setVacation} groupId={group.id} />
       <PersonalSettingsDialog group={group} open={settings} onOpenChange={setSettings} />
-      <ConfirmDialog
-        open={confirm === 'end'}
-        onOpenChange={(o) => !o && setConfirm(null)}
-        title={`Encerrar ${group.name}?`}
-        description="Os plantões futuros desta escala somem do seu calendário. Os que já passaram ficam no histórico."
-        confirmLabel="Encerrar escala pessoal"
-        destructive
+      <RemoveScheduleDialog
+        open={removing}
+        onOpenChange={setRemoving}
+        name={group.name}
+        canEnd={!!pattern}
         busy={busy}
-        onConfirm={() => {
-          setConfirm(null);
-          onEnd(group.id);
-        }}
-      />
-      <ConfirmDialog
-        open={confirm === 'delete'}
-        onOpenChange={(o) => !o && setConfirm(null)}
-        title={`Excluir ${group.name}?`}
-        description="A escala some por completo, com os plantões, folgas e trocas registradas nela. Não dá para desfazer."
-        confirmLabel="Excluir escala"
-        destructive
-        busy={busy}
-        onConfirm={() => {
-          setConfirm(null);
-          onDelete(group.id);
-        }}
+        onEnd={() => onEnd(group.id)}
+        onDelete={() => onDelete(group.id)}
       />
     </li>
   );

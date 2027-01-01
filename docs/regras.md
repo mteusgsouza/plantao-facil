@@ -25,11 +25,16 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   landing `md`).
 - **M-07** Tela de entrada (`/login`): a logo é o destaque, grande no centro de uma órbita com sol (âmbar) e lua
   (marinho), seguida do nome, da frase "Seus plantões, trocas e folgas num lugar só" e de três linhas do que o app faz.
-  No celular o botão "Entrar com Google" fica num painel fixo embaixo; no desktop, coluna à direita.
+  No celular as formas de entrar ficam num painel embaixo; no desktop, coluna à direita. O painel abre com "Entrar com
+  Google" (primeiro), "ou" e "Entrar com e-mail"; este troca o conteúdo do painel, na mesma rota, com "Voltar": entrar,
+  criar conta, confirmar e-mail, esqueci a senha e nova senha (A-27). Nas telas de e-mail, no celular, as três linhas
+  do que o app faz saem de cena. Nada de celular/SMS na tela.
 - **M-08** Landing page em `/` (pública; logado vai direto ao calendário, A-08): navbar fixo com âncoras
   (Funcionalidades · Para o gestor · Como funciona · Sua agenda; no celular num menu lateral), hero com a frase da
   marca (M-07) sobre o fundo animado `common/AnimatedBackdrop` (o mesmo do login; parado com movimento reduzido),
   funcionalidades, seção de destaque com os benefícios para o gestor, 3 passos de facilidade, "Sua agenda" e CTA final.
+  A landing diz que se entra com o Google ou com e-mail e senha ("sem senha" vale só para o Google; A-27), e o bloco
+  "Por que pedimos sua conta Google" deixa claro que o Google é opcional.
   Usar **sozinho, sem grupo** (P-09; pedido do usuário em 2026-12-07) aparece no hero ("Use sozinho ou com a sua
   equipe"), no cartão "Sua equipe ainda não usa o app?", no 3º passo e em "Visível só para você".
   Todo botão de ação diz "Usar grátis" (ou "Criar meu grupo grátis") e leva a `/login`. Textos simples, sem termo
@@ -67,16 +72,26 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   pedir confirmação; o botão de confirmar repete o essencial ("Aceitar as 24h").
 - **L-07** **Término sempre visível** (decisão do usuário em 2026-12-08): o assistente de escala, a revisão e o resumo da escala (cartões de Minhas escalas, Mais) dizem quando o plantão termina: "Plantão das 07h às 19h", "das 20h às 08h do dia seguinte", "Plantão de 24h: das 20h às 20h do dia seguinte"; resumo da escala "24x72 · 24h, das 20h às 20h do dia seguinte". Nunca "20h–20h". Helpers: `dutyWindow`/`dutyPhrase` em `lib/schedule/dutyWindow.ts`, `patternSummary`.
 - **L-05** O selo compacto "24h" no calendário é permitido (é visual, não frase).
-- **L-06** Troca pessoal na linguagem de quem dá plantão (decisão do usuário em 2026-12-08): na tela nada de
-  "plantão que você recebe" / "passou adiante". Diga **"Qual plantão você trocou?"**, **"Dia da troca"**, **"Plantão
-  da troca"**, "Você trocou este plantão com Ana" e "Plantão da troca com Ana"; erros do banco seguem o mesmo vocabulário
-  ("Escolha o dia da troca.", "O dia da troca precisa ser no mesmo mês do seu plantão."). Em docs e código os termos
-  técnicos (`given`/`received`, "recebido") continuam.
+- **L-06** Troca pessoal na linguagem de quem dá plantão (decisão do usuário em 2026-12-08, revista em 2027-01-01): na
+  tela nada de "plantão que você recebe" / "passou adiante". Quem troca um plantão **paga** em outro dia. Diga **"Trocar
+  plantão"**, **"Plantão que você vai trocar"**, **"Em que dia você vai pagar este plantão?"** e, no dia livre,
+  **"Trazer um plantão para este dia"** / **"Qual plantão você quer trazer para este dia?"**. Antes de registrar, o resumo
+  por extenso: "Ana faz o seu plantão de sáb, 09/01, das 06h30 às 18h30." / "Você paga em seg, 04/01, das 06h30 às
+  18h30.". **Com quem trocou é opcional** e quem aparece na troca é um **"colega"**, nunca "contato" (pedido do usuário em
+  2027-01-01: a pessoa achava que era um contato do celular): "Com quem você trocou? (opcional)", "Não informar" (o padrão),
+  "Adicionar colega", "Colegas de troca". Sem nome, a tela não inventa um: o cartão diz só **"Plantão trocado"** (em vez de
+  "Trocado com Ana") e o resumo, "Outra pessoa faz o seu plantão…". Depois, cada dia mostra a outra ponta: "Você paga em seg, 04/01" e "Você paga aqui o plantão de
+  sáb, 09/01" (o horário só aparece junto se for diferente do outro plantão). Os erros do banco seguem o mesmo vocabulário. Em docs e
+  código os termos técnicos (`given`/`received`, "recebido") continuam.
 
 ## Domínio: plantões e escalas
 
 - **P-01** Plantão de 12h: diurno 07–19 (sol, tom `day`), noturno 19–07 (lua, tom `night`). Turno é derivado da hora
-  de início vs `dayStart/nightStart` do grupo.
+  de início vs `dayStart/nightStart` do grupo, e **quem começa até 2h antes do turno já é daquele turno** (pedido do
+  usuário em 2027-01-01): num grupo 07h/19h, início das 05h às 16h59 é diurno e das 17h às 04h59 é noturno, então
+  06h30–18h30 é diurno e 18h30–06h30 é noturno. Vale para todo grupo e escala pessoal, no app (`periodAt` em
+  `lib/schedule/generate.ts`) e no banco (`period_at`, A-28): as duas contas mudam juntas. No plantão avulso (extra,
+  dia de pagar a troca), mudar o início acerta o turno sozinho (`withStart`).
 - **P-02** Escala = regra recorrente (`anchorStart`, `dutyHours`, `cycleHours`, ou dias fixos); os plantões são
   instâncias geradas a partir da regra. Nada é gerado antes da âncora. Trocar a regra desativa a anterior e remove só
   os plantões futuros dela. Quando a troca vem de um pedido (G-05), a regra só é aplicada na **aprovação** do
@@ -118,8 +133,11 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   assistente e comportamento de uma escala de grupo, só que **sem lotação, sem colegas e sem escala do dia**. Cada escala
   pessoal é um grupo oculto `kind = 'personal'` (sem código de convite, só a pessoa, gerente que faz plantão); ele nunca
   aparece como grupo (seletor de grupo, Grupo, Membros, gerente). O que vale: mudar a regra **direto**, sem aprovação
-  (`set_personal_schedule`); **encerrar** (`end_personal_schedule`: os plantões passados ficam, os futuros somem, P-02) ou
-  excluir (`delete_personal_schedule`, apaga também o histórico); **folga** e **falta/atestado** diretos, sem aprovação
+  (`set_personal_schedule`); **remover** a escala, um botão só ("Remover escala") que pergunta o
+  motivo e diz o que acontece (pedido do usuário em 2027-01-01: "Encerrar" e "Excluir" lado a lado não diziam a diferença):
+  **"Não trabalho mais aqui"** (o padrão; botão "Tirar próximos plantões"; `end_personal_schedule`: os plantões passados
+  ficam, os futuros somem, P-02) ou **"Cadastrei errado, quero apagar tudo"** (botão vermelho "Apagar tudo";
+  `delete_personal_schedule`, apaga também o histórico; única opção se a escala já não tem próximos plantões); **folga** e **falta/atestado** diretos, sem aprovação
   (`set_personal_day_off`; V-06 vale só para o dono; folga só em plantão que ainda não começou); lembretes (N-01, N-02) e
   Meu mês; **férias** (pedido do usuário em 2026-12-07; período guardado e pintado no calendário em 2026-12-08): o
   **período** (primeiro e último dia, uma escala ou todas, até 120 dias) é gravado em `personal_vacations` (só o dono vê) e,
@@ -134,32 +152,38 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   início e duração 6/8/12/24h; `add_personal_extra`), que entra no calendário, nos lembretes e na sobreposição (bloqueia
   como P-05) e sai com "Tirar extra" (`remove_personal_extra`; o plantão recebido em troca só sai desfazendo a troca).
   **Painel do dia** (tocar num dia do Meu calendário): cada plantão da escala pessoal traz as mesmas ações do detalhe
-  (registrar troca, folga, falta/atestado, tirar extra) e todo dia tem "Marcar extra" para quem tem escala pessoal. O
+  (trocar, folga, falta/atestado, tirar extra) e todo dia tem "Marcar extra" para quem tem escala pessoal, na forma
+  enxuta de C-14. O
   que **não** existe: pedido de troca, convite ou pedido de extra, oferta, pedido de folga, pedido de entrada e outros
   membros (guardas no banco, A-22). **Pedidos só com grupo de equipe** (pedido do usuário em 2026-12-07): quem só tem escala pessoal não vê
   nenhuma tela de pedir (`/pedidos`, `/pedidos/folga/nova`, `/pedidos/extra/nova`, `/trocas/nova` passam por
   `TeamOnlyGate`); a aba Pedidos continua na navegação (lá aparecem também os pedidos de entrada pendentes) e mostra o
   que dá para fazer direto: "Marcar férias" e "Entrar em um grupo". **Troca pessoal:** não há colega no app para aceitar, então a pessoa **registra** a
-  troca com um **contato pessoal** (nome livre ≤ 60, cor e ícone de conjunto fechado; só dela): o plantão que passou
-  adiante vira `given_away` (apagado "Trocado com Fulano", C-10; fora de sobreposição e lembretes) e, se houve
+  troca e, **se quiser**, diz com qual **colega** foi (nome livre ≤ 60, cor e ícone de conjunto fechado; só dela; tabela
+  `personal_contacts`). Não informado ou apagado depois, `contact_id` fica nulo e nenhum nome aparece (A-29). O plantão
+  que passou adiante vira `given_away` (apagado "Trocado com Fulano" ou "Plantão trocado", C-10; fora de sobreposição e
+  lembretes) e, se houve
   contrapartida, ela informa o plantão **recebido**, que entra como plantão da escala pessoal.
   **Troca sempre tem contrapartida** (decisão do usuário em 2026-12-08): trocar é trocar o dia do plantão com alguém,
   então o plantão recebido é **obrigatório** (sem "só passei o meu"), cai no **mesmo mês civil** do plantão passado
   adiante (fuso America/Sao_Paulo; o seletor de dia fica restrito ao mês e o banco recusa fora dele) e tem **dia, turno,
   início e duração** (6/8/12/24h) ajustáveis, com os mesmos campos de "Marcar extra"; sobreposição continua bloqueando
-  (P-05). Três entradas, um só diálogo (`RegisterSwapDialog`, plantão passado e dia recebido opcionais): (1) cartão ou
-  detalhe do plantão, com o plantão fixo e a pessoa escolhendo o dia recebido; (2) painel de um **dia sem plantão
-  pessoal** em Meu calendário (com ao menos um plantão pessoal ativo no mês), com o dia recebido fixo e a pessoa
-  escolhendo qual plantão do mês passou adiante (de qualquer escala pessoal; o recebido entra na escala do plantão
-  passado); (3) **visão de lista** do calendário, sem nada fixo: ela escolhe o plantão (ativos de hoje em diante), depois
-  contato, dia (do mês do plantão escolhido), turno, início e duração. Trocas antigas sem recebido continuam exibidas e
-  se desfazem (`undo_personal_swap`).
-  Sem aceite e sem antecedência mínima (T-05 não vale); `undo_personal_swap` volta tudo. **Sobreposição no cadastro só
+  (P-05). **Dois caminhos, conforme o dia tocado** (pedido do usuário em 2027-01-01), num só diálogo
+  (`RegisterSwapDialog`): (1) **dia de plantão** → "Trocar plantão" no cartão (ou no detalhe): o plantão já vem escolhido
+  e a pergunta é em que dia ela vai pagar; (2) **dia sem plantão pessoal** (com ao menos um plantão pessoal ativo no mês)
+  → "Trazer um plantão para este dia": ela escolhe qual plantão do mês traz (de qualquer escala pessoal; ele entra na
+  mesma escala) e o dia tocado é o de pagar. A **visão de lista** também tem "Trocar plantão", sem nada fixo: ela escolhe
+  o plantão (ativos de hoje em diante) e depois o dia de pagar. Nos três, o horário e a duração já vêm iguais aos do
+  plantão trocado ("Mudar horário" abre turno, início e duração) e o resumo por extenso aparece antes de registrar (L-06).
+  Trocas antigas sem recebido continuam exibidas e se desfazem (`undo_personal_swap`).
+  Sem aceite e sem antecedência mínima (T-05 não vale); `undo_personal_swap` volta tudo. **"Desfazer troca"** fica
+  no detalhe e no painel do dia, tanto no dia do plantão recebido quanto no do passado adiante (C-10; pedido do usuário em
+  2027-01-01; `components/personal/UndoSwapButton`). **Sobreposição no cadastro só
   avisa** (decisão do usuário em 2027-01-01): criar ou mudar uma escala pessoal salva sempre, mesmo batendo com outra
   pessoal ou com um grupo. Motivo: quem cadastrou errado, ou tem duas escalas, precisa conseguir corrigir o horário de uma
   sem ser barrado pela outra. Continua bloqueando o plantão avulso: aceitar troca ou extra em grupo (V-08), marcar extra
   pessoal e registrar troca pessoal (P-05). Ao ser **aprovado num grupo**, o app avisa da sobreposição, pelo
-  nome da escala pessoal, e oferece "Encerrar escala pessoal" com um toque (nada automático); no assistente de escala de
+  nome da escala pessoal, e oferece "Tirar próximos plantões" da pessoal com um toque (nada automático); no assistente de escala de
   grupo, "Usar {escala pessoal}" preenche o rascunho. Onboarding: terceira opção **"Só minha escala"**. "Se a pessoa
   entrar num grupo, a escala dela vai ser a que definir no grupo; se estiver sozinha, a escala solo dela."
   **Várias escalas ao mesmo tempo** (decisão do usuário em 2026-12-08): quem já está num grupo também pode manter
@@ -278,10 +302,10 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   com nome, cor, regra e o selo "Escala pessoal · só você vê") e o botão **"Adicionar escala"**; tocar numa escala abre
   `/escala#escala-<id>`, já rolando até o cartão dela. `/escala` se chama **"Minhas escalas"** e explica: "Você pode ter
   várias escalas ao mesmo tempo: as dos grupos que usam o Meu Plantão e escalas pessoais para lugares que não usam o
-  app." Ordem: lista única (grupos, depois pessoais), "Adicionar escala", contatos. Cartão de grupo: escala atual,
+  app." Ordem: lista única (grupos, depois pessoais), "Adicionar escala", colegas de troca. Cartão de grupo: escala atual,
   pedido pendente (com "Cancelar pedido") e o botão que abre `/escala/nova?group=<id>`; o gerente decide em
-  `/gerente/pedidos?tab=escalas`. Cartão de escala pessoal (P-09): editar (`/escala/nova?personal=<id>`), encerrar,
-  excluir, ajustes e os contatos pessoais. **"Adicionar escala"** (`/escala/adicionar`) oferece três opções com
+  `/gerente/pedidos?tab=escalas`. Cartão de escala pessoal (P-09): editar (`/escala/nova?personal=<id>`), férias,
+  "Remover escala" (P-09) e ajustes; os colegas de troca vêm no fim da tela. **"Adicionar escala"** (`/escala/adicionar`) oferece três opções com
   explicação: **Escala pessoal** ("Para um lugar que não usa o Meu Plantão. Você mesmo cadastra e ajusta; só você
   vê." → `/escala/nova?personal=new`), **Entrar num grupo** ("Com o código de convite que o gerente passou. O gerente
   aprova sua escala." → `/escala/nova?join=1&group=…&code=…`) e **Criar um grupo** ("Para gerenciar a escala de uma
@@ -301,7 +325,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   entrar" fica desabilitado. O link de convite é `<origem>/onboarding?code=<código>`, que já preenche o código.
   **Convite por link** (pedido do usuário em 2026-12-08): o botão "Convidar" fica em Grupo (`/grupo`) para **qualquer
   membro** de grupo de equipe, além de Membros do gerente (`components/common/InviteDialog`: copiar o link ou, no
-  celular, "Enviar convite" pela folha de compartilhar). Quem abre o link sem sessão faz login com o Google e o código
+  celular, "Enviar convite" pela folha de compartilhar). Quem abre o link sem sessão faz login (Google ou e-mail, A-27) e o código
   **não se perde** (`/login?next=/onboarding?code=…`; `postLoginPath` mantém o `next` do onboarding mesmo no primeiro
   acesso). Com o grupo achado, o onboarding mostra "Seu convite é para o grupo X" e **pula o passo do grupo** (vai de
   "Você" para "Permissões"; Voltar volta para "Você"); o assistente de escala já vem com o grupo. A entrada continua
@@ -343,16 +367,17 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   plantões vivem só no app (fonte única) e os avisos vêm do próprio app (push e sininho, N-01/N-02). Evento importado
   é **só leitura no app** (não se edita nem exclui; muda-se no Google; o app também não cria evento com origem
   Google). O consentimento é **incremental**: o login pede só os escopos básicos e "Conectar com o Google" pede o de
-  agenda. O refresh token fica cifrado no servidor (Vault), nunca no navegador. Conectado = importando (sem opções);
+  agenda. Quem entra com e-mail e senha também pode conectar: o Google escolhido é ligado à conta atual (A-18),
+  sem trocar de usuário. O refresh token fica cifrado no servidor (Vault), nunca no navegador. Conectado = importando (sem opções);
   sincroniza a cada 15 min ou em "Sincronizar agora". **Desligar** (confirmação simples) apaga os eventos importados e o
   token e o revoga no Google, sem tocar na agenda do Google; **revogar** o acesso no Google faz a integração virar
   "desconectada" com aviso na próxima sincronização (até 15 min), sem quebrar o app. Escopo e uso descritos na
   Política (V-03).
 - **V-08** **Escala pessoal só o dono vê** (P-09, A-22): a escala pessoal, os plantões dela, folgas, faltas, atestados,
-  trocas e **contatos pessoais** são visíveis só para a própria pessoa (RLS por dono e `is_group_member` de um grupo de
+  trocas e **colegas de troca** são visíveis só para a própria pessoa (RLS por dono e `is_group_member` de um grupo de
   uma pessoa só): nem o gerente de um grupo em comum. Ela não deixa ninguém "indisponível" para colegas ou gerente (V-01),
   mas **bloqueia** o aceite de troca ou extra em grupo **sem dizer o motivo** ao gerente ou ao colega (V-07, D-04): o
-  aceite falha para a pessoa com o aviso de que ela já tem plantão no horário. Contatos pessoais são dado que o usuário
+  aceite falha para a pessoa com o aviso de que ela já tem plantão no horário. Colegas de troca são dado que o usuário
   digita sobre terceiros: só nome livre, cor e ícone (a pessoa não deve incluir dado sensível além do nome), só o dono
   vê, pode editar e apagar; nada vai para notificação de terceiros. Política e Termos descrevem (V-03).
 - **V-02** Membro comum não vê nada sobre plantões emendados de colegas (D-04).
@@ -371,7 +396,9 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **V-03** Páginas legais públicas: `/privacy-policy` (Política de Privacidade, LGPD) e `/terms-of-service` (Termos de Uso),
   em `https://meu-plantao.mateusgsouza.com.br/…`, sem login (fora de `PROTECTED_PREFIXES`), estáticas, linkadas na
   landing, no login e em Mais. São exigidas pela verificação da marca no Google OAuth. Contato e data ficam em
-  `views/legal/legalInfo.ts`. **Devem ser revisadas no mesmo commit** sempre que mudar o que o app coleta ou os
+  `views/legal/legalInfo.ts`. Descrevem os dois logins (A-27): com Google (nome, e-mail, foto) e com e-mail e senha
+  (e-mail, senha só como hash no Supabase, nome informado), e o serviço de envio de e-mails como operador (genérico, o
+  provedor não é citado). **Devem ser revisadas no mesmo commit** sempre que mudar o que o app coleta ou os
   escopos do Google (ex.: a integração com o Google Agenda, V-05 e A-18, já está descrita; a escala pessoal e os contatos
   pessoais, P-09 e V-08, também). Texto sem
   revisão jurídica. O usuário autorizou (2026-12-01) ajustar regras, Termos e Política sempre que uma mudança exigir,
@@ -442,11 +469,12 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **C-10** Plantão que a pessoa **passou adiante** (troca, cobertura, devolução ou troca desfeita; ela está na cadeia
   entregando o plantão e hoje ele é de outra pessoa) continua aparecendo no calendário pessoal, **só para exibir**:
   chip apagado (tracejado, cinza, ícone do turno + mini-ícone de troca, `data-state="given-away"`) na grade e na
-  lista, e no painel do dia o cartão discreto "Trocado com Ana" / "Coberto por Ana" / "Devolvido para Ana" (sem
-  ações). Não entra em horas, "Meu mês", próximo plantão, disponibilidade, sobreposição, lotação nem em listas de
+  lista, e no painel do dia o cartão discreto "Trocado com Ana" / "Coberto por Ana" / "Devolvido para Ana" (troca pessoal sem colega: "Plantão trocado"; sem
+  ações; na **escala pessoal** o painel do dia traz **"Desfazer"** dentro do cartão, com confirmação, pedido do
+  usuário em 2027-01-01). Não entra em horas, "Meu mês", próximo plantão, disponibilidade, sobreposição, lotação nem em listas de
   plantões negociáveis. Se a pessoa tem outro plantão no mesmo dia, a célula mostra só o dela (o apagado fica no
   painel). Privacidade (T-06): só aparece o que passa pela própria cadeia da pessoa (`lib/schedule/givenAway`).
-- **C-11** Férias (P-09; pedido do usuário em 2026-12-08): todo dia de um período de férias da pessoa tem fundo próprio na grade do mês do Meu calendário (token `--tone-vacation`, `data-vacation=start|middle|end|single` na célula, claro e escuro; fundo leve do tom + filete de 3px no topo, formando uma faixa contínua na semana, sem cantos arredondados — decisão do usuário em 2026-12-08), inclusive dias sem plantão; vence o fundo normal, não o dia selecionado. Legenda: "Férias". Painel do dia: "Férias de 10/12 a 24/12 · 15 dias" + "Dia de férias: não dá para marcar plantão.". **Férias bloqueiam plantão novo** (pedido do usuário em 2026-12-08: o período serve para a pessoa não marcar plantão nele): no dia de férias o painel esconde "Marcar extra", "Registrar troca" e "Quero fazer extra neste dia"; os diálogos de extra e de troca recusam dia de férias (`vacationBlockError`); o banco também recusa (gatilho `extra_shifts_personal_vacation` em `20261218000000_personal_vacation_guard.sql`, que cobre extra pessoal e plantão da troca). Vale o período da mesma escala ou o de todas. **Alterar férias** (pedido do usuário em 2026-12-08): o painel de um dia de férias tem "Alterar férias", e a lista "Férias já marcadas" do diálogo de férias abre o mesmo formulário: mudar o primeiro/último dia ou "Excluir férias" (vermelho, com confirmação: o período sai e as folgas dele voltam a ser plantão). Mudar as datas é uma transação só (`change_personal_vacation`, `20261219000000_personal_vacation_change.sql`): tira a folga dos plantões que saem, muda o período e dá folga nos que entram (`vacationChangePlan`); com as mesmas datas, salvar ainda dá folga nos plantões do período que estão sem (ex.: a escala mudou depois das férias). Mudar a escala pessoal já aplica as férias marcadas: os plantões novos que caem no período viram folga logo depois de salvar (`vacationGaps` em `savePersonalSchedule`; se falhar, o aviso diz que a escala foi salva e as férias não).
+- **C-11** Férias (P-09; pedido do usuário em 2026-12-08): todo dia de um período de férias da pessoa tem fundo próprio na grade do mês do Meu calendário (token `--tone-vacation`, `data-vacation=start|middle|end|single` na célula, claro e escuro; fundo leve do tom + filete de 3px no topo, formando uma faixa contínua na semana, sem cantos arredondados — decisão do usuário em 2026-12-08), inclusive dias sem plantão; vence o fundo normal, não o dia selecionado. Legenda: "Férias". Painel do dia: "Férias de 10/12 a 24/12 · 15 dias" + "Dia de férias: não dá para marcar plantão.". **Férias bloqueiam plantão novo** (pedido do usuário em 2026-12-08: o período serve para a pessoa não marcar plantão nele): no dia de férias o painel esconde "Marcar extra", "Trazer um plantão para este dia" e "Quero fazer extra neste dia"; os diálogos de extra e de troca recusam dia de férias (`vacationBlockError`); o banco também recusa (gatilho `extra_shifts_personal_vacation` em `20261218000000_personal_vacation_guard.sql`, que cobre extra pessoal e plantão da troca). Vale o período da mesma escala ou o de todas. **Alterar férias** (pedido do usuário em 2026-12-08): o painel de um dia de férias tem "Alterar férias", e a lista "Férias já marcadas" do diálogo de férias abre o mesmo formulário: mudar o primeiro/último dia ou "Excluir férias" (vermelho, com confirmação: o período sai e as folgas dele voltam a ser plantão). Mudar as datas é uma transação só (`change_personal_vacation`, `20261219000000_personal_vacation_change.sql`): tira a folga dos plantões que saem, muda o período e dá folga nos que entram (`vacationChangePlan`); com as mesmas datas, salvar ainda dá folga nos plantões do período que estão sem (ex.: a escala mudou depois das férias). Mudar a escala pessoal já aplica as férias marcadas: os plantões novos que caem no período viram folga logo depois de salvar (`vacationGaps` em `savePersonalSchedule`; se falhar, o aviso diz que a escala foi salva e as férias não).
 - **C-12** Ano inteiro (pedido do usuário em 2027-01-01): o Meu calendário tem três visões, **Mês**, **Ano** e **Lista**. "Ano"
   mostra os 12 meses pequenos de uma vez (2 colunas no celular, 4 no desktop; `calendar/MiniMonth`), com setas de ano em
   ano (`MonthSwitcher unit="year"`), o total do ano e o de cada mês (a mesma conta de "Meu mês": folga, falta e atestado
@@ -454,6 +482,12 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   folga aprovada fica só com a barra apagada; férias têm o fundo próprio (C-11); hoje é contornado (C-02). Compromissos
   pessoais ficam fora: a visão é da escala. Os dias são pequenos demais para tocar (C-04), então **o mês inteiro é o
   botão** e abre a visão Mês nele. O filtro de escala vale nas três visões.
+- **C-14** **Painel do dia enxuto** (pedido do usuário em 2027-01-01: "tá muita informação"). Nada se repete: a data fica só no
+  título, a emenda é uma linha discreta ("24h seguidas, de … até …", sem caixa nem selo no cartão) e o horário da troca só
+  aparece se for diferente. Cada plantão da escala pessoal mostra a ação mais usada ("Trocar plantão") e guarda as outras
+  em **"Mais"**; "Desfazer" da troca fica dentro do cartão. Em dia que já tem plantão, as ações do dia (trazer um plantão,
+  extra, compromisso) ficam num botão só, **"Adicionar"**; em dia livre elas aparecem abertas, porque não há o que competir
+  com elas. O detalhe do plantão continua com todas as ações à vista. `common/ActionMenu`, `ShiftCard compact`.
 - **C-13** A prévia do assistente de escala mostra um calendário só, com setas para **qualquer mês** (`previewMonthShifts`).
   A conferência de coincidências continua nos próximos dois meses, e o aviso diz isso.
 
@@ -479,13 +513,14 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   ver a escala exige internet.
 - **A-06** Testes rodam sempre no fuso `America/Sao_Paulo` (fixado em `vitest.config.mts`), igual em qualquer
   máquina e no CI.
-- **A-07** Backend: **Supabase** (decidido em 2026-12-01, comparado com Neon). Login com Google é o Supabase Auth com
-  provedor Google (credenciais OAuth do Google Cloud; `access_type=offline` para guardar o refresh token do Google
+- **A-07** Backend: **Supabase** (decidido em 2026-12-01, comparado com Neon). O login (Google e e-mail e senha,
+  A-27) é o Supabase Auth; o do Google usa o provedor Google (credenciais OAuth do Google Cloud; `access_type=offline` para guardar o refresh token do Google
   Agenda). Motivo: o app depende de peças que o Supabase já traz juntas: RLS para a privacidade, `pg_cron` a cada
   minuto para as notificações, Edge Functions/webhooks para o sync com o Google Agenda e Storage para atestados. Neon
   exigiria montar auth, cron, storage e jobs à parte. Plano gratuito pausa após 1 semana sem uso (só afeta dev).
-- **A-08** Auth e sessão (Fase 1): login só com Google pelo Supabase Auth (`signInWithOAuth`, `access_type=offline`,
-  `prompt=consent`), volta em `/auth/callback` (troca o código pela sessão em cookies) e segue para `/onboarding` no
+- **A-08** Auth e sessão (Fase 1): login com Google pelo Supabase Auth (`signInWithOAuth`, `access_type=offline`,
+  `prompt=consent`, volta em `/auth/callback`, que troca o código pela sessão em cookies) ou com e-mail e senha (A-27,
+  direto no navegador, sem passar pelo callback). Nos dois casos segue para `/onboarding` no
   primeiro acesso (`profiles.onboarded_at` vazio) ou para a página pedida (`?next=`, só caminhos internos) /
   `/calendario`. `src/proxy.ts` (o antigo middleware no Next 16) renova a sessão a cada requisição e faz a checagem
   otimista: rotas do app, `/onboarding` e `/escala/**` sem sessão → `/login?next=…`; `/` (landing, M-08) e `/login`
@@ -493,7 +528,9 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   por teste pgTAP em `supabase/tests/database/profiles_rls.test.sql`). O app usa só a chave publicável; a chave
   secreta/service role nunca vai para o código. "Sair" em Mais encerra a sessão e volta ao login.
 - **A-09** Migração gradual do mock: nome, e-mail e foto do usuário logado vêm do perfil real (`withProfile` em Mais
-  e no onboarding); grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13, inclusive os importados do Google, A-18); notificações e preferências de aviso de quem tem sessão vêm do banco (A-17); extras e ofertas de extra de grupo real vêm do banco (A-16); trocas de grupo real vêm do banco (A-14). **A
+  e no onboarding). Conta sem nome (e-mail e senha) fica **sem nome, nunca com o e-mail** (o e-mail é privado e os
+  colegas veem o nome): o passo "Você" do onboarding começa vazio e o nome é obrigatório para seguir, gravado em
+  `profiles.full_name`; grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13, inclusive os importados do Google, A-18); notificações e preferências de aviso de quem tem sessão vêm do banco (A-17); extras e ofertas de extra de grupo real vêm do banco (A-16); trocas de grupo real vêm do banco (A-14). **A
   pessoa logada começa limpa**: sem grupos, escalas, plantões, pedidos, compromissos e notificações
   (`createEmptyState` em `mock/emptyState.ts`: só a pessoa logada, sem nome, que vem do perfil); não há grupos nem
   pessoas de exemplo (A-21). O servidor renderiza o mesmo estado limpo (sem grupos piscando) e o grupo
@@ -650,9 +687,13 @@ insert/update` na tabela do evento, que chama `notify_user`/`notify_managers`: n
 
 - **A-18** Google Agenda **só leitura** (Fase 9 e 9b; `supabase/migrations/20261210000000_google_calendar.sql`, depois
   `20261213000000_google_import_only.sql`; Edge Function `google-sync`, `supabase/cron/google-sync.cron.sql`; V-05).
-  **Consentimento:** `signInWithOAuth` do Supabase de novo, com `scopes` (só `calendar.events.readonly`),
-  `access_type=offline`, `prompt=consent`, `include_granted_scopes=true` e `login_hint`; escolhido porque
-  `linkIdentity` não liga a mesma conta Google duas vezes e um OAuth próprio exigiria o segredo do cliente no servidor
+  **Consentimento:** conta que já tem Google repete o `signInWithOAuth`; conta sem Google (e-mail e senha, A-27) usa
+  `linkIdentity`, com os mesmos escopos e parâmetros e sem `login_hint` (exige "manual linking" ligado), porque
+  `signInWithOAuth` com um Google de outro e-mail criaria ou entraria em outra conta. Volta com erro (Google já ligado
+  a outra conta, consentimento negado, sem `code`) vai às Preferências com a mensagem, não ao login. No caso comum:
+  `signInWithOAuth` do Supabase de novo, com `scopes` (só `calendar.events.readonly`),
+  `access_type=offline`, `prompt=consent`, `include_granted_scopes=true` e `login_hint` (o e-mail da identidade
+  Google); escolhido porque `linkIdentity` não liga a mesma conta Google duas vezes e um OAuth próprio exigiria o segredo do cliente no servidor
   do Next e outro redirect. A volta (`/auth/callback?connect=google_calendar`, servidor) confere que a sessão é do mesmo
   usuário (outra conta Google → sessão encerrada, nada guardado) e grava o `provider_refresh_token` pela RPC
   `save_google_connection`, que o põe no **Supabase Vault**. **Tabelas:** `google_integrations` (RLS só do dono; o app lê
@@ -696,7 +737,7 @@ insert/update` na tabela do evento, que chama `notify_user`/`notify_managers`: n
   porque precisa de Docker. Só local: `next build` + `next start` em porta própria (3200) contra o Supabase local, nunca
   produção (URL fora de 127.0.0.1/localhost aborta). Sessão de teste: usuários criados no banco local no setup (admin API
   com a service role local, só no código de teste) e cookies do `@supabase/ssr` injetados no `storageState`; o app não
-  tem login alternativo. Fluxos: grupo e escala + entrada por código, troca, extra, sem rolagem horizontal, offline.
+  tem login só de teste. O login com e-mail (A-27) é testado pela tela, lendo o código no Mailpit local. Fluxos: grupo e escala + entrada por código, troca, extra, sem rolagem horizontal, offline.
 - **A-21** **Só dado real** (decisão do usuário em 2026-12-07: "agora só vai ter dado real em produção"): o app não
   oferece dados fictícios nem grupos de exemplo, em nenhum ambiente. O estado inicial é `createEmptyState`
   (`mock/emptyState.ts`: só a pessoa logada, sem nome; o nome e a foto vêm do perfil via `group_people()` em
@@ -759,6 +800,17 @@ hours?}`; sem horário usa `extra_slot_range`; dia de 60 dias atrás a um ano à
   com `cacheComponents` o Next guarda a tela escondida com o estado dela (`<Activity>`), então `/escala/nova` reabria com
   as escolhas da escala anterior; o assistente usa `key` com `bfcacheId` + parâmetros, e salvar navega com `replace`. E2e:
   `07-editar-escala-pessoal`.
+- **A-28** Turno de quem começa antes do horário do grupo (P-01; `supabase/migrations/20270102000000_period_early_start.sql`,
+  pgTAP em `period_early_start.test.sql`). Caso real de 2027-01-01: escala pessoal das 06h30 às 18h30 aparecia como
+  noturna e a das 18h30 às 06h30 como diurna, e o plantão das 06h30 nunca era lembrado (o aviso de noturno cairia às 15h,
+  depois do início). `period_at(início, day_start, night_start)` passa a ser a única conta de turno do banco
+  (`generated_shift` e `notif_user_shifts`), e a migration acerta o `period` já gravado em `shift_overrides`. Extras
+  guardam o turno escolhido na tela e não mudam. **Cliente:** `periodAt`/`periodFor`.
+- **A-29** Troca pessoal sem dizer com quem (P-09, L-06; `supabase/migrations/20270102010000_personal_swap_optional_person.sql`,
+  pgTAP em `personal_schedule.test.sql`). `register_personal_swap` aceita `p_contact` nulo (= não informado); informado,
+  continua tendo de ser um colega da própria pessoa. **Cliente:** `isUnnamedCounterpart` e `swapNote` (`lib/personal/contacts.ts`)
+  decidem se há nome para mostrar; `givenAwayLabel` sem nome devolve "Plantão trocado". No código e no banco os nomes
+  continuam `contact`/`personal_contacts`.
 
 ## Horizonte de melhorias
 
@@ -773,55 +825,78 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
   - testes de componentes (jsdom + Testing Library) para fluxos críticos: aceitar extra/troca com emenda, pedidos;
   - testes rodando em ordem aleatória (`sequence.shuffle`) para pegar dependência entre testes.
 
+- **A-27** **Login com e-mail e senha** (decisão do usuário em 2027-01-01): entra-se com o Google **ou** com e-mail e
+  senha. **Celular fica para depois** (SMS é cobrado por mensagem); nada de celular aparece na tela.
+  - **Código em vez de link:** os e-mails (`supabase/templates/`) trazem um código de 6 números (`{{ .Token }}`)
+    digitado no app. O app é PWA instalado: um link abriria em outro navegador e a sessão se perderia. Nova senha:
+    código, depois `updateUser`; aceito o código, uma falha na senha repete só a senha. "Reenviar código" espera 60 s.
+  - **Confirmação de e-mail sempre ligada:** o Supabase junta contas pelo e-mail verificado; sem confirmação, alguém
+    cadastraria o e-mail de outra pessoa e teria acesso quando ela entrasse com o Google.
+  - **Senha regravada após o código do cadastro:** repetir o cadastro de um e-mail não confirmado não troca a senha no
+    Supabase, então valeria a de quem cadastrou primeiro. Por isso, confirmado o código, o app grava a senha digitada
+    por quem confirmou (`same_password` é sucesso); se falhar, mostra o erro e repete só essa etapa.
+  - **Não revelar se um e-mail tem conta:** cadastro e "Esqueci a senha" respondem igual nos dois casos, com textos
+    neutros. O Supabase só responde assim com "Confirm email" **e** "Confirm phone" ligados (este vale mesmo sem login
+    por celular); o app trata `user_already_exists` como envio feito. Conta criada pelo Google ganha senha em "Esqueci
+    a senha".
+  - Senha de 8 caracteres ou mais. Senha e código nunca vão para log, URL ou armazenamento. Validação e mensagens em
+    `lib/auth/emailAuth.ts`.
+
 ---
 
 ## Decisões substituídas
 
-| Antes                                                                                                                                                   | Agora                                                                                                                                                                                             | Ref.      |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Férias pessoais só viravam folga nos plantões do período (o período não era guardado; o calendário mostrava só a marca de folga nos dias de plantão)    | O período é gravado (`personal_vacations`) e todos os dias dele têm fundo próprio no Meu calendário, com ou sem plantão (P-09, C-11; pedido do usuário em 2026-12-08)                             | —         |
-| Troca pessoal com plantão recebido opcional ("Só passei o meu"), só diurno/noturno, em qualquer mês                                                     | Recebido obrigatório, no mesmo mês, com início e duração ajustáveis; também a partir de um dia vazio e da lista (P-09, A-24)                                                                      | —         |
-| Nome "Escala", ícone de calendário genérico                                                                                                             | "Meu Plantão" com logo dia/noite (M-01, M-02)                                                                                                                                                     | `da0ce6d` |
-| "Aceitar gera uma dobra de 24h (07h → 07h)"                                                                                                             | Frase explicando a emenda com dia e hora (L-02, L-03)                                                                                                                                             | `6e3026d` |
-| Gerente via "em dobra" / "disponível para dobra"                                                                                                        | "24h seguidas" / "pode emendar com outro plantão" (D-04, L-02)                                                                                                                                    | —         |
-| Conceito de "turma" no cadastro de escala                                                                                                               | "Hoje ou amanhã" no 12x36 / "próximo plantão" (P-03)                                                                                                                                              | `da949b7` |
-| Selo de dobra sobreposto na célula                                                                                                                      | Chip compacto "24h" (D-03)                                                                                                                                                                        | `714f290` |
-| Hoje como círculo no número                                                                                                                             | Célula inteira contornada (C-02)                                                                                                                                                                  | `1f44df1` |
-| Checkbox/radio nativos                                                                                                                                  | `SelectableRow` (C-05)                                                                                                                                                                            | `19ca471` |
-| Evento pessoal bloqueava troca/extra; outros viam "indisponível"                                                                                        | Só aviso ao próprio usuário; invisível aos outros (V-01, V-04)                                                                                                                                    | —         |
-| Google Agenda só exportava plantões (+ freebusy opcional)                                                                                               | Só leitura: traz eventos do usuário; nada é escrito no Google (V-05)                                                                                                                              | —         |
-| Usuário logado herdava os grupos e plantões do usuário de exemplo `u1`                                                                                  | Começa limpo; sem exemplo nenhum (A-09, A-21)                                                                                                                                                     | —         |
-| "Dobra" permitido como termo de código/comentário                                                                                                       | Termo banido do projeto inteiro (L-02)                                                                                                                                                            | —         |
-| "Ver como: Membro/Gerente" visível para todos (G-02)                                                                                                    | Removido; a visão segue o papel (G-02, A-21)                                                                                                                                                      | —         |
-| Convite achava grupos de exemplo do mock em qualquer ambiente (G-08)                                                                                    | Código procurado só no Supabase (G-08, A-21)                                                                                                                                                      | —         |
-| Grupo real (Fase 2): mudança de escala aplicava direto e só local (G-05)                                                                                | Pedido com aprovação do gerente no banco; gerente aplica direto (A-11)                                                                                                                            | —         |
-| Grupo real: cada pessoa só via os próprios plantões (A-10, provisório)                                                                                  | Regras no banco; todos do grupo veem os plantões de todos (A-11)                                                                                                                                  | —         |
-| Aprovar entrada gerava a escala local no aparelho (`jr-<id>`)                                                                                           | `decide_join_request` cria a regra no banco (A-11)                                                                                                                                                | —         |
-| Compromissos pessoais só no `localStorage` do aparelho (A-04, A-09)                                                                                     | Guardados na conta (`personal_events`), só o dono vê (A-13)                                                                                                                                       | —         |
-| "Hoje" fixo do mock (2026-12-01 09:00) e janela de geração fixa (`SEED_FROM`/`SEED_TO`)                                                                 | Relógio real e janela relativa a hoje (A-12)                                                                                                                                                      | —         |
-| Trocas, desfazer e pedir de volta só locais (o colega nunca via o pedido)                                                                               | Pedidos, plantões trocados e cadeia no banco; aceite transacional (A-14)                                                                                                                          | —         |
-| Mensagem opcional na troca comum (T-04) e antecedência só em desfazer/devolver (T-05)                                                                   | Mensagem obrigatória e antecedência em todo pedido de grupo real (T-04, T-05)                                                                                                                     | —         |
-| Mesclagem preservava plantões com troca local de grupo real (A-11)                                                                                      | Trocas locais de grupo real descartadas; o banco decide (T-08, A-14)                                                                                                                              | —         |
-| Faltas, atestados e folgas de grupo real só no aparelho (T-08, A-11)                                                                                    | No banco; locais de grupo real descartados; tipo só para a pessoa e gerentes                                                                                                                      | —         |
-| Colegas viam "falta" ou "atestado" do plantão de outro (mock)                                                                                           | Colegas comuns veem só "Ausente" (V-06)                                                                                                                                                           | —         |
-| Anexo de atestado simulado em qualquer grupo                                                                                                            | Sem anexo (V-06, A-21)                                                                                                                                                                            | —         |
-| Extras e ofertas de extra só locais; convite simulado pelo gerente                                                                                      | No banco, com aceite transacional; cada pessoa responde por si (E-04, A-16)                                                                                                                       | —         |
-| Extras locais de grupo real preservados na mesclagem (A-11)                                                                                             | Descartados; o banco manda (T-08, A-16)                                                                                                                                                           | —         |
-| Notificações criadas no estado local de quem agiu (o colega nunca recebia)                                                                              | Criadas no servidor, na transação do evento, para a pessoa certa (N-06, A-17)                                                                                                                     | —         |
-| Preferências de aviso e silêncio só no aparelho (e `profiles.quiet_*`)                                                                                  | `notification_prefs` no banco; as locais sobem uma vez (A-17)                                                                                                                                     | —         |
-| Lembrete de plantão calculado só no cliente                                                                                                             | Gerado pelo servidor de hora em hora, idempotente, com push (N-06, A-17)                                                                                                                          | —         |
-| Falta/atestado: aviso ao gerente mostrava o tipo (mock)                                                                                                 | Aviso nunca diz o tipo: "Ausência registrada" (N-07, V-06)                                                                                                                                        | —         |
-| Switches locais "Sincronizar" e "Importar horários ocupados" (mock, sem efeito)                                                                         | Integração real por consentimento incremental (V-05, A-18)                                                                                                                                        | —         |
-| Política descrevia a integração como planejada e citava o "local" do evento                                                                             | Escopos exatos; só título, horário e dia inteiro lidos (V-03, A-18)                                                                                                                               | —         |
-| Onboarding ligava o Google Agenda com um switch                                                                                                         | Só informa; liga em Preferências (redirecionamento de consentimento, A-18)                                                                                                                        | —         |
-| O app editava e apagava qualquer compromisso próprio (A-13)                                                                                             | Só os `manual`; importado do Google é só leitura (A-13, A-18)                                                                                                                                     | —         |
-| Google Agenda de mão dupla: exportava plantões (`calendar.app.created`), com opções, vínculos e triggers de "sujo"                                      | Só importação (`calendar.events.readonly`). Motivo: plantões só no app, fonte única; exportar criava uma segunda agenda para manter atualizada sem necessidade; avisos já vêm do app (V-05, A-18) | 9b        |
-| Cores do app (botões, `--brand`, `theme_color`) em azul/índigo (M-05 antiga)                                                                            | Marinho `#24306e` e âmbar `#ffb347` da logo por tokens (M-05, H-02)                                                                                                                               | —         |
-| Instalação dependia só da oferta automática do navegador; permissão de notificação só em Preferências                                                   | Convite próprio para instalar (pedido nativo ou instrução do iPhone) e para ativar avisos, na casca do app, dispensável e lembrado (A-25, N-08)                                                   | —         |
-| Service worker só de push, sem cache nem offline (A-05 antiga)                                                                                          | Push + offline seguro: só assets estáticos e página offline (A-05, H-03)                                                                                                                          | —         |
-| "Começar do zero" / "Carregar dados de exemplo" em Mais; grupos de exemplo e "Simular aceite/recusa"; rodapé "Mock · dados fictícios"; "Ver como" local | Nada de dado fictício em nenhum ambiente (A-21)                                                                                                                                                   | —         |
-| "Mais › Minha escala" (`/escala`) escondida numa linha de Mais, botão "Nova escala pessoal" e entrar/criar grupo só no `/onboarding` (G-06, G-04)       | Bloco "Minhas escalas" no topo de Mais, `/escala` = "Minhas escalas" e "Adicionar escala" com as três opções (G-06; decisão de 2026-12-08)                                                        | —         |
-| Para ter escala era preciso entrar num grupo (G-04, A-11)                                                                                               | Escalas pessoais sem grupo, várias e com nome (P-09, A-22)                                                                                                                                        | —         |
-| Criar ou mudar escala pessoal era recusado se batesse com outra escala ou grupo (P-09, A-22)                                                            | Salva sempre e só avisa, para a pessoa poder corrigir o horário (P-09, A-26; pedido do usuário em 2027-01-01)                                                                                     | —         |
-| Plantões só do mês anterior até 4 meses à frente; prévia do assistente com dois meses fixos (A-12)                                                      | Qualquer mês, visão do ano inteiro e prévia que anda por todos os meses (A-12, C-12, C-13; pedido do usuário em 2027-01-01)                                                                       | —         |
-| Nome do usuário atual vinha do usuário de exemplo `u1` ("Mateus Lima (você)")                                                                           | Nome e foto do perfil real em todo lugar (A-21)                                                                                                                                                   | —         |
+| Antes                                                                                                                                                   | Agora                                                                                                                                                                                                                   | Ref.      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Férias pessoais só viravam folga nos plantões do período (o período não era guardado; o calendário mostrava só a marca de folga nos dias de plantão)    | O período é gravado (`personal_vacations`) e todos os dias dele têm fundo próprio no Meu calendário, com ou sem plantão (P-09, C-11; pedido do usuário em 2026-12-08)                                                   | —         |
+| Turno pela hora exata do grupo: 06h30 num grupo 07h/19h era noturno (P-01)                                                                              | Até 2h antes do turno já conta como ele (P-01, A-28; pedido do usuário em 2027-01-01)                                                                                                                                   | —         |
+| Troca pessoal com "Registrar troca", "Qual plantão você trocou?" e "Dia da troca", horário sempre no padrão da escala (L-06, P-09)                      | "Trocar plantão" no dia de plantão e "Trazer um plantão para este dia" no dia livre, com a pergunta de quando vai pagar, horário igual ao do plantão e resumo por extenso (L-06, P-09; pedido do usuário em 2027-01-01) | —         |
+| "Encerrar" e "Excluir" como dois botões no cartão da escala pessoal (P-09)                                                                              | "Remover escala", que explica as duas opções (P-09; pedido do usuário em 2027-01-01)                                                                                                                                    | —         |
+| Painel do dia com todas as ações do plantão e do dia como botões (P-09)                                                                                 | Ação principal + "Mais" e "Adicionar" (C-14; pedido do usuário em 2027-01-01)                                                                                                                                           | —         |
+| Troca pessoal exigia um "contato pessoal" cadastrado (P-09)                                                                                             | Com quem trocou é opcional e se chama "colega"; sem nome, "Plantão trocado" (L-06, P-09, A-29; pedido do usuário em 2027-01-01)                                                                                         | —         |
+| Troca pessoal com plantão recebido opcional ("Só passei o meu"), só diurno/noturno, em qualquer mês                                                     | Recebido obrigatório, no mesmo mês, com início e duração ajustáveis; também a partir de um dia vazio e da lista (P-09, A-24)                                                                                            | —         |
+| Nome "Escala", ícone de calendário genérico                                                                                                             | "Meu Plantão" com logo dia/noite (M-01, M-02)                                                                                                                                                                           | `da0ce6d` |
+| "Aceitar gera uma dobra de 24h (07h → 07h)"                                                                                                             | Frase explicando a emenda com dia e hora (L-02, L-03)                                                                                                                                                                   | `6e3026d` |
+| Gerente via "em dobra" / "disponível para dobra"                                                                                                        | "24h seguidas" / "pode emendar com outro plantão" (D-04, L-02)                                                                                                                                                          | —         |
+| Conceito de "turma" no cadastro de escala                                                                                                               | "Hoje ou amanhã" no 12x36 / "próximo plantão" (P-03)                                                                                                                                                                    | `da949b7` |
+| Selo de dobra sobreposto na célula                                                                                                                      | Chip compacto "24h" (D-03)                                                                                                                                                                                              | `714f290` |
+| Hoje como círculo no número                                                                                                                             | Célula inteira contornada (C-02)                                                                                                                                                                                        | `1f44df1` |
+| Checkbox/radio nativos                                                                                                                                  | `SelectableRow` (C-05)                                                                                                                                                                                                  | `19ca471` |
+| Evento pessoal bloqueava troca/extra; outros viam "indisponível"                                                                                        | Só aviso ao próprio usuário; invisível aos outros (V-01, V-04)                                                                                                                                                          | —         |
+| Google Agenda só exportava plantões (+ freebusy opcional)                                                                                               | Só leitura: traz eventos do usuário; nada é escrito no Google (V-05)                                                                                                                                                    | —         |
+| Usuário logado herdava os grupos e plantões do usuário de exemplo `u1`                                                                                  | Começa limpo; sem exemplo nenhum (A-09, A-21)                                                                                                                                                                           | —         |
+| "Dobra" permitido como termo de código/comentário                                                                                                       | Termo banido do projeto inteiro (L-02)                                                                                                                                                                                  | —         |
+| "Ver como: Membro/Gerente" visível para todos (G-02)                                                                                                    | Removido; a visão segue o papel (G-02, A-21)                                                                                                                                                                            | —         |
+| Convite achava grupos de exemplo do mock em qualquer ambiente (G-08)                                                                                    | Código procurado só no Supabase (G-08, A-21)                                                                                                                                                                            | —         |
+| Grupo real (Fase 2): mudança de escala aplicava direto e só local (G-05)                                                                                | Pedido com aprovação do gerente no banco; gerente aplica direto (A-11)                                                                                                                                                  | —         |
+| Grupo real: cada pessoa só via os próprios plantões (A-10, provisório)                                                                                  | Regras no banco; todos do grupo veem os plantões de todos (A-11)                                                                                                                                                        | —         |
+| Aprovar entrada gerava a escala local no aparelho (`jr-<id>`)                                                                                           | `decide_join_request` cria a regra no banco (A-11)                                                                                                                                                                      | —         |
+| Compromissos pessoais só no `localStorage` do aparelho (A-04, A-09)                                                                                     | Guardados na conta (`personal_events`), só o dono vê (A-13)                                                                                                                                                             | —         |
+| "Hoje" fixo do mock (2026-12-01 09:00) e janela de geração fixa (`SEED_FROM`/`SEED_TO`)                                                                 | Relógio real e janela relativa a hoje (A-12)                                                                                                                                                                            | —         |
+| Trocas, desfazer e pedir de volta só locais (o colega nunca via o pedido)                                                                               | Pedidos, plantões trocados e cadeia no banco; aceite transacional (A-14)                                                                                                                                                | —         |
+| Mensagem opcional na troca comum (T-04) e antecedência só em desfazer/devolver (T-05)                                                                   | Mensagem obrigatória e antecedência em todo pedido de grupo real (T-04, T-05)                                                                                                                                           | —         |
+| Mesclagem preservava plantões com troca local de grupo real (A-11)                                                                                      | Trocas locais de grupo real descartadas; o banco decide (T-08, A-14)                                                                                                                                                    | —         |
+| Faltas, atestados e folgas de grupo real só no aparelho (T-08, A-11)                                                                                    | No banco; locais de grupo real descartados; tipo só para a pessoa e gerentes                                                                                                                                            | —         |
+| Colegas viam "falta" ou "atestado" do plantão de outro (mock)                                                                                           | Colegas comuns veem só "Ausente" (V-06)                                                                                                                                                                                 | —         |
+| Anexo de atestado simulado em qualquer grupo                                                                                                            | Sem anexo (V-06, A-21)                                                                                                                                                                                                  | —         |
+| Extras e ofertas de extra só locais; convite simulado pelo gerente                                                                                      | No banco, com aceite transacional; cada pessoa responde por si (E-04, A-16)                                                                                                                                             | —         |
+| Extras locais de grupo real preservados na mesclagem (A-11)                                                                                             | Descartados; o banco manda (T-08, A-16)                                                                                                                                                                                 | —         |
+| Notificações criadas no estado local de quem agiu (o colega nunca recebia)                                                                              | Criadas no servidor, na transação do evento, para a pessoa certa (N-06, A-17)                                                                                                                                           | —         |
+| Preferências de aviso e silêncio só no aparelho (e `profiles.quiet_*`)                                                                                  | `notification_prefs` no banco; as locais sobem uma vez (A-17)                                                                                                                                                           | —         |
+| Lembrete de plantão calculado só no cliente                                                                                                             | Gerado pelo servidor de hora em hora, idempotente, com push (N-06, A-17)                                                                                                                                                | —         |
+| Falta/atestado: aviso ao gerente mostrava o tipo (mock)                                                                                                 | Aviso nunca diz o tipo: "Ausência registrada" (N-07, V-06)                                                                                                                                                              | —         |
+| Switches locais "Sincronizar" e "Importar horários ocupados" (mock, sem efeito)                                                                         | Integração real por consentimento incremental (V-05, A-18)                                                                                                                                                              | —         |
+| Política descrevia a integração como planejada e citava o "local" do evento                                                                             | Escopos exatos; só título, horário e dia inteiro lidos (V-03, A-18)                                                                                                                                                     | —         |
+| Onboarding ligava o Google Agenda com um switch                                                                                                         | Só informa; liga em Preferências (redirecionamento de consentimento, A-18)                                                                                                                                              | —         |
+| O app editava e apagava qualquer compromisso próprio (A-13)                                                                                             | Só os `manual`; importado do Google é só leitura (A-13, A-18)                                                                                                                                                           | —         |
+| Google Agenda de mão dupla: exportava plantões (`calendar.app.created`), com opções, vínculos e triggers de "sujo"                                      | Só importação (`calendar.events.readonly`). Motivo: plantões só no app, fonte única; exportar criava uma segunda agenda para manter atualizada sem necessidade; avisos já vêm do app (V-05, A-18)                       | 9b        |
+| Cores do app (botões, `--brand`, `theme_color`) em azul/índigo (M-05 antiga)                                                                            | Marinho `#24306e` e âmbar `#ffb347` da logo por tokens (M-05, H-02)                                                                                                                                                     | —         |
+| Instalação dependia só da oferta automática do navegador; permissão de notificação só em Preferências                                                   | Convite próprio para instalar (pedido nativo ou instrução do iPhone) e para ativar avisos, na casca do app, dispensável e lembrado (A-25, N-08)                                                                         | —         |
+| Service worker só de push, sem cache nem offline (A-05 antiga)                                                                                          | Push + offline seguro: só assets estáticos e página offline (A-05, H-03)                                                                                                                                                | —         |
+| "Começar do zero" / "Carregar dados de exemplo" em Mais; grupos de exemplo e "Simular aceite/recusa"; rodapé "Mock · dados fictícios"; "Ver como" local | Nada de dado fictício em nenhum ambiente (A-21)                                                                                                                                                                         | —         |
+| "Mais › Minha escala" (`/escala`) escondida numa linha de Mais, botão "Nova escala pessoal" e entrar/criar grupo só no `/onboarding` (G-06, G-04)       | Bloco "Minhas escalas" no topo de Mais, `/escala` = "Minhas escalas" e "Adicionar escala" com as três opções (G-06; decisão de 2026-12-08)                                                                              | —         |
+| Para ter escala era preciso entrar num grupo (G-04, A-11)                                                                                               | Escalas pessoais sem grupo, várias e com nome (P-09, A-22)                                                                                                                                                              | —         |
+| Criar ou mudar escala pessoal era recusado se batesse com outra escala ou grupo (P-09, A-22)                                                            | Salva sempre e só avisa, para a pessoa poder corrigir o horário (P-09, A-26; pedido do usuário em 2027-01-01)                                                                                                           | —         |
+| Plantões só do mês anterior até 4 meses à frente; prévia do assistente com dois meses fixos (A-12)                                                      | Qualquer mês, visão do ano inteiro e prévia que anda por todos os meses (A-12, C-12, C-13; pedido do usuário em 2027-01-01)                                                                                             | —         |
+| Nome do usuário atual vinha do usuário de exemplo `u1` ("Mateus Lima (você)")                                                                           | Nome e foto do perfil real em todo lugar (A-21)                                                                                                                                                                         | —         |
+| Login só com Google (A-07, A-08, M-07)                                                                                                                  | Google ou e-mail e senha, com código por e-mail; celular adiado por custo (A-27; decisão de 2027-01-01)                                                                                                                 | —         |

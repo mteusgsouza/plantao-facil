@@ -10,8 +10,8 @@ import { shiftTimeLabel, shiftTurnLabel } from '@/lib/schedule/shiftTurn';
 import { TurnIcon } from '@/components/shift/TurnIcon';
 import { groupById, shiftsForUser, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { swapNote } from '@/lib/personal/contacts';
 import { shiftHeadline } from '@/lib/schedule/shiftHeadline';
-import { transferSummary } from '@/lib/schedule/transfers';
 import { PERIOD_TONE, TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 
@@ -35,9 +35,7 @@ function useNextShift() {
     : [];
   const head = next ? shiftHeadline(parseISO(next.startsAt), parseISO(next.endsAt), now) : null;
 
-  const swappedText = next
-    ? transferSummary(next, { nameOf: (id) => firstName(userById(state, id)?.name ?? '?'), viewerId: currentUserId })
-    : null;
+  const swappedText = next ? swapNote(state, next, currentUserId) : null;
 
   return { next, group, mates, head, swappedText };
 }

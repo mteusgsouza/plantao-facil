@@ -18,7 +18,7 @@ export interface ConfirmDialogProps extends Omit<ComponentProps<typeof DialogCon
   title: string;
   /** A consequência concreta (L-04): o que acontece, com o quê e quando. */
   description: ReactNode;
-  /** O botão repete o essencial ("Encerrar escala pessoal"). */
+  /** O botão repete o essencial ("Tirar extra"). */
   confirmLabel: string;
   cancelLabel?: string;
   /** Ação que apaga ou encerra: botão vermelho. */

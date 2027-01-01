@@ -91,7 +91,7 @@ export interface MockStore {
   addPersonalExtra: PersonalActions['addPersonalExtra'];
   /** Tira o extra pessoal (pelo id do plantão `rx_…`). */
   removePersonalExtra: PersonalActions['removePersonalExtra'];
-  /** Registra "troquei com Fulano" num plantão pessoal (contato e, se houver, o plantão recebido em troca). */
+  /** Registra uma troca num plantão pessoal (com quem, se ela quiser dizer, e o plantão que paga). */
   registerPersonalSwap: PersonalActions['registerPersonalSwap'];
   /** Desfaz a troca pessoal: o plantão volta e o recebido sai. */
   undoPersonalSwap: PersonalActions['undoPersonalSwap'];

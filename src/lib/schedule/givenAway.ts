@@ -47,8 +47,9 @@ export function givenAwayShifts(
     .sort((a, b) => a.shift.startsAt.localeCompare(b.shift.startsAt));
 }
 
-/** "Trocado com Ana", "Coberto por Ana", "Devolvido para Ana" ou "Troca desfeita: voltou para Ana". */
-export function givenAwayLabel(type: TransferType, name: string): string {
+/** "Trocado com Ana", "Coberto por Ana", "Devolvido para Ana"…; troca pessoal sem nome: "Plantão trocado". */
+export function givenAwayLabel(type: TransferType, name?: string): string {
+  if (!name) return 'Plantão trocado';
   if (type === 'cover') return `Coberto por ${name}`;
   if (type === 'return') return `Devolvido para ${name}`;
   if (type === 'undo') return `Troca desfeita: voltou para ${name}`;

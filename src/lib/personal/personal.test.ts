@@ -5,8 +5,11 @@ import {
   contactByUserId,
   contactUserId,
   counterpartName,
+  counterpartShortName,
   isContactUserId,
+  isUnnamedCounterpart,
   isPersonalShift,
+  swapNote,
   toContactColor,
   toContactIcon,
 } from './contacts';
@@ -19,7 +22,8 @@ import {
   swapMonthBounds,
   swapCandidates,
   draftForShift,
-  swapFormError,
+  swapOtherSide,
+  swapSummary,
   swapReceivedError,
   upcomingSwappableShifts,
   swappableShiftsInMonth,
@@ -112,6 +116,30 @@ describe('trocas pessoais', () => {
     expect(personalSwapOf(gone, 's1')?.contact).toBeUndefined();
   });
 
+  it('counterpartShortName: primeiro nome no app, contato como foi escrito, nunca "?"', () => {
+    const s = state();
+    s.users[1]!.name = 'Carla Souza';
+    s.contacts[0]!.name = 'Beto da UTI';
+    expect(counterpartShortName(s, 'u2')).toBe('Carla');
+    expect(counterpartShortName(s, contactUserId('c1'))).toBe('Beto da UTI');
+    expect(counterpartShortName(s, 'sumiu')).toBe('outra pessoa');
+  });
+
+  it('swapNote: mostra o nome; sem pessoa informada (ou apagada), nada', () => {
+    const s = state();
+    const received = (from: string) =>
+      shift({
+        status: 'swapped',
+        originalUserId: from,
+        history: [{ type: 'swap', fromUserId: from, toUserId: 'u1', at: '2026-12-01T10:00:00.000Z' }],
+      });
+    expect(swapNote(s, received(contactUserId('c1')), 'u1')).toBe('Trocado com Beto');
+    expect(swapNote(s, received(contactUserId()), 'u1')).toBeNull();
+    expect(swapNote(s, received(contactUserId('sumiu')), 'u1')).toBeNull();
+    expect(swapNote(s, shift(), 'u1')).toBeNull();
+    expect(isUnnamedCounterpart(s, 'u2')).toBe(false);
+  });
+
   it('isPersonalWorking: só plantão de regra ativo', () => {
     expect(isPersonalWorking(shift())).toBe(true);
     expect(isPersonalWorking(shift({ status: 'swapped' }))).toBe(false);
@@ -150,17 +178,43 @@ describe('troca pessoal no mesmo mês', () => {
     expect(swapReceivedError(dez10, '2026-12-12')).toBeUndefined();
   });
 
-  it('draftForShift mantém o dia só no mesmo mês e volta o início ao padrão', () => {
-    const d = { date: '2026-12-12', period: 'night' as const, start: '21:00', hours: 12 };
-    expect(draftForShift(d, dez10, { nightStart: '20:00' })).toEqual({ ...d, start: '20:00' });
+  it('draftForShift paga com o horário do plantão e mantém o dia só no mesmo mês', () => {
+    const d = { date: '2026-12-12', period: 'night' as const, start: '21:00', hours: 6 };
+    expect(draftForShift(d, dez10)).toEqual({ date: '2026-12-12', period: 'day', start: '07:00', hours: 12 });
     expect(draftForShift({ ...d, date: '2027-01-02' }, dez10).date).toBe('');
+    expect(draftForShift({ ...d, date: '' }, dez10).date).toBe('');
     expect(draftForShift(d, undefined).date).toBe('');
+    const long = shift({ endsAt: new Date(2026, 11, 11, 19).toISOString() });
+    expect(draftForShift(d, long).hours).toBe(24);
   });
-  it('swapFormError pede o contato depois do plantão', () => {
-    expect(swapFormError({ day: '2026-12-12' })).toMatch(/Escolha o plantão/);
-    expect(swapFormError({ shift: dez10, day: '2026-12-12' })).toMatch(/com quem você trocou/);
-    expect(swapFormError({ shift: dez10, contactId: 'c1', day: '' })).toMatch(/Escolha o dia/);
-    expect(swapFormError({ shift: dez10, contactId: 'c1', day: '2026-12-12' })).toBeUndefined();
+
+  it('swapSummary diz quem faz o plantão e em que dia a pessoa paga', () => {
+    const draft = { date: '2026-12-12', period: 'night' as const, start: '18:30', hours: 12 };
+    expect(swapSummary(dez10, draft, 'Beto')).toEqual({
+      covered: 'Beto faz o seu plantão de qui, 10/12, das 07h às 19h.',
+      payback: 'Você paga em sáb, 12/12, das 18h30 às 06h30 do dia seguinte.',
+    });
+    expect(swapSummary(dez10, draft).covered).toMatch(/^Outra pessoa faz o seu plantão/);
+  });
+
+  it('swapOtherSide mostra, em cada dia, a outra ponta da troca', () => {
+    const paid = shift({
+      id: 'rx1',
+      kind: 'extra',
+      startsAt: new Date(2026, 11, 12, 7).toISOString(),
+      endsAt: new Date(2026, 11, 12, 19).toISOString(),
+    });
+    const st = withShifts([dez10, paid]);
+    const side = (id: string) => swapOtherSide(st, personalSwapOf(st, id)!);
+    expect(side('s1')).toBe('Você paga em sáb, 12/12');
+    expect(side('rx1')).toBe('Você paga aqui o plantão de qui, 10/12');
+    const shorter = withShifts([dez10, { ...paid, endsAt: new Date(2026, 11, 12, 13).toISOString() }]);
+    expect(swapOtherSide(shorter, personalSwapOf(shorter, 's1')!)).toBe('Você paga em sáb, 12/12 · 07h–13h');
+    expect(swapOtherSide(shorter, personalSwapOf(shorter, 'rx1')!)).toBe(
+      'Você paga aqui o plantão de qui, 10/12 · 07h–19h',
+    );
+    const old = { ...st, personalSwaps: [swap()] };
+    expect(swapOtherSide(old, personalSwapOf(old, 's1')!)).toBeUndefined();
   });
 
   it('swappableShiftsInMonth lista só plantões pessoais ativos do mês, em ordem', () => {
@@ -187,6 +241,8 @@ describe('troca pessoal no mesmo mês', () => {
     const st = withShifts([dez10]);
     expect(canRegisterSwapOnDay(st, 'u1', '2026-12-12', [])).toBe(true);
     expect(canRegisterSwapOnDay(st, 'u1', '2026-12-10', [dez10])).toBe(false);
+    const paying = shift({ id: 'rx1', status: 'swapped' });
+    expect(canRegisterSwapOnDay(st, 'u1', '2026-12-12', [paying])).toBe(false);
     expect(canRegisterSwapOnDay(st, 'u1', '2027-02-01', [])).toBe(false);
     expect(canRegisterSwapOnDay(withShifts([]), 'u1', '2026-12-12', [])).toBe(false);
   });

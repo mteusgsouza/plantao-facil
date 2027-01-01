@@ -1,9 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { spDay } from './support/dates';
 import { createFreshUser, type FreshUser } from './support/newUser';
+import { createPersonalSchedule } from './support/personalSchedule';
+import { adminClient, signedClient } from './support/session';
 
-/** Dia da troca: o dia livre seguinte ao plantão de amanhã; se já for outro mês, hoje (a troca é no mesmo mês). */
-const swapDay = () => (spDay(2).slice(0, 7) === spDay(1).slice(0, 7) ? spDay(2) : spDay(0));
+/** Dia de pagar a troca: o dia livre seguinte ao plantão de amanhã; se já for outro mês, hoje (a troca é no mesmo mês). */
+const freeOffset = () => (spDay(2).slice(0, 7) === spDay(1).slice(0, 7) ? 2 : 0);
+const swapDay = () => spDay(freeOffset());
+const PAY_DAY = 'Em que dia você vai pagar este plantão?';
 /** Nome do botão do dia no mês (ex.: "9 de dezembro"). */
 const spDayName = (n: number) =>
   new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'long' }).format(
@@ -12,7 +16,7 @@ const spDayName = (n: number) =>
 
 /**
  * Fluxo 6: escala individual (sem grupo, P-09). Usuário novo escolhe "Só minha escala", cadastra um 12x36, vê os
- * plantões na agenda, registra troca com um contato pessoal, marca folga, férias e extra pelo painel do dia, não vê telas
+ * plantões na agenda, registra troca com um colega, marca folga, férias e extra pelo painel do dia, não vê telas
  * de pedido, e a tela do grupo não mostra a escala pessoal.
  */
 let user: FreshUser | undefined;
@@ -25,7 +29,7 @@ test('usuário sem grupo cadastra escala pessoal, registra troca e folga', async
   user = await createFreshUser(browser, testInfo.project.use, 'Davi Solo');
   const page = user.page;
   const next = () => page.getByRole('button', { name: 'Continuar', exact: true }).click();
-  // Espera o detalhe abrir: a lista do calendário também tem "Registrar troca" e some só depois da navegação.
+  // Espera o detalhe abrir: a lista do calendário também tem "Trocar plantão" e some só depois da navegação.
   const detail = page.getByRole('heading', { name: 'Detalhe do plantão' });
 
   // Onboarding: só a escala pessoal.
@@ -56,16 +60,16 @@ test('usuário sem grupo cadastra escala pessoal, registra troca e folga', async
   await shifts.first().click();
   await expect(detail).toBeVisible();
 
-  // Registrar troca com contato novo (sem contatos, o botão é "Cadastrar contato").
-  await page.getByRole('button', { name: 'Registrar troca' }).click();
-  const swap = page.getByRole('dialog', { name: 'Registrar troca' });
-  await swap.getByRole('button', { name: 'Cadastrar contato' }).click();
-  const contact = page.getByRole('dialog', { name: 'Novo contato' });
+  // Registrar troca adicionando um colega (opcional).
+  await page.getByRole('button', { name: 'Trocar plantão' }).click();
+  const swap = page.getByRole('dialog', { name: 'Trocar plantão' });
+  await swap.getByRole('button', { name: 'Adicionar colega' }).click();
+  const contact = page.getByRole('dialog', { name: 'Adicionar colega' });
   await contact.getByLabel('Nome').fill('Marina Troca');
-  await contact.getByRole('radiogroup', { name: 'Cor do contato' }).getByRole('radio').nth(1).click();
+  await contact.getByRole('radiogroup', { name: 'Cor do colega' }).getByRole('radio').nth(1).click();
   await contact.getByRole('radiogroup', { name: 'Ícone' }).getByRole('radio').nth(1).click();
-  await contact.getByRole('button', { name: 'Salvar contato' }).click();
-  await swap.getByLabel('Dia da troca').fill(swapDay());
+  await contact.getByRole('button', { name: 'Salvar colega' }).click();
+  await swap.getByLabel(PAY_DAY).fill(swapDay());
   await swap.getByRole('button', { name: 'Registrar troca' }).click();
   await expect(page.getByText('Você trocou este plantão com Marina Troca')).toBeVisible();
 
@@ -73,7 +77,7 @@ test('usuário sem grupo cadastra escala pessoal, registra troca e folga', async
   await page.getByRole('button', { name: 'Desfazer troca' }).click();
   await page.getByRole('dialog', { name: 'Desfazer troca?' }).getByRole('button', { name: 'Desfazer troca' }).click();
   await expect(page.getByText('Você trocou este plantão com')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Registrar troca' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Trocar plantão' })).toBeVisible();
 
   // Folga em outro plantão.
   await page.goto('/calendario');
@@ -101,8 +105,27 @@ test('usuário sem grupo cadastra escala pessoal, registra troca e folga', async
   // Painel do dia: ações do plantão pessoal e "Marcar extra" num dia livre; o extra sai com "Tirar extra".
   await page.goto('/calendario');
   await page.getByRole('button', { name: spDayName(1), exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Registrar troca' })).toBeVisible();
-  await page.getByRole('button', { name: 'Marcar extra' }).click();
+  await expect(page.getByRole('button', { name: 'Trocar plantão' })).toBeVisible();
+
+  // Sem dizer com quem: o dia do plantão mostra só "Plantão trocado" e desfaz a troca ali mesmo.
+  await page.getByRole('button', { name: 'Trocar plantão' }).click();
+  await swap.getByLabel(PAY_DAY).fill(swapDay());
+  await swap.getByRole('button', { name: 'Registrar troca' }).click();
+  const given = page.locator('[data-slot="day-panel-given"]');
+  await expect(given.getByText('Plantão trocado')).toBeVisible();
+  await expect(given).not.toContainText('Marina');
+  await given.getByRole('button', { name: 'Desfazer troca' }).click();
+  await page.getByRole('dialog', { name: 'Desfazer troca?' }).getByRole('button', { name: 'Desfazer troca' }).click();
+  await expect(given).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Trocar plantão' })).toBeVisible();
+
+  // As outras ações do plantão ficam em "Mais"; as do dia, em "Adicionar".
+  await page.getByRole('button', { name: 'Mais', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Marcar folga' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Marcar falta / atestado' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Marcar extra' }).click();
   const extra = page.getByRole('dialog', { name: 'Marcar extra' });
   await extra.getByLabel('Dia').fill(spDay(2));
   await extra.getByRole('button', { name: 'Marcar extra' }).click();
@@ -121,4 +144,75 @@ test('usuário sem grupo cadastra escala pessoal, registra troca e folga', async
   await expect(page.getByRole('main').getByText('Adicionar escala')).toBeVisible();
   await expect(page.getByText('Hospital e2e')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test('troca pelos dois caminhos: do dia de plantão e trazendo para um dia livre', async ({ browser }, testInfo) => {
+  user = await createFreshUser(browser, testInfo.project.use, 'Kika Dupla');
+  const { page, id, email } = user;
+  await adminClient().from('profiles').update({ onboarded_at: new Date().toISOString() }).eq('id', id);
+  // Começam pouco antes das 07h/19h: a das 06h30 é diurna e a das 18h30 é noturna (P-01).
+  await createPersonalSchedule(email, { name: 'Clínica Dia', color: 'teal', startTime: '06:30' });
+  await createPersonalSchedule(email, { name: 'Hospital Noite', color: 'violet', startTime: '18:30' });
+  const client = await signedClient(email);
+  await client.from('personal_contacts').insert({ name: 'Bia', color: 'rose', icon: 'user' });
+
+  const openDay = (n: number) => page.getByRole('button', { name: spDayName(n), exact: true }).click();
+  const shiftOf = (name: string) => page.locator('[data-slot="day-panel-personal"]').filter({ hasText: name });
+  const given = page.locator('[data-slot="day-panel-given"]');
+  const confirmUndo = () =>
+    page.getByRole('dialog', { name: 'Desfazer troca?' }).getByRole('button', { name: 'Desfazer troca' }).click();
+
+  await page.goto('/calendario');
+  await openDay(1);
+  await expect(shiftOf('Clínica Dia').locator('[data-period="day"]').first()).toBeVisible();
+  await expect(shiftOf('Hospital Noite').locator('[data-period="night"]').first()).toBeVisible();
+
+  // No dia de plantão: troca aquele plantão e diz em que dia paga, com o mesmo horário já preenchido.
+  await shiftOf('Clínica Dia').getByRole('button', { name: 'Trocar plantão' }).click();
+  const swap = page.getByRole('dialog', { name: 'Trocar plantão' });
+  await expect(swap.getByText('Escolha o dia em que você vai pagar o plantão.')).toBeVisible();
+  await swap.getByLabel(PAY_DAY).fill(swapDay());
+  await swap.getByRole('radio', { name: 'Bia' }).click();
+  const summary = page.locator('[data-slot="swap-summary"]');
+  await expect(summary).toContainText(/Bia faz o seu plantão de .*, das 06h30 às 18h30\./);
+  await expect(summary).toContainText(/Você paga em .*, das 06h30 às 18h30\./);
+  await swap.getByRole('button', { name: 'Registrar troca' }).click();
+  await expect(given).toContainText('Trocado com Bia');
+  await expect(given).toContainText(/Você paga em .*\d{2}\/\d{2}$|Você paga em .*\d{2}\/\d{2}Desfazer/);
+  await expect(shiftOf('Hospital Noite')).toBeVisible();
+  await given.getByRole('button', { name: 'Desfazer troca' }).click();
+  await confirmUndo();
+  await expect(given).toHaveCount(0);
+
+  // No dia livre: escolhe qual plantão trazer para ele (recarrega porque o painel do dia cobre o calendário no celular).
+  await page.goto('/calendario');
+  await openDay(freeOffset());
+  await page.getByRole('button', { name: 'Trazer um plantão para este dia' }).click();
+  const bring = page.getByRole('dialog', { name: /^Trazer plantão para/ });
+  await bring
+    .getByRole('radio', { name: /Hospital Noite/ })
+    .first()
+    .click();
+  await bring.getByRole('radio', { name: 'Bia' }).click();
+  await expect(bring.getByLabel(PAY_DAY)).toHaveCount(0);
+  await expect(summary).toContainText(/Você paga em .*, das 18h30 às 06h30 do dia seguinte\./);
+  await bring.getByRole('button', { name: 'Registrar troca' }).click();
+  await expect(shiftOf('Hospital Noite')).toContainText('Trocado com Bia');
+  await expect(shiftOf('Hospital Noite')).toContainText(/Você paga aqui o plantão de/);
+  await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Marcar extra' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Trazer um plantão para este dia' })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+  // Remover escala: parar de trabalhar tira só os próximos plantões; apagar tudo some com ela.
+  await page.goto('/escala');
+  const card = page.locator('[data-slot="personal-schedule-card"]').filter({ hasText: 'Clínica Dia' });
+  const remove = page.getByRole('dialog', { name: 'Remover Clínica Dia?' });
+  await card.getByRole('button', { name: 'Remover escala' }).click();
+  await expect(remove.getByRole('radio', { name: /Não trabalho mais aqui/ })).toBeChecked();
+  await remove.getByRole('button', { name: 'Tirar próximos plantões' }).click();
+  await expect(card).toContainText('Sem escala cadastrada');
+  await card.getByRole('button', { name: 'Remover escala' }).click();
+  await remove.getByRole('button', { name: 'Apagar tudo' }).click();
+  await expect(card).toHaveCount(0);
 });

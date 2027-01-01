@@ -1,4 +1,4 @@
-import { endOf, hhmmLabel } from '../schedule/startPresets';
+import { periodAt } from '../schedule/generate';
 import type { Period } from '../types';
 
 /** Rascunho de um plantão avulso da escala pessoal (extra ou recebido em troca): dia, turno, início e duração. */
@@ -38,12 +38,17 @@ export const withPeriod = (draft: SlotDraft, period: Period, group?: PeriodStart
   start: periodStart(period, group),
 });
 
+/** Muda o início e acerta o turno por ele (P-01): começar às 18h30 é noturno. */
+export const withStart = (draft: SlotDraft, start: string, group?: PeriodStarts): SlotDraft => ({
+  ...draft,
+  start,
+  period: /^\d{2}:\d{2}$/.test(start)
+    ? periodAt(start, { dayStart: periodStart('day', group), nightStart: periodStart('night', group) })
+    : draft.period,
+});
+
 export const isSlotReady = (d: SlotDraft): boolean =>
   !!d.date && /^\d{2}:\d{2}$/.test(d.start) && Number.isInteger(d.hours) && d.hours >= 1 && d.hours <= 24;
-
-/** "das 07h às 19h". */
-export const slotWindowLabel = (d: SlotDraft): string =>
-  `das ${hhmmLabel(d.start)} às ${hhmmLabel(endOf(d.start, d.hours))}`;
 
 /** Corpo aceito por `add_personal_extra` e pelo plantão recebido de `register_personal_swap`. */
 export const slotPayload = (d: SlotDraft) => ({

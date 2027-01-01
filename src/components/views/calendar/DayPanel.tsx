@@ -1,11 +1,13 @@
 'use client';
 
 import { format } from 'date-fns';
+import { UndoSwapButton } from '@/components/personal/UndoSwapButton';
 import { DoubleLine, useMyDoubles } from '@/components/shift/DoubleInfo';
 import { GivenAwayCard } from '@/components/shift/GivenAwayCard';
 import { ShiftCard } from '@/components/shift/ShiftCard';
 import { formatDayLong, formatHour } from '@/lib/format';
 import { isPersonalShift } from '@/lib/personal/contacts';
+import { personalSwapOf } from '@/lib/personal/swaps';
 import { vacationOnDay } from '@/lib/personal/vacation';
 import { useMockStore } from '@/lib/mock/store';
 import { doubleFor, type Double } from '@/lib/schedule/doubles';
@@ -17,7 +19,34 @@ import { DayPanelActions } from './DayPanelActions';
 import { DayVacationCard } from './DayVacationCard';
 import { PersonalDayActions } from './PersonalDayActions';
 
-/** Conteúdo do dia selecionado: plantões + compromissos pessoais + atalho para a agenda. */
+/** Plantão que a pessoa passou adiante neste dia; na escala pessoal dá para desfazer a troca ali mesmo (P-09). */
+function DayGivenAway({ given }: { given: GivenAway }) {
+  const { state } = useMockStore();
+  const swap = personalSwapOf(state, given.shift.id)?.swap;
+  return (
+    <GivenAwayCard
+      given={given}
+      data-slot="day-panel-given"
+      className={swap ? 'pr-1' : undefined}
+      action={swap ? <UndoSwapButton swap={swap} compact /> : undefined}
+    />
+  );
+}
+
+/** Plantão da escala pessoal: cartão e, no rodapé dele, a ação principal e "Mais" (P-09). */
+function DayPersonalShift({ shift }: { shift: Shift }) {
+  return (
+    <div data-slot="day-panel-personal" className="rounded-xl border bg-card">
+      <ShiftCard shift={shift} href={`/plantao/${shift.id}`} compact className="border-0 bg-transparent" />
+      <PersonalDayActions shift={shift} className="px-3 pb-3" />
+    </div>
+  );
+}
+
+/**
+ * Conteúdo do dia selecionado: plantões, trocas, compromissos e o que dá para fazer. Enxuto (C-14): cada plantão mostra
+ * só a ação mais usada e guarda as outras em "Mais"; as ações do dia ficam em "Adicionar".
+ */
 export function DayPanel({
   date,
   shifts,
@@ -29,7 +58,7 @@ export function DayPanel({
   date: Date;
   shifts: Shift[];
   events: PersonalEvent[];
-  /** Plantões que a pessoa passou adiante neste dia (só informativo). */
+  /** Plantões que a pessoa passou adiante neste dia. */
   given?: GivenAway[];
 } & React.ComponentProps<'div'>) {
   const doubles = useMyDoubles();
@@ -52,20 +81,17 @@ export function DayPanel({
         </p>
       ) : null}
       {lines.map((s) => (
-        <DoubleLine key={s.id} shift={s} doubles={doubles} />
+        <DoubleLine key={s.id} shift={s} doubles={doubles} variant="plain" />
       ))}
       {shifts.map((s) =>
         isPersonalShift(state, s) && s.assignedUserId === currentUserId ? (
-          <div key={s.id} data-slot="day-panel-personal" className="flex flex-col gap-2">
-            <ShiftCard shift={s} href={`/plantao/${s.id}`} />
-            <PersonalDayActions shift={s} />
-          </div>
+          <DayPersonalShift key={s.id} shift={s} />
         ) : (
-          <ShiftCard key={s.id} shift={s} href={`/plantao/${s.id}`} showCoworkers />
+          <ShiftCard key={s.id} shift={s} href={`/plantao/${s.id}`} compact showCoworkers />
         ),
       )}
       {given.map((g) => (
-        <GivenAwayCard key={g.shift.id} given={g} />
+        <DayGivenAway key={g.shift.id} given={g} />
       ))}
       {events.map((e) => (
         <div key={e.id} className={cn('flex items-center gap-3 rounded-xl border p-3 text-sm', TONES.personal.soft)}>
@@ -76,7 +102,12 @@ export function DayPanel({
           </span>
         </div>
       ))}
-      <DayPanelActions date={date} shifts={shifts} onVacation={!!vacation} />
+      <DayPanelActions
+        date={date}
+        shifts={shifts}
+        onVacation={!!vacation}
+        collapsed={shifts.length + given.length > 0}
+      />
     </div>
   );
 }

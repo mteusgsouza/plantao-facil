@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { LOGIN_PATH, postLoginPath } from '@/lib/auth/routes';
-import { decideConnect } from '@/lib/google/connectReturn';
+import { connectErrorResult, decideConnect } from '@/lib/google/connectReturn';
 import { GOOGLE_CONNECT_PARAM, GOOGLE_RETURN_PATH } from '@/lib/google/integration';
 import { supabaseServer } from '@/lib/supabase/server';
 
@@ -33,19 +33,23 @@ async function finishGoogleConnect(args: {
 /**
  * Volta do login com Google: troca o `code` pela sessão (cookies) e manda para o onboarding no primeiro acesso
  * (`profiles.onboarded_at` vazio) ou para a página pedida / calendário. Com `?connect=google_calendar` é a volta do
- * consentimento da agenda (ver `finishGoogleConnect`).
+ * consentimento da agenda (ver `finishGoogleConnect`); se falhar, volta às Preferências com o motivo.
  */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const code = searchParams.get('code');
-  if (!code) return NextResponse.redirect(new URL(`${LOGIN_PATH}?erro=login`, origin));
+  const connecting = searchParams.get('connect') === GOOGLE_CONNECT_PARAM;
+  const failed = (result: string) =>
+    NextResponse.redirect(
+      new URL(connecting ? `${GOOGLE_RETURN_PATH}?google=${result}` : `${LOGIN_PATH}?erro=login`, origin),
+    );
+  if (!code) return failed(connectErrorResult(searchParams));
 
   const supabase = await supabaseServer();
-  const connecting = searchParams.get('connect') === GOOGLE_CONNECT_PARAM;
   const previousUserId = connecting ? ((await supabase.auth.getUser()).data.user?.id ?? null) : null;
 
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error || !data.user) return NextResponse.redirect(new URL(`${LOGIN_PATH}?erro=login`, origin));
+  if (error || !data.user) return failed('erro-google');
 
   if (connecting) {
     return finishGoogleConnect({

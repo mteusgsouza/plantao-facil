@@ -8,8 +8,8 @@ export const TERMS_SECTIONS: LegalSection[] = [
     title: 'Aceitação',
     body: (
       <p>
-        Ao entrar no {APP_NAME} com sua conta Google, você declara que leu e concorda com estes termos e com a{' '}
-        <Link href={PRIVACY_PATH}>Política de Privacidade</Link>. Se não concordar, não use o app.
+        Ao entrar no {APP_NAME}, com o Google ou com e-mail e senha, você declara que leu e concorda com estes termos e
+        com a <Link href={PRIVACY_PATH}>Política de Privacidade</Link>. Se não concordar, não use o app.
       </p>
     ),
   },
@@ -29,11 +29,11 @@ export const TERMS_SECTIONS: LegalSection[] = [
     title: 'Sua conta',
     body: (
       <ul>
-        <li>O login é feito com sua conta Google.</li>
+        <li>O login é feito com sua conta Google ou com e-mail e senha.</li>
         <li>Você precisa ter 18 anos ou mais.</li>
         <li>
-          Você é responsável pelos dados que insere e por manter o acesso à sua conta Google seguro. Avise-nos se
-          suspeitar de uso indevido.
+          Você é responsável pelos dados que insere e por manter seu acesso seguro: a conta Google ou a senha. Não
+          compartilhe a senha nem os códigos recebidos por e-mail. Avise-nos se suspeitar de uso indevido.
         </li>
       </ul>
     ),
@@ -78,9 +78,9 @@ export const TERMS_SECTIONS: LegalSection[] = [
           funcionar, como descrito na <Link href={PRIVACY_PATH}>Política de Privacidade</Link>.
         </p>
         <p>
-          Você pode cadastrar escalas pessoais, sem grupo, e guardar contatos pessoais para registrar trocas. Só você vê
-          essas informações. Os contatos são dados de terceiros que você digita: informe apenas o nome (ou um apelido) e
-          não inclua dados sensíveis ou pessoais além disso; você é responsável por esse conteúdo e pode editá-lo ou
+          Você pode cadastrar escalas pessoais, sem grupo, e guardar o nome de colegas com quem trocou. Só você vê essas
+          informações. Esses nomes são dados de terceiros que você digita: informe apenas o nome (ou um apelido) e não
+          inclua dados sensíveis ou pessoais além disso; você é responsável por esse conteúdo e pode editá-lo ou
           apagá-lo quando quiser. Trocas pessoais são um registro seu: não dependem de aceite e não substituem a
           confirmação da instituição. Uma escala pessoal que coincide com um plantão de grupo seu impede aceitar trocas
           e extras nesse horário.

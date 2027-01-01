@@ -22,7 +22,7 @@ export interface ShiftSummaryCardProps extends React.ComponentProps<'div'> {
   leavePending?: boolean;
   /** Falta/atestado visto por quem não pode saber o tipo (V-06): mostra só "Ausente". */
   maskedAbsence?: boolean;
-  /** Quem está com o plantão quando não é uma pessoa do app (contato de uma troca pessoal, P-09). */
+  /** Quem está com o plantão quando não é uma pessoa do app (colega de uma troca pessoal, P-09). */
   assigneeName?: string;
 }
 

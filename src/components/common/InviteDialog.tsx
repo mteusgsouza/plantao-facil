@@ -37,7 +37,7 @@ const useCanShare = () =>
   );
 
 /**
- * Convite por link (G-08): `<origem>/onboarding?code=<código>`. Quem abre faz login com o Google, cai direto no grupo
+ * Convite por link (G-08): `<origem>/onboarding?code=<código>`. Quem abre faz login, cai direto no grupo
  * (o passo de escolher grupo é pulado) e cadastra a escala; a entrada continua dependendo do gerente (G-04).
  */
 export function InviteDialog({ group, manager = false, label = 'Convidar', className }: InviteDialogProps) {
@@ -69,7 +69,7 @@ export function InviteDialog({ group, manager = false, label = 'Convidar', class
         <DialogHeader>
           <DialogTitle>Convidar para {group.name}</DialogTitle>
           <DialogDescription>
-            Quem abrir o link entra com o Google, já cai neste grupo e cadastra a escala.{' '}
+            Quem abrir o link entra no app, já cai neste grupo e cadastra a escala.{' '}
             {manager ? 'Você aprova a entrada depois de conferir.' : 'O gerente do grupo aprova a entrada.'} O código é{' '}
             <span className="font-medium num">{group.inviteCode}</span>.
           </DialogDescription>
