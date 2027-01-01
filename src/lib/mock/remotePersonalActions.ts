@@ -23,7 +23,7 @@ import { extraIdOfShiftId } from '../groups/mergeExtras';
 import type { ApiResult } from '../groups/rpc';
 import type { GroupColor, MockState, PatternDraft } from '../types';
 import { now } from '../clock';
-import { vacationGaps } from '../personal/vacation';
+import { lastVacationDay, vacationGaps } from '../personal/vacation';
 import { nextColor } from './actions/groups';
 import { CURRENT_USER_ID } from './emptyState';
 import type { ActionResult } from './persist';
@@ -33,6 +33,8 @@ export interface RemotePersonalDeps {
   /** uuid do usuário com sessão; `null` sem sessão. */
   getAuthUserId: () => string | null;
   refresh: () => Promise<void>;
+  /** Gera os plantões até esse dia (A-12): férias podem estar além da janela padrão. */
+  showUntil: (day: Date) => void;
 }
 
 export interface CreatePersonalScheduleInput {
@@ -93,6 +95,8 @@ export function createRemotePersonalActions(d: RemotePersonalDeps) {
       const r = await guarded(() => setPersonalScheduleRemote(groupId, pattern));
       if (!r.ok) return r;
       // Férias já marcadas valem para a escala nova: os plantões dela que caem no período viram folga (C-11).
+      const last = lastVacationDay(d.getState().vacations);
+      if (last) d.showUntil(last);
       const gaps = vacationGaps(d.getState(), CURRENT_USER_ID, groupId, now());
       if (!gaps.length) return r;
       for (const g of gaps) {

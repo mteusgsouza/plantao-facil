@@ -1,33 +1,27 @@
 'use client';
 
-import Link from 'next/link';
-import { startOfMonth } from 'date-fns';
-import { CalendarPlus, Repeat } from 'lucide-react';
-import { useState } from 'react';
+import { endOfMonth, endOfYear, isSameMonth, startOfMonth, startOfYear } from 'date-fns';
+import { useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { PersonalOverlapNotices } from '@/components/personal/PersonalOverlapNotices';
-import { RegisterSwapDialog } from '@/components/personal/RegisterSwapDialog';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { upcomingSwappableShifts } from '@/lib/personal/swaps';
+import { RangeNotice } from '@/components/common/RangeNotice';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { patternRequestForUser } from '@/lib/mock/requestSelectors';
 import { groupsForUser, isOnDutyIn, teamGroupsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
-import { groupColorVars } from '@/lib/ui/colors';
-import { cn } from '@/lib/utils';
+import { useShiftRange } from '@/lib/mock/useShiftRange';
+import { CalendarToolbar, type CalendarView } from './CalendarToolbar';
 import { DayPanel } from './DayPanel';
 import { PendingActions } from './PendingActions';
 import { PendingJoinNotices } from '@/components/common/PendingJoinNotice';
 import { Legend } from './Legend';
 import { MissingPatternNotice } from './MissingPatternNotice';
-import { MyCalendarList } from './MyCalendarList';
+import { MyListSection } from './MyListSection';
 import { MyMonthSection } from './MyMonthSection';
+import { MyYearSection } from './MyYearSection';
 import { dayKey, useMyCalendarData } from './myCalendarData';
 import { NextShiftCard } from './NextShiftCard';
-import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { useIsDesktop, ViewSkeleton } from './shared';
-
-type View = 'month' | 'list';
 
 // `now` só é o relógio real depois de hidratar: o estado inicial (mês/dia) nasce no corpo, já hidratado.
 export function MyCalendar(props: React.ComponentProps<'div'>) {
@@ -38,13 +32,12 @@ export function MyCalendar(props: React.ComponentProps<'div'>) {
 function MyCalendarBody({ className, ...props }: React.ComponentProps<'div'>) {
   const { state, now, currentUserId } = useMockStore();
   const isDesktop = useIsDesktop();
-  const [view, setView] = useState<View>('month');
+  const [view, setView] = useState<CalendarView>('month');
   const [filter, setFilter] = useState<string>('all');
   const [month, setMonth] = useState(() => startOfMonth(now));
   const [selected, setSelected] = useState<Date>(() => now);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [swapOpen, setSwapOpen] = useState(false);
-  const canSwap = upcomingSwappableShifts(state, currentUserId, now).length > 0;
+  const toolbarRef = useRef<HTMLDivElement>(null);
 
   const groups = groupsForUser(state, currentUserId);
   const groupFilter = filter === 'all' || groups.some((g) => g.id === filter) ? filter : 'all';
@@ -54,7 +47,26 @@ function MyCalendarBody({ className, ...props }: React.ComponentProps<'div'>) {
       !state.patterns.some((p) => p.userId === currentUserId && p.groupId === g.id && p.active) &&
       !patternRequestForUser(state, currentUserId, g.id),
   );
-  const { shiftsByDay, eventsByDay, givenByDay, listItems } = useMyCalendarData(month, groupFilter);
+  const shown = useMemo(
+    () =>
+      view === 'year'
+        ? { from: startOfYear(month), to: endOfYear(month) }
+        : { from: startOfMonth(month), to: endOfMonth(month) },
+    [view, month],
+  );
+  const status = useShiftRange(shown.from, shown.to);
+  const { shiftsByDay, eventsByDay, givenByDay, listItems } = useMyCalendarData(shown, groupFilter);
+  // O painel do dia só conhece o mês mostrado: trocar de mês ou de ano leva o dia selecionado junto.
+  const changeMonth = (m: Date) => {
+    setMonth(m);
+    setSelected(isSameMonth(m, now) ? now : m);
+  };
+  const openMonth = (m: Date) => {
+    changeMonth(m);
+    setView('month');
+    // O ano é bem mais alto que o mês: sem rolar, a pessoa cairia no meio ou no fim da tela.
+    toolbarRef.current?.scrollIntoView({ block: 'start' });
+  };
 
   const panel = (
     <DayPanel
@@ -78,33 +90,21 @@ function MyCalendarBody({ className, ...props }: React.ComponentProps<'div'>) {
           <MissingPatternNotice key={g.id} groupId={g.id} groupName={g.name} />
         ))}
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <SegmentedControl<View>
-            label="Visão"
-            value={view}
-            onChange={setView}
-            options={[
-              { value: 'month', label: 'Mês' },
-              { value: 'list', label: 'Lista' },
-            ]}
-          />
-          {groups.length > 1 ? (
-            <SegmentedControl<string>
-              label="Filtro de grupo"
-              value={groupFilter}
-              onChange={setFilter}
-              options={[
-                { value: 'all', label: 'Todos' },
-                ...groups.map((g) => ({ value: g.id, label: g.name, dotColor: groupColorVars(g.color).strong })),
-              ]}
-            />
-          ) : null}
-        </div>
+        <CalendarToolbar
+          ref={toolbarRef}
+          className="scroll-mt-20"
+          view={view}
+          onViewChange={setView}
+          groups={groups}
+          groupFilter={groupFilter}
+          onFilterChange={setFilter}
+        />
+        {view === 'list' ? null : <RangeNotice status={status} />}
 
         {view === 'month' ? (
           <MyMonthSection
             month={month}
-            onMonthChange={setMonth}
+            onMonthChange={changeMonth}
             selected={selected}
             onSelectDay={(d) => {
               setSelected(d);
@@ -115,20 +115,17 @@ function MyCalendarBody({ className, ...props }: React.ComponentProps<'div'>) {
             givenByDay={givenByDay}
             aside={isDesktop ? <div className="rounded-xl border bg-card p-4">{panel}</div> : null}
           />
-        ) : (
-          <>
-            <MyCalendarList items={listItems} today={now} />
-            <Link href="/agenda" className={cn(buttonVariants({ variant: 'outline' }), 'h-11')}>
-              <CalendarPlus aria-hidden /> Adicionar compromisso
-            </Link>
-            {canSwap ? (
-              <Button variant="outline" className="h-11" onClick={() => setSwapOpen(true)}>
-                <Repeat aria-hidden /> Registrar troca
-              </Button>
-            ) : null}
-            <RegisterSwapDialog open={swapOpen} onOpenChange={setSwapOpen} />
-          </>
-        )}
+        ) : null}
+        {view === 'year' ? (
+          <MyYearSection
+            year={month}
+            onYearChange={changeMonth}
+            onOpenMonth={openMonth}
+            shiftsByDay={shiftsByDay}
+            groupId={groupFilter === 'all' ? undefined : groupFilter}
+          />
+        ) : null}
+        {view === 'list' ? <MyListSection items={listItems} /> : null}
 
         <Legend />
       </div>

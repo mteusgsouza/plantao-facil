@@ -6,6 +6,7 @@ import { addDays, format, isValid, parse } from 'date-fns';
 import { toast } from 'sonner';
 import { groupById, staffingForDay } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { useShiftRange } from '@/lib/mock/useShiftRange';
 import type { Period, StaffingLevel } from '@/lib/types';
 import { buildExtraCandidates, shiftRange } from './extra-utils';
 
@@ -27,6 +28,7 @@ export function useExtraForm(groupId: string) {
   const [picked, setPicked] = useState<string[]>([]);
 
   const range = useMemo(() => shiftRange(group, date, period), [group, date, period]);
+  useShiftRange(range?.start ?? now, range?.end ?? now);
   const staffing = range ? staffingForDay(state, groupId, range.start)[period] : null;
   const candidates = useMemo(
     () => (range ? buildExtraCandidates({ state, groupId, range, period, currentUserId, now }) : EMPTY),

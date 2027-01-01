@@ -26,6 +26,10 @@ export interface VacationPlan {
 
 const day = (s: string) => parseISO(s);
 
+/** Dias que o formulário de férias mostra: o intervalo escolhido, ou só hoje enquanto ele não é válido. */
+export const vacationSpan = (range: VacationRange, now: Date): [Date, Date] =>
+  vacationRangeError(range) ? [now, now] : [day(range.from), day(range.to)];
+
 /** Valida o intervalo: datas reais, início ≤ fim e no máximo `VACATION_MAX_DAYS` dias. */
 export function vacationRangeError(range: VacationRange): string | undefined {
   const from = day(range.from);
@@ -73,6 +77,15 @@ export const vacationDayCount = (v: Pick<PersonalVacation, 'from' | 'to'>): numb
 /** Todos os dias do período (`yyyy-MM-dd`), do primeiro ao último. */
 export const vacationDays = (v: Pick<PersonalVacation, 'from' | 'to'>): string[] =>
   Array.from({ length: Math.max(vacationDayCount(v), 0) }, (_, i) => format(addDays(day(v.from), i), 'yyyy-MM-dd'));
+
+/** Fim do último dia de férias marcado (00:00 do dia seguinte), ou `undefined` sem férias. */
+export function lastVacationDay(vacations: readonly PersonalVacation[]): Date | undefined {
+  const last = vacations
+    .map((v) => v.to)
+    .sort()
+    .at(-1);
+  return last ? addDays(day(last), 1) : undefined;
+}
 
 /** Férias que cobrem o dia `yyyy-MM-dd`, ou `undefined`. */
 export const vacationOnDay = (vacations: readonly PersonalVacation[], dayKey: string): PersonalVacation | undefined =>

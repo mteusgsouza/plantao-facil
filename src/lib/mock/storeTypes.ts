@@ -1,9 +1,11 @@
 import type { ExtraInviteStatus, Group, MockState, NotificationPrefs, Role } from '../types';
 import type * as A from './actions';
+import type { ShownRange } from '../schedule/window';
 import type { ActionResult } from './persist';
 import type { PatternRequestInput, PatternRequestResult } from './remoteActions';
 import type { createRemotePersonalActions } from './remotePersonalActions';
 import type { SwapSendResult } from './remoteSwapActions';
+import type { RangeStatus } from './shiftRange';
 
 type PersonalActions = ReturnType<typeof createRemotePersonalActions>;
 
@@ -98,12 +100,17 @@ export interface MockStore {
   deleteContact: PersonalActions['deleteContact'];
   /** Busca de novo os grupos reais (não lança). */
   refreshRemote: () => Promise<void>;
+  /** Avisa o período que a tela vai mostrar (A-12). Prefira `useShiftRange`, que também diz se os dados já chegaram. */
+  showRange: (range: ShownRange) => void;
+  /** Os dados a partir de `from` já estão no app? */
+  rangeStatus: (from: Date) => RangeStatus;
   /** false até a primeira busca dos grupos reais terminar (ou logo, se não houver sessão). */
   remoteReady: boolean;
 }
 
 /** Partes do `MockStore` que só o Provider fornece. */
-export type ProviderOnly = 'hydrated' | 'state' | 'now' | 'currentUserId' | 'viewAs' | 'activeGroupId' | 'remoteReady';
+export type ProviderOnly =
+  'hydrated' | 'state' | 'now' | 'currentUserId' | 'viewAs' | 'activeGroupId' | 'remoteReady' | 'rangeStatus';
 /** Actions que, em grupo real, vão ao Supabase. */
 export type RemoteAware =
   | 'requestPattern'
@@ -144,4 +151,5 @@ export type RemoteAware =
   | 'undoPersonalSwap'
   | 'saveContact'
   | 'deleteContact'
-  | 'refreshRemote';
+  | 'refreshRemote'
+  | 'showRange';

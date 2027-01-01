@@ -16,17 +16,17 @@ export interface Collision {
   where: string;
 }
 
-export function collisionOfBlocking(blocking: PreviewConflict[]): Collision | null {
-  if (blocking.length === 0) return null;
-  const where = whereLabel(blocking.map((c) => ({ name: c.otherGroup ?? '', personal: c.otherPersonal })));
-  return { count: blocking.length, where };
+export function collisionOfOverlaps(overlaps: PreviewConflict[]): Collision | null {
+  if (overlaps.length === 0) return null;
+  const where = whereLabel(overlaps.map((c) => ({ name: c.otherGroup ?? '', personal: c.otherPersonal })));
+  return { count: overlaps.length, where };
 }
 
 /** Sobreposições reais (dias) do padrão com plantões que a pessoa já tem. */
 function collisionOfPattern(ctx: PatternCtx, pattern: SchedulePattern | null) {
   if (!ctx.group || !pattern) return null;
   const { state, userId, now, group } = ctx;
-  return collisionOfBlocking(computePreview({ state, userId, group, pattern, now }).blocking);
+  return collisionOfOverlaps(computePreview({ state, userId, group, pattern, now }).overlaps);
 }
 
 export const collisionText = (c: Collision) =>
@@ -145,6 +145,6 @@ export function buildOptionExtras({
     const mates = topMates(state, countMates(state, group, userId, next), next.length);
     const preview = computePreview({ state, userId, group, pattern, now });
     const doubleNote = doubleCardNote(summarizeDoubles(preview.crossDoubles));
-    return { mates, clash: collisionOfBlocking(preview.blocking), doubleNote };
+    return { mates, clash: collisionOfOverlaps(preview.overlaps), doubleNote };
   });
 }

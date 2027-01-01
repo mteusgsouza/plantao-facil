@@ -29,7 +29,8 @@ test('gerente cria o grupo, membros entram pelo código e veem os plantões', as
   await bruno.goto('/calendario');
   await bruno.getByRole('radio', { name: 'Lista' }).click();
   await expect(bruno.getByText(`Diurno · ${groupName}`).first()).toBeVisible();
-  await expect(bruno.getByText('PRÓXIMO PLANTÃO', { exact: false })).toBeVisible();
+  // Em dia de plantão do Bruno (seg, qua, sex), das 07h às 19h, o cartão diz que ele já está de plantão.
+  await expect(bruno.getByText(/^(Próximo plantão|Você está de plantão)$/)).toBeVisible();
 
   await carla.goto('/calendario');
   await carla.getByRole('radio', { name: 'Lista' }).click();

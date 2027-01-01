@@ -8,9 +8,11 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { MonthSwitcher } from '@/components/common/MonthSwitcher';
 import { PageHeader } from '@/components/common/PageHeader';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { RangeNotice } from '@/components/common/RangeNotice';
 import { Button } from '@/components/ui/button';
 import { personalEventsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { useShiftRange } from '@/lib/mock/useShiftRange';
 import { TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 import { groupEventsByDay } from './agenda-utils';
@@ -51,6 +53,7 @@ function AgendaBody() {
   const { state, now, currentUserId, removePersonalEvent } = useMockStore();
   const [month, setMonth] = useState(() => startOfMonth(now));
   const [open, setOpen] = useState(false);
+  const status = useShiftRange(month, endOfMonth(month));
 
   const events = personalEventsForUser(state, currentUserId, startOfMonth(month), endOfMonth(month));
   const days = groupEventsByDay(events);
@@ -82,10 +85,11 @@ function AgendaBody() {
       </div>
 
       <MonthSwitcher month={month} onChange={setMonth} />
+      <RangeNotice status={status} className="mb-3" />
 
       <div className="grid gap-4 md:grid-cols-[1fr_20rem]">
         <div>
-          {events.length === 0 ? (
+          {events.length === 0 && status === 'ready' ? (
             <EmptyState
               icon={CalendarOff}
               title="Nenhum compromisso neste mês"

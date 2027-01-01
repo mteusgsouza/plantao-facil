@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { CalendarPlus } from 'lucide-react';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -112,6 +112,8 @@ function StepContent({ w }: { w: ScheduleWizard }) {
           rows={w.reviewRows}
           onEdit={w.goToStep}
           preview={w.preview}
+          group={w.group}
+          pattern={w.finalPattern}
           now={w.now}
           replacesIn={w.replaces ? w.group.name : undefined}
           direct={w.direct}
@@ -151,11 +153,21 @@ function Wizard() {
   );
 }
 
+/**
+ * Cada visita (link ou botão) abre o assistente limpo: o Next guarda a tela escondida com o estado dela, e as escolhas de
+ * uma escala apareceriam ao abrir outra. Voltar e avançar do navegador mantêm o rascunho (`bfcacheId` não muda).
+ */
+function WizardPerVisit() {
+  const { bfcacheId } = useRouter();
+  const params = useSearchParams();
+  return <Wizard key={`${bfcacheId}?${params.toString()}`} />;
+}
+
 /** Assistente de escala (`/escala/nova`). */
 export function ScheduleWizardView() {
   return (
     <Suspense fallback={<WizardLoading />}>
-      <Wizard />
+      <WizardPerVisit />
     </Suspense>
   );
 }

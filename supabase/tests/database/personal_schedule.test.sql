@@ -5,7 +5,7 @@
 --   Grupo Um, Ana (equipe): 19h–07h em D+1, D+3, D+5...
 begin;
 
-select plan(122);
+select plan(124);
 
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
 select '00000000-0000-0000-0000-000000000000', u.id::uuid, 'authenticated', 'authenticated', u.email,
@@ -106,15 +106,17 @@ select set_config('t.gp2', current_setting('t.r2')::jsonb ->> 'groupId', true);
 select is((select count(*) from public.groups where kind = 'personal' and created_by = pg_temp.ana()::uuid), 2::bigint,
   'a pessoa pode ter várias escalas pessoais');
 
--- Sobreposição bloqueia (com a escala pessoal 1 e com o Grupo Um) e nada fica gravado.
-select throws_like(
+-- Sobreposição não bloqueia o cadastro (com a escala pessoal 1 e com o Grupo Um): o app só avisa (P-09).
+select lives_ok(
   $$ select public.create_personal_schedule('Bate', 'sky', pg_temp.pat(0, '07:00')) $$,
-  'Essa escala bate com outro plantão seu em %', 'escala que se sobrepõe a outra pessoal é recusada');
-select throws_like(
+  'escala que se sobrepõe a outra pessoal é aceita');
+select lives_ok(
   $$ select public.create_personal_schedule('Bate com equipe', 'sky', pg_temp.pat(1, '19:00')) $$,
-  'Essa escala bate com outro plantão seu em %', 'escala que se sobrepõe ao grupo de equipe é recusada');
+  'escala que se sobrepõe ao grupo de equipe é aceita');
+select public.delete_personal_schedule(g.id) from public.groups g
+ where g.kind = 'personal' and g.created_by = pg_temp.ana()::uuid and g.name in ('Bate', 'Bate com equipe');
 select is((select count(*) from public.groups where kind = 'personal' and created_by = pg_temp.ana()::uuid), 2::bigint,
-  'a recusa desfaz tudo (nenhum grupo sobrou)');
+  'excluir as que batem não mexe nas outras');
 select throws_ok(
   $$ select public.create_personal_schedule('  ', 'sky', pg_temp.pat(3, '07:00')) $$,
   'P0001', 'Informe o nome da escala (até 80 letras).', 'nome obrigatório');
@@ -134,9 +136,18 @@ select is((select count(*) from public.schedule_patterns where group_id = pg_tem
 select is((select count(*) from public.schedule_patterns
             where group_id = pg_temp.k('gp2')::uuid and not active and ended_at is not null), 1::bigint,
   'a regra anterior fica inativa com ended_at');
-select throws_like(
+-- Corrigir o horário passando por cima da outra escala (P1 e Grupo Um) e voltar: sempre direto.
+select lives_ok(
   $$ select public.set_personal_schedule(pg_temp.k('gp2')::uuid, pg_temp.pat(0, '07:00')) $$,
-  'Essa escala bate com outro plantão seu em %', 'mudar a escala também não pode sobrepor');
+  'mudar a escala para o horário de outra pessoal é aceito');
+select lives_ok(
+  $$ select public.set_personal_schedule(pg_temp.k('gp2')::uuid, pg_temp.pat(1, '19:00')) $$,
+  'mudar a escala para o horário do grupo de equipe é aceito');
+select lives_ok(
+  $$ select public.set_personal_schedule(pg_temp.k('gp2')::uuid,
+       jsonb_build_object('kind', 'cycle', 'startTime', '19:00', 'anchorStart', pg_temp.at(0, '19:00'),
+                          'dutyHours', 12, 'cycleHours', 96, 'label', '12x84')) $$,
+  'com duas escalas batendo ainda dá para corrigir');
 select throws_ok(
   $$ select public.set_personal_schedule(pg_temp.k('g1')::uuid, pg_temp.pat(5, '07:00')) $$,
   'P0001', 'Escala pessoal não encontrada.', 'set_personal_schedule não vale para grupo de equipe');
@@ -422,7 +433,7 @@ select is(public.end_personal_schedule(pg_temp.k('gp2')::uuid), true, 'encerrar 
 select is((select count(*) from public.schedule_patterns where group_id = pg_temp.k('gp2')::uuid and active), 0::bigint,
   '...e nenhuma regra fica ativa');
 select is((select count(*) from public.schedule_patterns
-            where group_id = pg_temp.k('gp2')::uuid and not active and ended_at is not null), 2::bigint,
+            where group_id = pg_temp.k('gp2')::uuid and not active and ended_at is not null), 5::bigint,
   '...com ended_at nas regras (os plantões passados ficam)');
 select is(public.end_personal_schedule(pg_temp.k('gp2')::uuid), false, 'encerrar de novo devolve false');
 select public.delete_personal_schedule(pg_temp.k('gp2')::uuid);
@@ -461,8 +472,7 @@ reset role;
 -- Funções internas não são executáveis pelo app.
 set local role authenticated;
 select pg_temp.act(pg_temp.ana());
-select throws_ok($$ select public.personal_check_overlap(gen_random_uuid()) $$, '42501', null,
-  'o app não executa personal_check_overlap');
+select hasnt_function('public', 'personal_check_overlap', 'personal_check_overlap não existe mais (P-09)');
 select throws_ok($$ select public.is_personal_group(gen_random_uuid()) $$, '42501', null,
   'o app não executa is_personal_group');
 reset role;

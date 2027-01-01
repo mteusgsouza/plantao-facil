@@ -6,6 +6,7 @@ import {
   parsePersisted,
   respondExtraResult,
   STORAGE_KEY,
+  toStored,
 } from './persist';
 import { CURRENT_USER_ID, createSeedState } from './seed';
 
@@ -104,5 +105,33 @@ describe('começo limpo (A-09)', () => {
     expect(effectiveActiveGroupId(example, CURRENT_USER_ID, 'g999')).toBe(
       groupsForUser(example, CURRENT_USER_ID)[0]!.id,
     );
+  });
+});
+
+describe('toStored: meses distantes não vão para o aparelho (A-12)', () => {
+  const now = new Date(2026, 11, 5, 9);
+  const at = (id: string, groupId: string, y: number, m: number) => ({
+    ...createSeedState().shifts[0],
+    id,
+    groupId,
+    startsAt: new Date(y, m - 1, 10, 7).toISOString(),
+    endsAt: new Date(y, m - 1, 10, 19).toISOString(),
+  });
+
+  it('tira só os plantões de grupo real fora da janela padrão', () => {
+    const seed = createSeedState();
+    const state = {
+      ...seed,
+      groups: [...seed.groups, { ...seed.groups[0], id: 'real', remote: true }],
+      shifts: [
+        at('antigo', 'real', 2026, 9),
+        at('perto', 'real', 2027, 1),
+        at('longe', 'real', 2027, 9),
+        at('local', 'g1', 2027, 9),
+      ],
+    };
+    const stored = toStored({ state, activeGroupId: 'g1' }, now);
+    expect(stored.state.shifts.map((s) => s.id)).toEqual(['perto', 'local']);
+    expect(stored).toEqual({ activeGroupId: 'g1', state: { ...state, shifts: stored.state.shifts } });
   });
 });

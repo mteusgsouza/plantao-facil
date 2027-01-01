@@ -6,6 +6,10 @@ function todaySp(): Date {
   return new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
 }
 
+/** Dia `n` dias depois de hoje em São Paulo, `yyyy-MM-dd` (para campos de data). */
+export const spDay = (n: number) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(Date.now() + n * 86_400_000));
+
 /**
  * Terça ou quinta de 8 a 14 dias à frente. Nesses dias só Ana e Carla trabalham (Bruno está de folga), então o diurno
  * fica com 2 de 3 e Bruno pode ser convocado para extra. Não usa a primeira semana: o fluxo 2 dá a Bruno o primeiro

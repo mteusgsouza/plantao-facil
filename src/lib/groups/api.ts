@@ -5,6 +5,7 @@ import { windowStart } from '../schedule/window';
 import { supabaseBrowser } from '../supabase/client';
 import type { Group, PatternDraft, Role } from '../types';
 import { selectLeaveRequests, selectShiftAbsences } from './absencesApi';
+import { allRows } from './allRows';
 import { selectExtraOffers, selectExtraShifts } from './extrasApi';
 import { selectNotificationPrefs, selectNotifications } from './notificationsApi';
 import { selectPersonalContacts, selectPersonalSwaps, selectPersonalVacations } from './personalApi';
@@ -83,10 +84,13 @@ export function groupPatchToRow(patch: GroupPatch): Record<string, string | numb
 /**
  * Busca grupos, membros, pedidos de entrada, regras e pedidos de escala, perfis visíveis, compromissos pessoais,
  * plantões trocados (com a cadeia permitida), pedidos de troca, faltas/atestados, pedidos de folga, extras, ofertas de extra, notificações vencidas, preferências de aviso, contatos pessoais e trocas pessoais (em paralelo).
+ * `from` antecipa o que monta os plantões (regras, trocas, faltas, extras) e os compromissos, para abrir meses antigos
+ * (A-12); pedidos e notificações seguem na janela padrão.
  */
-export async function fetchSnapshot(): Promise<ApiResult<RemoteSnapshot>> {
+export async function fetchSnapshot(from: Date = windowStart(now())): Promise<ApiResult<RemoteSnapshot>> {
   const sb = supabaseBrowser();
-  const since = windowStart(now()).toISOString();
+  const since = from.toISOString();
+  const recent = windowStart(now()).toISOString();
   void expireSwapRequestsRemote();
   const [g, m, j, sp, pr, p, pe, ov, sw, ab, lv, ex, eo, nt, np, pc, ps, pv] = await Promise.all([
     sb.from('groups').select('*'),
@@ -95,14 +99,14 @@ export async function fetchSnapshot(): Promise<ApiResult<RemoteSnapshot>> {
     sb.from('schedule_patterns').select('*').or(`active.eq.true,ended_at.gte.${since}`),
     sb.from('pattern_requests').select('*'),
     sb.rpc('group_people'),
-    selectPersonalEvents(since),
-    selectShiftOverrides(since),
-    selectSwapRequests(since),
-    selectShiftAbsences(since),
-    selectLeaveRequests(since),
-    selectExtraShifts(since),
-    selectExtraOffers(since),
-    selectNotifications(since),
+    allRows((a, b) => selectPersonalEvents(since).order('id').range(a, b)),
+    allRows((a, b) => selectShiftOverrides(since).order('id').range(a, b)),
+    selectSwapRequests(recent),
+    allRows((a, b) => selectShiftAbsences(since).order('shift_id').range(a, b)),
+    selectLeaveRequests(recent),
+    allRows((a, b) => selectExtraShifts(since).order('id').range(a, b)),
+    selectExtraOffers(recent),
+    selectNotifications(recent),
     selectNotificationPrefs(),
     selectPersonalContacts(),
     selectPersonalSwaps(),
@@ -114,6 +118,7 @@ export async function fetchSnapshot(): Promise<ApiResult<RemoteSnapshot>> {
   return {
     ok: true,
     data: {
+      since,
       groups: rows<GroupRow>(g),
       members: rows<MemberRow>(m),
       joinRequests: rows<JoinRequestRow>(j),

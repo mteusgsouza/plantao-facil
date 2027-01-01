@@ -227,6 +227,6 @@ export function canContinueFor(i: ContinueInput) {
     case 'adjust':
       return i.adjustValid;
     default:
-      return !!i.finalPattern && !(i.preview && i.preview.blocking.length > 0);
+      return !!i.finalPattern && !i.preview?.blocked;
   }
 }

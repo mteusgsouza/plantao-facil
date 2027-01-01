@@ -14,9 +14,11 @@ import { isRemoteExtraShiftId } from '@/lib/groups/mergeExtras';
 import { hasPendingLeave } from '@/lib/mock/requestSelectors';
 import { groupById, shiftById, userById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { useShiftRange } from '@/lib/mock/useShiftRange';
 import { counterpartName, isContactUserId, isPersonalShift } from '@/lib/personal/contacts';
 import { canManageAbsence, isMaskedAbsence } from '@/lib/schedule/absenceRules';
 import { doubleFor } from '@/lib/schedule/doubles';
+import { startOfShiftId } from '@/lib/schedule/generate';
 import { canSeeChain } from '@/lib/schedule/transfers';
 import type { MockState, Shift } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -138,10 +140,13 @@ export function ShiftDetail({ className, ...props }: React.ComponentProps<'div'>
   const { hydrated, state, now, currentUserId } = useMockStore();
   const [absenceOpen, setAbsenceOpen] = useState(false);
   const doubles = useMyDoubles();
+  // Link de um plantão distante, ou a página recarregada: a data vem no id.
+  const day = startOfShiftId(id) ?? now;
+  const status = useShiftRange(day, day);
 
   if (!hydrated) return <ViewSkeleton />;
   const shift = shiftById(state, id);
-  if (!shift) return <ShiftNotFound />;
+  if (!shift) return status === 'loading' ? <ViewSkeleton /> : <ShiftNotFound />;
 
   const mine = shift.assignedUserId === currentUserId;
   const future = parseISO(shift.startsAt) > now;

@@ -1,6 +1,7 @@
 import type { MockState, Role } from '../types';
 import { createEmptyState } from './emptyState';
 import { teamGroupsForUser } from './selectors';
+import { windowEnd, windowStart } from '../schedule/window';
 import { swapOverlapError, extraOverlap } from './actions';
 
 /** Parte do store que vai para o localStorage. */
@@ -36,6 +37,18 @@ export const initialPersisted = (): Persisted => ({
   state: createEmptyState(),
   activeGroupId: DEFAULT_ACTIVE_GROUP_ID,
 });
+
+/**
+ * O que vai para o localStorage: sem os plantões de grupo real fora da janela padrão (A-12). Eles só existem porque a
+ * pessoa abriu um mês distante, são gerados de novo quando ela volta lá e encheriam o espaço do navegador.
+ */
+export function toStored(p: Persisted, now: Date): Persisted {
+  const remote = new Set(p.state.groups.filter((g) => g.remote).map((g) => g.id));
+  const from = windowStart(now).toISOString();
+  const to = windowEnd(now).toISOString();
+  const shifts = p.state.shifts.filter((s) => !remote.has(s.groupId) || (s.endsAt > from && s.startsAt < to));
+  return { ...p, state: { ...p.state, shifts } };
+}
 
 /** Interpreta o JSON salvo; qualquer coisa inválida (ou ausente) volta ao começo limpo. */
 export function parsePersisted(raw: string | null): Persisted {

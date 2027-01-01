@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateShifts } from './generate';
+import { generateShifts, shiftId, startOfShiftId } from './generate';
 import type { Group, SchedulePattern } from '../types';
 
 const group: Group = {
@@ -131,5 +131,17 @@ describe('generateShifts', () => {
     const s = generateShifts(p, group, new Date(2026, 11, 1), new Date(2026, 11, 15));
     expect(s.map((x) => new Date(x.startsAt).getDate())).toEqual([2, 4, 7, 9, 11, 14]);
     expect(s.every((x) => [1, 3, 5].includes(new Date(x.startsAt).getDay()) && x.period === 'day')).toBe(true);
+  });
+});
+
+describe('startOfShiftId', () => {
+  it('lê o dia e a hora de início do id', () => {
+    const start = new Date(2031, 1, 28, 19);
+    expect(startOfShiftId(shiftId('0b6c_x-1', start))).toEqual(start);
+  });
+  it('ignora ids de outro tipo e datas impossíveis', () => {
+    expect(startOfShiftId('rx_1_2')).toBeUndefined();
+    expect(startOfShiftId('sh_p1_2027139907')).toBeUndefined();
+    expect(startOfShiftId('')).toBeUndefined();
   });
 });

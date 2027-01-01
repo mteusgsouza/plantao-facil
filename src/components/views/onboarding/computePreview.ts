@@ -1,4 +1,14 @@
-import { addMonths, format, startOfDay, startOfMonth } from 'date-fns';
+import {
+  addDays,
+  addMonths,
+  endOfMonth,
+  endOfWeek,
+  format,
+  max,
+  startOfDay,
+  startOfMonth,
+  startOfWeek,
+} from 'date-fns';
 import { formatSpan, periodLabel, weekdayAbbr } from '@/lib/format';
 import { isAvailable, type UnavailableReason } from '@/lib/schedule/availability';
 import { personalEventLabel } from '@/lib/schedule/personalNotice';
@@ -28,10 +38,12 @@ export interface PreviewDouble {
 }
 export interface PreviewResult {
   shifts: Shift[];
-  /** Tudo que impede ou merece atenção (sobreposição, compromisso, falta). */
+  /** Tudo que merece atenção (sobreposição, compromisso, falta). */
   conflicts: PreviewConflict[];
-  /** Sobreposição real de horário com plantão existente: bloqueia a confirmação. */
-  blocking: PreviewConflict[];
+  /** Sobreposição real de horário com plantão existente. */
+  overlaps: PreviewConflict[];
+  /** A sobreposição impede salvar: só em escala de grupo (P-05). Na escala pessoal é aviso (P-09). */
+  blocked: boolean;
   /** Emendas com plantão do MESMO grupo (raras, ex. 24h seguidas no mesmo hospital): aviso informativo âmbar. */
   doubles: PreviewConflict[];
   /** Emendas com plantão de OUTRO grupo (rotina): resumo neutro, ver `summarizeDoubles`. */
@@ -104,6 +116,15 @@ function personalOverlapOf(shifts: Shift[], personal: Shift[], state: MockState,
     names.add(state.groups.find((g) => g.id === hit.groupId)?.name ?? '');
   }
   return { count, names: [...names].filter(Boolean) };
+}
+
+/**
+ * Plantões da escala proposta nas semanas do mês mostrado (a partir de hoje). A prévia anda por qualquer mês; só a
+ * conferência de `computePreview` é limitada.
+ */
+export function previewMonthShifts({ group, pattern, now }: Omit<PreviewInput, 'state' | 'userId'>, month: Date) {
+  const from = max([startOfDay(now), startOfWeek(startOfMonth(month), { weekStartsOn: 1 })]);
+  return generateShifts(pattern, group, from, addDays(endOfWeek(endOfMonth(month), { weekStartsOn: 1 }), 1));
 }
 
 /**
@@ -185,12 +206,14 @@ export function computePreview({ state, userId, group, pattern, now }: PreviewIn
     const info = describeConflict(r.reason, sh, mine, (id) => state.groups.find((g) => g.id === id));
     conflicts.push({ shift: sh, reason: r.reason, ...info });
   }
+  const overlaps = conflicts.filter((c) => c.reason === 'overlap');
   return {
     shifts,
     conflicts,
     doubles,
     crossDoubles,
-    blocking: conflicts.filter((c) => c.reason === 'overlap'),
+    overlaps,
+    blocked: !group.personal && overlaps.length > 0,
     conflictIds: new Set([...conflicts, ...doubles, ...crossDoubles].map((c) => c.shift.id)),
     personalOverlap: personalOverlapOf(shifts, personal, state, now),
   };

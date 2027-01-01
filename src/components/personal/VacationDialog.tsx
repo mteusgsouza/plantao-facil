@@ -18,7 +18,8 @@ import {
 import type { PersonalVacation, Shift } from '@/lib/types';
 import { personalGroupsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
-import { vacationDayCount, vacationLabel, vacationPlan, vacationsWithin } from '@/lib/personal/vacation';
+import { useShiftRange } from '@/lib/mock/useShiftRange';
+import { vacationDayCount, vacationLabel, vacationPlan, vacationSpan, vacationsWithin } from '@/lib/personal/vacation';
 import { groupColorVars } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 import { useBusy } from '@/lib/ui/useBusy';
@@ -76,6 +77,8 @@ function VacationForm({ groupId, from: initialFrom, onDone, onEdit }: VacationFo
   const [to, setTo] = useState(initialFrom ?? '');
   const schedules = personalGroupsForUser(state, currentUserId);
   const range = { from, to, groupId: scope === ALL ? undefined : scope };
+  // Férias podem estar além dos meses já gerados: sem os plantões de lá, nenhum viraria folga.
+  useShiftRange(...vacationSpan(range, now));
   const plan = vacationPlan(state, currentUserId, range, now);
 
   const existing = vacationsWithin(state.vacations, range);

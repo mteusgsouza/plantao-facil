@@ -18,8 +18,14 @@ const pattern = { kind: 'cycle', startTime: '07:00', dutyHours: 12, cycleHours: 
 function setup(authUserId: string | null = AUTH, extra: Partial<MockState> = {}) {
   const refresh = vi.fn(async () => {});
   const state = { groups: [{ id: 'g', color: 'teal' }], vacations: [], shifts: [], ...extra } as unknown as MockState;
-  const actions = createRemotePersonalActions({ getState: () => state, getAuthUserId: () => authUserId, refresh });
-  return { actions, refresh };
+  const showUntil = vi.fn();
+  const actions = createRemotePersonalActions({
+    getState: () => state,
+    getAuthUserId: () => authUserId,
+    refresh,
+    showUntil,
+  });
+  return { actions, refresh, showUntil };
 }
 
 beforeEach(() => {
@@ -106,8 +112,13 @@ describe('savePersonalSchedule com férias marcadas', () => {
   it('dá folga nos plantões da escala nova que caem nas férias', async () => {
     mocked.setPersonalScheduleRemote.mockResolvedValue(ok({ groupId: 'g', patternId: 'p' }));
     mocked.changePersonalVacationRemote.mockResolvedValue(ok('v'));
-    const { actions, refresh } = setup(AUTH, { vacations: [vac], shifts: [shift] } as unknown as Partial<MockState>);
+    const { actions, refresh, showUntil } = setup(AUTH, {
+      vacations: [vac],
+      shifts: [shift],
+    } as unknown as Partial<MockState>);
     expect(await actions.savePersonalSchedule('g', pattern)).toEqual({ ok: true });
+    // Férias longe (A-12): os plantões de lá são gerados antes de procurar os que faltam virar folga.
+    expect(showUntil).toHaveBeenCalledWith(new Date(2030, 0, 13));
     expect(mocked.changePersonalVacationRemote).toHaveBeenCalledWith({ ...vac, offIds: [], onIds: ['sx'] });
     expect(refresh).toHaveBeenCalledTimes(2);
   });
