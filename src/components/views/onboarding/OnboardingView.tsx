@@ -25,6 +25,7 @@ function StepContent({ o }: { o: Onboarding }) {
       return (
         <StepProfile
           me={o.me}
+          profile={o.profile}
           name={o.shownName}
           onNameChange={o.setName}
           invitedTo={o.invited ? o.invite?.groupName : undefined}

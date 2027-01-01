@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { isOnDutyIn, roleIn, teamGroupsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { hasUpcomingSwaps } from '@/lib/personal/swapOutcome';
 import { nextShiftOptions } from '@/lib/schedule/nextShift';
 import { useInvitedGroup } from './useInvitedGroup';
 import { usePersonalSources } from './usePersonalSources';
@@ -18,8 +19,8 @@ import {
   buildPattern,
   buildSteps,
   canContinueFor,
-  num,
-  perMonthOf,
+  isTodayOver,
+  perMonthText,
   resolveGroup,
   resolveShift,
   stepLabel,
@@ -137,8 +138,7 @@ export function useScheduleWizard() {
 
   const p = useWizardPattern(sel, ctx, current, personal.nameOk);
   const { finalPattern, shiftText } = p;
-  const perMonth = perMonthOf(finalPattern, weekdays.length);
-  const hoursPerMonth = perMonth * p.dutyHours;
+  const todayOver = isTodayOver(p.nextOptions, now);
   const replaces =
     !!group && state.patterns.some((x) => x.userId === currentUserId && x.groupId === group.id && x.active);
   const mode = wizardMode({
@@ -147,10 +147,6 @@ export function useScheduleWizard() {
     hasCurrent: replaces,
     personal: personal.active,
   });
-  const summaryLine =
-    group && finalPattern
-      ? `${finalPattern.label} · ${shiftText} · ${group.name} · ≈${num(perMonth)} plantões/mês · ${num(hoursPerMonth)}h`
-      : '';
 
   const { saving, save } = useSavePattern({ group, finalPattern, join, inviteCode, fromOnboarding, personal });
   const personalSources = usePersonalSources(sel, group, personal.active);
@@ -173,11 +169,13 @@ export function useScheduleWizard() {
     idx,
     wide: current === 'review',
     replaces,
-    title: stepTitle(current, type),
+    keepsSwaps: replaces && hasUpcomingSwaps(state, group.id, now),
+    todayOver,
+    title: stepTitle(current, type, todayOver),
     pageTitle: mode.title,
     confirmLabel: mode.confirmLabel,
     direct: mode.direct,
-    summaryLine,
+    summaryLine: perMonthText(finalPattern, weekdays.length, p.dutyHours),
     reviewRows: buildReviewRows({
       group,
       needsGroup,

@@ -34,6 +34,11 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           confirmar o cadastro e para criar uma senha nova.
         </li>
         <li>
+          <strong>Foto de perfil (opcional):</strong> a imagem que você escolher enviar. Antes do envio, o app a corta,
+          reduz e tira os dados do arquivo, como a localização. Ela fica guardada no Supabase. Colegas e gerentes dos
+          seus grupos veem a foto, e quem tiver o link da imagem consegue abri-la. Você troca ou remove em Mais.
+        </li>
+        <li>
           <strong>Preferências do perfil e dos avisos:</strong> fuso horário, horário de silêncio e quando você quer ser
           lembrado dos plantões.
         </li>
@@ -94,8 +99,8 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           com o mínimo de dados.
         </li>
         <li>
-          <strong>Notificações push e integração com o Google Agenda:</strong> seu consentimento (art. 7º, I), que você
-          pode retirar a qualquer momento.
+          <strong>Foto enviada, notificações push e integração com o Google Agenda:</strong> seu consentimento (art. 7º,
+          I), que você pode retirar a qualquer momento.
         </li>
         <li>
           <strong>Faltas e atestados (dado de saúde):</strong> uso restrito a registrar a ausência no grupo e a contá-la

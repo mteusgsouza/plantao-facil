@@ -16,6 +16,8 @@ export interface StepDaysProps extends ComponentProps<'div'> {
   mode: 'weekdays' | 'cycle';
   /** 12x36 (dia sim, dia não): pergunta simples "hoje ou amanhã?". */
   alternate: boolean;
+  /** O plantão de hoje já passou: "hoje" não está entre as opções. */
+  todayOver?: boolean;
   weekdays: number[];
   onToggleWeekday: (day: number) => void;
   options: NextShiftOption[];
@@ -29,7 +31,8 @@ export interface StepDaysProps extends ComponentProps<'div'> {
   onPick: (anchorIso: string) => void;
 }
 
-const shortDay = (d: Date) => `${weekdayAbbr(d)} ${format(d, 'dd')}`;
+const shortDay = (d: Date, withTime = false) =>
+  `${weekdayAbbr(d)} ${format(d, 'dd')}${withTime ? ` às ${formatHour(d)}` : ''}`;
 
 interface CardProps {
   option: NextShiftOption;
@@ -44,7 +47,9 @@ function cardTitle({ option, alternate, time }: Omit<CardProps, 'extra'>) {
 }
 
 function cardSummary({ option, alternate }: Pick<CardProps, 'option' | 'alternate'>) {
-  const ups = option.followUps.slice(0, alternate ? 2 : 3).map(shortDay);
+  // Escala em que o horário muda a cada plantão (12x48): o dia sozinho não diria quando começa.
+  const moves = option.followUps.some((d) => formatHour(d) !== formatHour(option.anchorStart));
+  const ups = option.followUps.slice(0, alternate || moves ? 2 : 3).map((d) => shortDay(d, moves));
   return alternate ? `e ${ups.join(', ')}…` : `Depois: ${ups.join(', ')}…`;
 }
 
@@ -72,6 +77,7 @@ function NextShiftCard({ card, selected, onSelect }: { card: CardProps; selected
 export function StepDays({
   mode,
   alternate,
+  todayOver = false,
   weekdays,
   onToggleWeekday,
   options,
@@ -92,10 +98,11 @@ export function StepDays({
         <>
           <p className="text-sm text-muted-foreground">
             {alternate
-              ? 'Escolha o dia em que você trabalha e a escala segue de dois em dois dias.'
-              : `Seu próximo plantão cai em um destes dias. Escolha o certo.`}
+              ? 'Escolha um dia em que você trabalha: a escala segue dia sim, dia não.'
+              : 'Ele cai num destes dias.'}
+            {alternate && todayOver ? ' Se você trabalhou hoje, é depois de amanhã.' : ''}
           </p>
-          <div role="radiogroup" aria-label={alternate ? 'Hoje ou amanhã' : 'Próximo plantão'} className="grid gap-2">
+          <div role="radiogroup" aria-label="Próximo plantão" className="grid gap-2">
             {options.map((option, i) => {
               const iso = option.anchorStart.toISOString();
               const card = { option, extra: extras[i], alternate, time };

@@ -1,6 +1,5 @@
 import { endOfMonth, format, parseISO, startOfDay, startOfMonth } from 'date-fns';
 import { formatDayShort } from '../format';
-import { dutyWindow } from '../schedule/dutyWindow';
 import { shiftDurationHours, shiftTimeLabel, shiftWhenLabel } from '../schedule/shiftTurn';
 import type { MockState, PersonalContact, PersonalSwap, Shift } from '../types';
 import { isPersonalShift } from './contacts';
@@ -120,20 +119,6 @@ export function draftForShift(draft: SlotDraft, shift: Shift | undefined): SlotD
     period: shift.period,
     start: format(new Date(shift.startsAt), 'HH:mm'),
     hours: Math.min(24, Math.max(1, Math.round(shiftDurationHours(shift)))),
-  };
-}
-
-/** Resumo antes de registrar (L-04): quem faz o plantão e em que dia a pessoa paga, com dia e horário nas duas pontas. */
-export function swapSummary(
-  shift: Shift,
-  draft: SlotDraft,
-  contactName?: string,
-): { covered: string; payback: string } {
-  const start = new Date(shift.startsAt);
-  const window = dutyWindow(format(start, 'HH:mm'), shiftDurationHours(shift));
-  return {
-    covered: `${contactName ?? 'Outra pessoa'} faz o seu plantão de ${formatDayShort(start)}, ${window}.`,
-    payback: `Você paga em ${formatDayShort(parseISO(draft.date))}, ${dutyWindow(draft.start, draft.hours)}.`,
   };
 }
 

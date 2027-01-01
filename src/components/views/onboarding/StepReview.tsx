@@ -21,6 +21,8 @@ export interface StepReviewProps extends ComponentProps<'div'> {
   replacesIn?: string;
   /** Aplica na hora (gerente) em vez de virar pedido: muda o texto do aviso de substituição. */
   direct?: boolean;
+  /** Há trocas registradas de hoje em diante na escala que será mudada: elas continuam (P-02). */
+  keepsSwaps?: boolean;
 }
 
 function ReviewLine({ row, onEdit }: { row: ReviewRow; onEdit: (step: StepId) => void }) {
@@ -47,7 +49,7 @@ function ReviewLine({ row, onEdit }: { row: ReviewRow; onEdit: (step: StepId) =>
   );
 }
 
-/** Escala de grupo que bate com a escala pessoal (P-09): não bloqueia; a pessoa encerra a pessoal depois. */
+/** Escala de grupo que bate com a escala pessoal (P-09): não bloqueia; a pessoa tira a pessoal depois. */
 function PersonalOverlapNote({ overlap }: { overlap: PreviewResult['personalOverlap'] }) {
   if (!overlap.count) return null;
   const names = overlap.names.join(' e ') || 'sua escala pessoal';
@@ -55,7 +57,7 @@ function PersonalOverlapNote({ overlap }: { overlap: PreviewResult['personalOver
   return (
     <p data-slot="personal-overlap-note" className="flex items-start gap-2 text-sm text-muted-foreground">
       <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-      {`Bate com a escala pessoal ${names} em ${n} ${n === 1 ? 'dia' : 'dias'}. Ela continua valendo até o gerente aprovar; depois você pode encerrá-la com um toque.`}
+      {`Bate com a escala pessoal ${names} em ${n} ${n === 1 ? 'dia' : 'dias'}. Ela continua valendo até o gerente aprovar; depois você pode tirar os próximos plantões dela com um toque.`}
     </p>
   );
 }
@@ -71,6 +73,7 @@ export function StepReview({
   now,
   replacesIn,
   direct = true,
+  keepsSwaps = false,
   className,
   ...props
 }: StepReviewProps) {
@@ -92,7 +95,7 @@ export function StepReview({
         <p className="flex items-start gap-2 text-sm text-muted-foreground">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
           {direct
-            ? `Confirmar substitui sua escala atual em ${replacesIn}: os plantões futuros dela são trocados pelos novos.`
+            ? `Seus próximos plantões em ${replacesIn} passam a ser estes. Os que já passaram ficam como estão.${keepsSwaps ? ' As trocas que você já registrou continuam: confira se ainda valem.' : ''}`
             : `Se o gerente aprovar, sua escala atual em ${replacesIn} é substituída e os plantões futuros dela são trocados pelos novos. Até lá, nada muda.`}
         </p>
       ) : null}

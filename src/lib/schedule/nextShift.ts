@@ -19,9 +19,9 @@ export interface NextShiftOption {
   anchorStart: Date;
   /** Plantão em andamento (já começou e ainda não terminou). */
   ongoing: boolean;
-  /** Ex.: "Hoje, ter 01/12", "Amanhã, qua 02/12", "qui 03/12"; "Estou de plantão agora" se em andamento. */
+  /** Ex.: "Hoje, ter 01/12", "Amanhã, qua 02/12", "Depois de amanhã, qui 03/12", "sex 04/12"; "Estou de plantão agora" se em andamento. */
   label: string;
-  /** Ex.: "hoje", "amanhã", "qui 03/12"; "agora" se em andamento. */
+  /** Ex.: "hoje", "amanhã", "depois de amanhã", "sex 04/12"; "agora" se em andamento. */
   shortLabel: string;
   /** Início dos plantões seguintes ao desta opção (até 3). */
   followUps: Date[];
@@ -46,6 +46,8 @@ export function ongoingShiftStart({ dutyHours, startTime, now }: Omit<NextShiftI
 function relative(date: Date, now: Date) {
   if (isSameDay(date, now)) return { short: 'hoje', long: `Hoje, ${dayText(date)}` };
   if (isSameDay(date, addDays(now, 1))) return { short: 'amanhã', long: `Amanhã, ${dayText(date)}` };
+  if (isSameDay(date, addDays(now, 2)))
+    return { short: 'depois de amanhã', long: `Depois de amanhã, ${dayText(date)}` };
   return { short: dayText(date), long: dayText(date) };
 }
 

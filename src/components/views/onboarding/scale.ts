@@ -1,3 +1,5 @@
+import { customScaleIssue } from '@/lib/schedule/wizardChecks';
+
 export type ScaleType = 'even' | 'odd' | '12x36' | '24x72' | '12x60' | 'weekdays' | 'custom';
 export interface ScaleValue {
   type: ScaleType;
@@ -9,11 +11,11 @@ export type StartKind = 'day' | 'night' | 'other';
 export const SCALE_TYPES: { id: ScaleType; title: string; hint: string }[] = [
   { id: 'even', title: 'Dias pares', hint: 'Trabalha nos dias pares do mês: 2, 4, 6…' },
   { id: 'odd', title: 'Dias ímpares', hint: 'Trabalha nos dias ímpares do mês: 1, 3, 5…' },
-  { id: '12x36', title: '12x36 — dia sim, dia não', hint: '12 h de plantão, 36 h de folga (ciclo de 48 h)' },
-  { id: '24x72', title: '24x72', hint: '24 h de plantão, 72 h de folga (ciclo de 96 h)' },
-  { id: '12x60', title: '12x60', hint: '12 h de plantão, 60 h de folga (ciclo de 72 h)' },
+  { id: '12x36', title: '12x36 — dia sim, dia não', hint: 'Trabalha 12 h e folga 36 h' },
+  { id: '24x72', title: '24x72', hint: 'Trabalha 24 h e folga 3 dias' },
+  { id: '12x60', title: '12x60', hint: 'Trabalha 12 h e folga 60 h: um plantão a cada 3 dias' },
   { id: 'weekdays', title: 'Dias fixos da semana', hint: 'Ex.: seg, qua, sex' },
-  { id: 'custom', title: 'Personalizado', hint: 'Horas de trabalho + horas de folga' },
+  { id: 'custom', title: 'Outra escala', hint: 'Você diz as horas de plantão e de folga' },
 ];
 
 const CYCLES = { '12x36': [12, 36], '24x72': [24, 72], '12x60': [12, 60] } as const;
@@ -40,9 +42,7 @@ export function resolveCycle(v: ScaleValue) {
 }
 export type ResolvedCycle = NonNullable<ReturnType<typeof resolveCycle>>;
 
-export function isCustomScaleValid(v: ScaleValue) {
-  return v.customWork >= 1 && v.customWork <= 48 && v.customRest >= 0 && v.customWork + v.customRest <= 480;
-}
+export const isCustomScaleValid = (v: ScaleValue) => !customScaleIssue(v.customWork, v.customRest);
 
 /** Dias selecionados em ordem seg…dom, como abreviações. */
 export const weekdayNames = (days: number[]) => WEEK_ORDER.filter((d) => days.includes(d)).map((d) => WEEK[d]!);

@@ -56,6 +56,10 @@ export interface RegisterPersonalSwapInput {
   /** Plantão recebido em troca (dia, turno, início e duração): obrigatório (P-09), no mesmo mês do passado. */
   received: PersonalExtraSlot;
 }
+/** `id` da troca registrada, para desfazer na hora. */
+export interface RegisterPersonalSwapResult extends ActionResult {
+  id?: string;
+}
 export interface SaveContactInput extends ContactInput {
   /** Ausente = colega novo. */
   id?: string;
@@ -134,15 +138,20 @@ export function createRemotePersonalActions(d: RemotePersonalDeps) {
       return guarded(() => removePersonalExtraRemote(extraId));
     },
 
-    registerPersonalSwap: (input: RegisterPersonalSwapInput): Promise<ActionResult> =>
-      guarded(() =>
-        registerPersonalSwapRemote({
+    registerPersonalSwap: async (input: RegisterPersonalSwapInput): Promise<RegisterPersonalSwapResult> => {
+      let id: string | undefined;
+      const r = await guarded(async () => {
+        const res = await registerPersonalSwapRemote({
           shiftId: input.shiftId,
           contactId: input.contactId ?? null,
           note: input.note?.trim() || null,
           received: input.received,
-        }),
-      ),
+        });
+        if (res.ok) id = res.data;
+        return res;
+      });
+      return { ...r, id };
+    },
 
     undoPersonalSwap: (swapId: string): Promise<ActionResult> => guarded(() => undoPersonalSwapRemote(swapId)),
 

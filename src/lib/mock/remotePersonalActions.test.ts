@@ -138,7 +138,11 @@ describe('registerPersonalSwap', () => {
     mocked.registerPersonalSwapRemote.mockResolvedValue(ok('ps'));
     const { actions, refresh } = setup();
     const received = { date: '2026-12-10', period: 'day' as const, startTime: '08:00', hours: 6 };
-    await actions.registerPersonalSwap({ shiftId: 's', contactId: 'c', note: '  oi ', received });
+    // Devolve o id da troca, para a mensagem de sucesso poder desfazer.
+    expect(await actions.registerPersonalSwap({ shiftId: 's', contactId: 'c', note: '  oi ', received })).toEqual({
+      ok: true,
+      id: 'ps',
+    });
     expect(mocked.registerPersonalSwapRemote).toHaveBeenCalledWith({
       shiftId: 's',
       contactId: 'c',

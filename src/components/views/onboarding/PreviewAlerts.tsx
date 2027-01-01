@@ -139,7 +139,7 @@ export function DoubleSummary({ items, className, ...props }: DoubleSummaryProps
     <div data-slot="double-summary" {...props} className={cn('rounded-xl border bg-muted/40 px-3 py-2', className)}>
       <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
         <Info className="size-4 shrink-0" aria-hidden />
-        Plantões emendados com seus outros grupos
+        Plantões emendados com suas outras escalas
       </p>
       <ul className="divide-y">
         {items.map((i) => (

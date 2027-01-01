@@ -71,16 +71,27 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **L-04** Avisos dizem a consequência concreta (com qual plantão, quantas horas, de quando até quando) antes de
   pedir confirmação; o botão de confirmar repete o essencial ("Aceitar as 24h").
 - **L-07** **Término sempre visível** (decisão do usuário em 2026-12-08): o assistente de escala, a revisão e o resumo da escala (cartões de Minhas escalas, Mais) dizem quando o plantão termina: "Plantão das 07h às 19h", "das 20h às 08h do dia seguinte", "Plantão de 24h: das 20h às 20h do dia seguinte"; resumo da escala "24x72 · 24h, das 20h às 20h do dia seguinte". Nunca "20h–20h". Helpers: `dutyWindow`/`dutyPhrase` em `lib/schedule/dutyWindow.ts`, `patternSummary`.
+- **L-08** **Simples de usar, mesmo que complexo por dentro** (pedido do usuário em 2027-01-01: "se for muito complexo as
+  pessoas não vão querer usar"). Cada tela pergunta **uma coisa só**; o que é opcional fica recolhido; antes de salvar, a tela
+  **mostra o resultado** (dia, lugar e cor) em vez de explicar; e aviso só aparece quando algo **parece errado**, com o
+  conserto num toque (`common/FixHint`). Confusão não se resolve empilhando texto. Enganos que o app pega no cadastro de
+  escala e na troca (`lib/schedule/wizardChecks.ts`, `lib/personal/swapOutcome.ts`): Noturno com horário de manhã (ou o
+  contrário) → "Usar 18h30"; escala em dias digitada como horas (5x2, 6x1) → "Usar dias da semana"; nome de escala que já
+  existe → "Mudar a escala MOV"; dia de pagar em outro turno → "Usar 18h30–06h30".
 - **L-05** O selo compacto "24h" no calendário é permitido (é visual, não frase).
 - **L-06** Troca pessoal na linguagem de quem dá plantão (decisão do usuário em 2026-12-08, revista em 2027-01-01): na
   tela nada de "plantão que você recebe" / "passou adiante". Quem troca um plantão **paga** em outro dia. Diga **"Trocar
-  plantão"**, **"Plantão que você vai trocar"**, **"Em que dia você vai pagar este plantão?"** e, no dia livre,
-  **"Trazer um plantão para este dia"** / **"Qual plantão você quer trazer para este dia?"**. Antes de registrar, o resumo
-  por extenso: "Ana faz o seu plantão de sáb, 09/01, das 06h30 às 18h30." / "Você paga em seg, 04/01, das 06h30 às
-  18h30.". **Com quem trocou é opcional** e quem aparece na troca é um **"colega"**, nunca "contato" (pedido do usuário em
+  plantão"**, **"Plantão que você não vai fazer"**, **"Em que dia você vai pagar este plantão?"** e, no dia livre,
+  **"Trazer um plantão para este dia"** / **"Qual plantão você quer trazer para este dia?"**. Antes de registrar, **"Vai
+  ficar assim"** (`SwapOutcome`): os dois dias com **todos** os plantões da pessoa, lugar e cor, e o que acontece com cada um
+  ("Você não vai: outra pessoa faz", "Você vai, continua igual", "Você vai, pagando a troca"). Motivo (pedido do usuário em
+  2027-01-01): num dia com dois plantões, a pessoa trocou o lugar errado e só percebeu no calendário. Pelo mesmo motivo, no
+  painel de um dia com mais de um plantão o botão diz o lugar (**"Trocar MOV"**), e a mensagem de sucesso repete o resultado
+  ("MOV de sáb, 09/01: outra pessoa faz. Você paga em seg, 04/01.") com **"Desfazer"** ali mesmo. Colega e anotação ficam
+  recolhidos em "Com quem foi ou anotação (opcional)". **Com quem trocou é opcional** e quem aparece na troca é um **"colega"**, nunca "contato" (pedido do usuário em
   2027-01-01: a pessoa achava que era um contato do celular): "Com quem você trocou? (opcional)", "Não informar" (o padrão),
   "Adicionar colega", "Colegas de troca". Sem nome, a tela não inventa um: o cartão diz só **"Plantão trocado"** (em vez de
-  "Trocado com Ana") e o resumo, "Outra pessoa faz o seu plantão…". Depois, cada dia mostra a outra ponta: "Você paga em seg, 04/01" e "Você paga aqui o plantão de
+  "Trocado com Ana") e o resumo, "outra pessoa faz". Depois, cada dia mostra a outra ponta: "Você paga em seg, 04/01" e "Você paga aqui o plantão de
   sáb, 09/01" (o horário só aparece junto se for diferente do outro plantão). Os erros do banco seguem o mesmo vocabulário. Em docs e
   código os termos técnicos (`given`/`received`, "recebido") continuam.
 
@@ -102,8 +113,12 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   (`prune_ended_pattern_overrides` em `20261220000000_pattern_change_cleanup.sql`); ficam os que mudaram de mãos, têm
   falta/atestado, troca pessoal ou pedido pendente de troca ou de folga. No estado local (cliente) os plantões ficam
   materializados a partir das regras do banco.
-- **P-03** Cadastro de escala: no 12x36 pergunta "Você trabalha hoje ou amanhã?"; ciclos > 48h perguntam "Quando é
-  seu próximo plantão?". O conceito de "turma" foi removido.
+- **P-03** Cadastro de escala: no 12x36 pergunta "Você trabalha hoje ou amanhã?"; se o plantão de hoje já passou, e nos ciclos
+  acima de 48h, pergunta "Quando é seu próximo plantão?" ("Amanhã", "Depois de amanhã"…). O conceito de "turma" foi removido. Em
+  "Outra escala" a pessoa dá **horas** de plantão e de folga: a folga é obrigatória e as duas somam pelo menos 24 h (menos
+  que isso é escala em dias, como 5x2, digitada no lugar errado). Ciclo que não fecha em dias inteiros (12x48) alterna o
+  horário, e o turno, a revisão e o resumo da escala dizem os dois ("das 07h às 19h e depois das 19h às 07h do dia
+  seguinte, alternando"; `scheduleWindow`).
 - **P-04** Usuário pode estar em vários grupos; calendário pessoal unifica todos **e as escalas pessoais (P-09)**, e
   conflito/disponibilidade cruza todos os grupos e escalas pessoais.
 - **P-05** Conflito = sobreposição real de horário (não "mesmo dia"). Descanso mínimo (`minRestHours`) só gera aviso,
@@ -124,7 +139,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   "Outro horário" oferece atalhos (início do turno do grupo, +30 min e +1h: 07h, 07h30, 08h, 19h, 19h30, 20h),
   campo livre e duração (6/8/12/24h ou livre), com o resumo "Plantão das 07h30 às 19h30". **Diurno e Noturno também
   ajustam o início** (pedido do usuário em 2026-12-07, grupo e escala pessoal): o campo "Começa às" já vem com o início
-  do grupo (07h/19h) e aceita outro (ex.: 19h30), mantendo o turno e a duração. Os cartões mostram a **janela real** do
+  do grupo (07h/19h) e aceita outro (ex.: 19h30), mantendo a duração. O **turno vem sempre do horário** (P-01), nunca do
+  cartão marcado: Noturno com 06h30 avisa e oferece 18h30 (L-08). Os cartões mostram a **janela real** do
   plantão conforme a escala (Noturno "19h–19h" numa 24x72) e o resumo marca "(24 h)", para ninguém escolher 24x72
   achando que é um noturno de 12h (caso real de 2026-12-07). Só bloqueia sobreposição
   real de horário (P-05); intervalo curto entre empregos é só aviso.
@@ -174,7 +190,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   → "Trazer um plantão para este dia": ela escolhe qual plantão do mês traz (de qualquer escala pessoal; ele entra na
   mesma escala) e o dia tocado é o de pagar. A **visão de lista** também tem "Trocar plantão", sem nada fixo: ela escolhe
   o plantão (ativos de hoje em diante) e depois o dia de pagar. Nos três, o horário e a duração já vêm iguais aos do
-  plantão trocado ("Mudar horário" abre turno, início e duração) e o resumo por extenso aparece antes de registrar (L-06).
+  plantão trocado ("Mudar horário" abre turno, início e duração; outro turno gera aviso, sem impedir) e "Vai ficar assim"
+  aparece antes de registrar (L-06).
   Trocas antigas sem recebido continuam exibidas e se desfazem (`undo_personal_swap`).
   Sem aceite e sem antecedência mínima (T-05 não vale); `undo_personal_swap` volta tudo. **"Desfazer troca"** fica
   no detalhe e no painel do dia, tanto no dia do plantão recebido quanto no do passado adiante (C-10; pedido do usuário em
@@ -192,7 +209,9 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   "Você pode ter mais de uma escala. Comece por uma; depois adicione outras em Mais › Minhas escalas." (G-06 diz onde).
   O termo **"Escala pessoal" fica** (o usuário quis manter), só com explicação melhor onde aparece. Na
   revisão, o assistente mostra qual escala ou grupo bate e em quantos dias, e diz que dá para salvar e acertar depois em
-  Minhas escalas (`OverlapAlert`). **Cada visita ao assistente abre limpa** (2027-01-01): as escolhas feitas numa escala
+  Minhas escalas (`OverlapAlert`). Mudar a escala não desfaz trocas registradas (P-02); se houver
+  alguma de hoje em diante, a revisão avisa. No passo do turno, o aviso de que todas as datas batem só aparece em escala de **grupo**, onde impede
+  salvar (L-08). **Cada visita ao assistente abre limpa** (2027-01-01): as escolhas feitas numa escala
   nunca aparecem ao abrir outra; depois de salvar, voltar não reabre o assistente (A-26).
 
 ## Plantões emendados
@@ -484,7 +503,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   botão** e abre a visão Mês nele. O filtro de escala vale nas três visões.
 - **C-14** **Painel do dia enxuto** (pedido do usuário em 2027-01-01: "tá muita informação"). Nada se repete: a data fica só no
   título, a emenda é uma linha discreta ("24h seguidas, de … até …", sem caixa nem selo no cartão) e o horário da troca só
-  aparece se for diferente. Cada plantão da escala pessoal mostra a ação mais usada ("Trocar plantão") e guarda as outras
+  aparece se for diferente. Cada plantão da escala pessoal mostra a ação mais usada ("Trocar plantão", ou "Trocar MOV" se o dia tiver mais de um) e guarda as outras
   em **"Mais"**; "Desfazer" da troca fica dentro do cartão. Em dia que já tem plantão, as ações do dia (trazer um plantão,
   extra, compromisso) ficam num botão só, **"Adicionar"**; em dia livre elas aparecem abertas, porque não há o que competir
   com elas. O detalhe do plantão continua com todas as ações à vista. `common/ActionMenu`, `ShiftCard compact`.
@@ -528,7 +547,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   por teste pgTAP em `supabase/tests/database/profiles_rls.test.sql`). O app usa só a chave publicável; a chave
   secreta/service role nunca vai para o código. "Sair" em Mais encerra a sessão e volta ao login.
 - **A-09** Migração gradual do mock: nome, e-mail e foto do usuário logado vêm do perfil real (`withProfile` em Mais
-  e no onboarding). Conta sem nome (e-mail e senha) fica **sem nome, nunca com o e-mail** (o e-mail é privado e os
+  e no onboarding; a foto é a do Google ou a enviada pela pessoa, A-30). Conta sem nome (e-mail e senha) fica **sem nome, nunca com o e-mail** (o e-mail é privado e os
   colegas veem o nome): o passo "Você" do onboarding começa vazio e o nome é obrigatório para seguir, gravado em
   `profiles.full_name`; grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13, inclusive os importados do Google, A-18); notificações e preferências de aviso de quem tem sessão vêm do banco (A-17); extras e ofertas de extra de grupo real vêm do banco (A-16); trocas de grupo real vêm do banco (A-14). **A
   pessoa logada começa limpa**: sem grupos, escalas, plantões, pedidos, compromissos e notificações
@@ -844,6 +863,21 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
     a senha".
   - Senha de 8 caracteres ou mais. Senha e código nunca vão para log, URL ou armazenamento. Validação e mensagens em
     `lib/auth/emailAuth.ts`.
+- **A-30** **Foto de perfil enviada pela pessoa** (pedido do usuário em 2027-01-01: quem entra com e-mail não recebe a
+  foto do Google; `supabase/migrations/20270103000000_avatar_photos.sql`). Opcional e para todos, no passo 1 do
+  onboarding e no cartão do perfil em Mais (`common/AvatarPicker`).
+  - **Tela:** tocar na foto ou em "Colocar foto" / "Trocar foto" abre direto o seletor de arquivos (galeria ou câmera).
+    A prévia já cortada ("Sua foto", "Seus colegas de grupo veem esta foto.") só grava em **"Usar esta foto"**. Sem
+    recorte manual, zoom nem galeria de desenhos.
+  - **No aparelho:** quadrado central, 320×320, JPEG 0,85 com fundo branco, na orientação da câmera; os metadados
+    (localização) não são enviados.
+  - **Onde fica:** bucket público `avatars` (só JPEG, até 200 KB), um arquivo por pessoa em `<uid>/avatar.jpg` (as
+    policies só aceitam esse nome); `profiles.avatar_url` guarda a URL pública com `?v=` para furar o cache. Quem tiver
+    o link abre a imagem.
+  - **"Remover foto"** só aparece para foto enviada: apaga o arquivo e volta para a foto do Google, se houver, senão
+    para o desenho.
+  - Apagar o usuário **não** apaga o arquivo: excluir conta inclui apagar a pasta no Storage (README). A Política
+    descreve a foto (V-03).
 
 ---
 
@@ -854,6 +888,8 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 | Férias pessoais só viravam folga nos plantões do período (o período não era guardado; o calendário mostrava só a marca de folga nos dias de plantão)    | O período é gravado (`personal_vacations`) e todos os dias dele têm fundo próprio no Meu calendário, com ou sem plantão (P-09, C-11; pedido do usuário em 2026-12-08)                                                   | —         |
 | Turno pela hora exata do grupo: 06h30 num grupo 07h/19h era noturno (P-01)                                                                              | Até 2h antes do turno já conta como ele (P-01, A-28; pedido do usuário em 2027-01-01)                                                                                                                                   | —         |
 | Troca pessoal com "Registrar troca", "Qual plantão você trocou?" e "Dia da troca", horário sempre no padrão da escala (L-06, P-09)                      | "Trocar plantão" no dia de plantão e "Trazer um plantão para este dia" no dia livre, com a pergunta de quando vai pagar, horário igual ao do plantão e resumo por extenso (L-06, P-09; pedido do usuário em 2027-01-01) | —         |
+| Resumo da troca em duas frases, sem o lugar ("Ana faz o seu plantão de sáb, 09/01…"), e colega e anotação sempre abertos (L-06)                         | "Vai ficar assim", com os dias, os lugares e as cores; colega e anotação recolhidos (L-06, L-08; pedido do usuário em 2027-01-01)                                                                                       | —         |
+| "Personalizado" aceitava qualquer soma de horas, até folga vazia (P-03)                                                                                 | "Outra escala": folga obrigatória e ciclo de pelo menos 24 h (P-03, L-08; pedido do usuário em 2027-01-01)                                                                                                              | —         |
 | "Encerrar" e "Excluir" como dois botões no cartão da escala pessoal (P-09)                                                                              | "Remover escala", que explica as duas opções (P-09; pedido do usuário em 2027-01-01)                                                                                                                                    | —         |
 | Painel do dia com todas as ações do plantão e do dia como botões (P-09)                                                                                 | Ação principal + "Mais" e "Adicionar" (C-14; pedido do usuário em 2027-01-01)                                                                                                                                           | —         |
 | Troca pessoal exigia um "contato pessoal" cadastrado (P-09)                                                                                             | Com quem trocou é opcional e se chama "colega"; sem nome, "Plantão trocado" (L-06, P-09, A-29; pedido do usuário em 2027-01-01)                                                                                         | —         |

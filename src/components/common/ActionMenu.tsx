@@ -31,13 +31,23 @@ export function ActionButton({ action, variant = 'outline', className, ...props 
   const { icon: Icon, label, href, onSelect } = action;
   if (href)
     return (
-      <Link data-slot="action-button" href={href} className={cn(buttonVariants({ variant }), 'h-11', className)}>
-        <Icon aria-hidden /> {label}
+      <Link
+        data-slot="action-button"
+        href={href}
+        className={cn(buttonVariants({ variant }), 'h-11 min-w-0', className)}
+      >
+        <Icon aria-hidden /> <span className="truncate">{label}</span>
       </Link>
     );
   return (
-    <Button data-slot="action-button" variant={variant} {...props} className={cn('h-11', className)} onClick={onSelect}>
-      <Icon aria-hidden /> {label}
+    <Button
+      data-slot="action-button"
+      variant={variant}
+      {...props}
+      className={cn('h-11 min-w-0', className)}
+      onClick={onSelect}
+    >
+      <Icon aria-hidden /> <span className="truncate">{label}</span>
     </Button>
   );
 }

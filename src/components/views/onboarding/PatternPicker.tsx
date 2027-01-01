@@ -2,13 +2,33 @@
 
 import type { ComponentProps } from 'react';
 import { OptionCard } from '@/components/common/OptionCard';
+import { FixHint } from '@/components/common/FixHint';
 import { FormField } from '@/components/common/FormField';
+import { customScaleIssue } from '@/lib/schedule/wizardChecks';
 import { cn } from '@/lib/utils';
 import { SCALE_TYPES, WEEK, WEEK_ORDER, type ScaleValue } from './scale';
 
 export interface ScalePickerProps extends Omit<ComponentProps<'div'>, 'onChange'> {
   value: ScaleValue | null;
   onChange: (v: ScaleValue) => void;
+}
+
+/** O que falta ou parece errado nas horas digitadas; com tudo certo, a escala por extenso. */
+function CustomScaleNote({ value, onChange }: { value: ScaleValue; onChange: (v: ScaleValue) => void }) {
+  const { customWork: work, customRest: rest } = value;
+  const issue = customScaleIssue(work, rest);
+  if (issue?.looksLikeDays)
+    return (
+      <FixHint actionLabel="Usar dias da semana" onAction={() => onChange({ ...value, type: 'weekdays' })}>
+        {issue.message} Se você folga em dias da semana, como no 5x2 ou 6x1, use “Dias fixos da semana”.
+      </FixHint>
+    );
+  const days = rest % 24 === 0 ? ` (${rest / 24} ${rest === 24 ? 'dia' : 'dias'})` : '';
+  return (
+    <p data-slot="scale-picker-note" role="status" className="text-sm text-muted-foreground num">
+      {issue?.message ?? `Trabalha ${work} h e folga ${rest} h${days}.`}
+    </p>
+  );
 }
 
 export function ScalePicker({ value, onChange, className, ...props }: ScalePickerProps) {
@@ -28,31 +48,34 @@ export function ScalePicker({ value, onChange, className, ...props }: ScalePicke
         ))}
       </div>
       {value?.type === 'custom' ? (
-        <div data-slot="scale-picker-custom" className="grid grid-cols-2 gap-3 rounded-xl border bg-muted/40 p-3">
-          <FormField
-            label="Horas de trabalho"
-            classNames={{ input: 'num' }}
-            inputProps={{
-              type: 'number',
-              inputMode: 'numeric',
-              min: 1,
-              max: 48,
-              value: value.customWork || '',
-              onChange: (e) => onChange({ ...value, customWork: Number(e.target.value) }),
-            }}
-          />
-          <FormField
-            label="Horas de folga"
-            classNames={{ input: 'num' }}
-            inputProps={{
-              type: 'number',
-              inputMode: 'numeric',
-              min: 0,
-              max: 240,
-              value: value.customRest,
-              onChange: (e) => onChange({ ...value, customRest: Number(e.target.value) }),
-            }}
-          />
+        <div data-slot="scale-picker-custom" className="space-y-3 rounded-xl border bg-muted/40 p-3">
+          <div className="grid grid-cols-2 gap-3">
+            <FormField
+              label="Horas de plantão"
+              classNames={{ input: 'num' }}
+              inputProps={{
+                type: 'number',
+                inputMode: 'numeric',
+                min: 1,
+                max: 48,
+                value: value.customWork || '',
+                onChange: (e) => onChange({ ...value, customWork: Number(e.target.value) }),
+              }}
+            />
+            <FormField
+              label="Horas de folga"
+              classNames={{ input: 'num' }}
+              inputProps={{
+                type: 'number',
+                inputMode: 'numeric',
+                min: 1,
+                max: 479,
+                value: value.customRest || '',
+                onChange: (e) => onChange({ ...value, customRest: Number(e.target.value) }),
+              }}
+            />
+          </div>
+          <CustomScaleNote value={value} onChange={onChange} />
         </div>
       ) : null}
     </div>

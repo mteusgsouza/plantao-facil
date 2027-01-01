@@ -235,6 +235,14 @@ http://127.0.0.1:54324 (Mailpit). Depois de mudar `config.jsonc`, rode `npx supa
 **Painel do Supabase › Authentication › URL Configuration:** Site URL do domínio de produção e Redirect URLs com
 `http://localhost:3000/**`, `http://localhost:3111/**` (porta do preview) e os domínios publicados (`https://…/**`).
 
+## Foto de perfil
+
+A foto enviada pela pessoa (A-30) fica no bucket público `avatars`, em `<id do usuário>/avatar.jpg`.
+
+**Produção:** aplique `20270103000000_avatar_photos.sql` (SQL Editor, ou `npx supabase db push --remote` com o projeto linkado) **antes** de publicar o código. A migration cria o bucket e as permissões; não há nada para configurar no painel.
+
+**Excluir uma conta (a pedido):** apagar o usuário não apaga a foto. No painel do Supabase, em Storage › `avatars`, apague a pasta com o id do usuário e só depois apague o usuário em Authentication.
+
 ## Login com e-mail em produção (passos do dono do projeto)
 
 Faça tudo isto **antes** de publicar o código. O `supabase/config.jsonc` vale só para o banco local: em produção as

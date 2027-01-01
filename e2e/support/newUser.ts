@@ -41,6 +41,8 @@ export async function createFreshUser(
     page,
     dispose: async () => {
       await context.close();
+      // Apagar o usuário não apaga a foto enviada (A-30).
+      await admin.storage.from('avatars').remove([`${id}/avatar.jpg`]);
       await admin.auth.admin.deleteUser(id);
     },
   };

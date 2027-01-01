@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { User } from '../types';
-import { hhmmFromTime, withProfile, type Profile } from './profile';
+import { hhmmFromTime, nameSourceOf, withProfile, type Profile } from './profile';
 
 const mock: User = {
   id: 'u1',
@@ -50,5 +50,34 @@ describe('withProfile', () => {
       id: 'uuid-1',
       name: '',
     });
+  });
+});
+
+describe('foto do perfil', () => {
+  it('foto removida não continua pela cópia local', () => {
+    const local = {
+      id: 'u1',
+      name: 'Eu',
+      email: '',
+      avatarUrl: 'https://x/velha.png',
+      quietStart: '22:00',
+      quietEnd: '06:00',
+    };
+    expect(withProfile(local, { ...profile, avatar_url: null })?.avatarUrl).toBeUndefined();
+  });
+});
+
+describe('nameSourceOf', () => {
+  const uploaded = 'https://x/storage/v1/object/public/avatars/id/avatar.jpg?v=1';
+  it('foto do Google indica nome vindo de lá', () => {
+    expect(nameSourceOf(profile)).toBe('google');
+  });
+  it('foto enviada pela pessoa não diz que veio do Google', () => {
+    expect(nameSourceOf({ ...profile, avatar_url: uploaded })).toBe('saved');
+    expect(nameSourceOf({ ...profile, avatar_url: null })).toBe('saved');
+  });
+  it('sem nome ou sem perfil', () => {
+    expect(nameSourceOf({ ...profile, full_name: ' ' })).toBe('none');
+    expect(nameSourceOf(null)).toBe('none');
   });
 });

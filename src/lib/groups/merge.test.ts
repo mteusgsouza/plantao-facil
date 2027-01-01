@@ -90,6 +90,12 @@ describe('mergeRemote', () => {
     expect(s.users.some((u) => u.id === ME)).toBe(false);
   });
 
+  it('foto removida do usuário logado some também da cópia local', () => {
+    const base = mergeRemote(createSeedState(), snap(), ME, NOW);
+    const s = mergeRemote(base, snap({ people: [{ id: ME, full_name: 'Eu', avatar_url: null }] }), ME, NOW);
+    expect(s.users.find((u) => u.id === 'u1')?.avatarUrl).toBeUndefined();
+  });
+
   it('atualiza nome de outro usuário já existente e cai para teal em cor inválida', () => {
     const base = mergeRemote(createSeedState(), snap(), ME);
     const s = mergeRemote(

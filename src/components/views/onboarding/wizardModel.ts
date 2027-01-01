@@ -1,7 +1,8 @@
-import { startOfDay } from 'date-fns';
+import { isSameDay, startOfDay } from 'date-fns';
 import { periodLabel } from '@/lib/format';
-import { dutyWindow } from '@/lib/schedule/dutyWindow';
+import { cycleStartTimes, dutyWindow, scheduleWindow } from '@/lib/schedule/dutyWindow';
 import { periodAt } from '@/lib/schedule/generate';
+import type { NextShiftOption } from '@/lib/schedule/nextShift';
 import { FULL_DAY_HOURS } from '@/lib/schedule/shiftTurn';
 import type { Group, MockState, SchedulePattern } from '@/lib/types';
 import type { PreviewResult } from './computePreview';
@@ -33,7 +34,6 @@ const STEP_LABEL: Record<Exclude<StepId, 'adjust'>, string> = {
   review: 'Revisar',
 };
 
-export const num = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function stepLabel(s: StepId, type: ScaleType | undefined) {
@@ -43,10 +43,11 @@ export function stepLabel(s: StepId, type: ScaleType | undefined) {
   return type && isCycleType(type) ? 'Próximo plantão' : 'Seus dias';
 }
 
-export function stepTitle(s: StepId, type: ScaleType | undefined) {
+/** `todayOver`: o plantão de hoje já passou, então "hoje" não está entre as opções (P-03). */
+export function stepTitle(s: StepId, type: ScaleType | undefined, todayOver = false) {
   if (s !== 'adjust') return TITLE[s];
   if (type === 'weekdays') return 'Em quais dias da semana você trabalha?';
-  return type === '12x36' ? 'Você trabalha hoje ou amanhã?' : 'Quando é seu próximo plantão?';
+  return type === '12x36' && !todayOver ? 'Você trabalha hoje ou amanhã?' : 'Quando é seu próximo plantão?';
 }
 
 export function buildSteps(needsGroup: boolean, needsAdjust: boolean, needsName = false): StepId[] {
@@ -105,11 +106,6 @@ function startTimeOf({ group, startKind, otherTime }: ShiftInput) {
   return startKind === 'day' ? group.dayStart : group.nightStart;
 }
 
-function periodOf(group: Group, startKind: StartKind | null, startTime: string) {
-  if (startKind === 'day' || startKind === 'night') return startKind;
-  return periodAt(startTime, group);
-}
-
 const cycleValid = (c: ResolvedCycle) => c.cycleHours >= c.dutyHours && c.cycleHours <= 480;
 
 export function resolveShift(input: ShiftInput) {
@@ -119,11 +115,14 @@ export function resolveShift(input: ShiftInput) {
   const shiftValid =
     !!startTime && HHMM.test(startTime) && dutyHours >= 1 && dutyHours <= 48 && (!cycle || cycleValid(cycle));
   let shiftText = '';
-  if (startTime && group) {
+  if (shiftValid && startTime && group) {
     shiftText =
       dutyHours >= FULL_DAY_HOURS
         ? dutyWindow(startTime, dutyHours)
-        : `${periodLabel(periodOf(group, startKind, startTime))} · ${dutyWindow(startTime, dutyHours)}`;
+        : `${periodLabel(periodAt(startTime, group))} · ${dutyWindow(startTime, dutyHours)}`;
+    // 12x48 e parecidas: o turno muda a cada plantão, então "Diurno" sozinho seria errado.
+    if (cycle && cycleStartTimes(startTime, cycle.cycleHours).length > 1)
+      shiftText = scheduleWindow(startTime, dutyHours, cycle.cycleHours);
   }
   return { startTime, dutyHours, shiftValid, shiftText };
 }
@@ -191,11 +190,24 @@ export function buildPattern(ctx: PatternCtx, spec: PatternSpec): SchedulePatter
 }
 
 /** Plantões por mês (estimativa) para o resumo da revisão. */
-export function perMonthOf(pattern: SchedulePattern | null, weekdaysCount: number) {
+function perMonthOf(pattern: SchedulePattern | null, weekdaysCount: number) {
   if (!pattern) return 0;
   if (pattern.kind === 'parity') return 365 / 12 / 2;
   if (pattern.kind === 'weekdays') return (weekdaysCount * 52) / 12;
   return (30 * 24) / pattern.cycleHours;
+}
+
+/** "Cerca de 15 plantões por mês (183 h)": a conferência rápida da revisão. */
+export function perMonthText(pattern: SchedulePattern | null, weekdaysCount: number, dutyHours: number) {
+  if (!pattern) return '';
+  const n = perMonthOf(pattern, weekdaysCount);
+  return `Cerca de ${Math.round(n)} plantões por mês (${Math.round(n * dutyHours)} h)`;
+}
+
+/** O plantão de hoje já passou (nem em andamento): as opções do próximo começam em amanhã (P-03). */
+export function isTodayOver(options: NextShiftOption[], now: Date) {
+  const first = options[0];
+  return !!first && !first.ongoing && !isSameDay(first.anchorStart, now);
 }
 
 export interface ContinueInput {

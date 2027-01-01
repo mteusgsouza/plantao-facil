@@ -39,6 +39,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+          // Alvo de toque de 44px (o padrão do sonner é 24px).
+          actionButton: "h-11! px-4! text-sm!",
         },
       }}
       {...props}
