@@ -101,7 +101,8 @@ export const removePersonalExtraRemote = (extraId: string) =>
 
 export interface RegisterPersonalSwapRemoteInput {
   shiftId: string;
-  contactId: string;
+  /** Nulo = pessoa não informada. */
+  contactId: string | null;
   note: string | null;
   /** Plantão recebido em troca (dia, turno, início e duração): obrigatório. */
   received: PersonalExtraSlot;

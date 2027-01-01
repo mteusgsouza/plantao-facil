@@ -1,19 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { Moon, Repeat, Sun } from 'lucide-react';
+import { Repeat } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { ShiftStatusBadge, StatusBadge } from '@/components/common/StatusBadge';
 import { UserAvatar } from '@/components/common/UserAvatar';
-import { formatDayShort, firstName } from '@/lib/format';
+import { formatDayShort } from '@/lib/format';
 import { shiftTimeLabel, shiftTurnLabel } from '@/lib/schedule/shiftTurn';
 import { TurnIcon } from './TurnIcon';
 import { hasPendingLeave } from '@/lib/mock/requestSelectors';
 import { groupById, userById } from '@/lib/mock/selectors';
 import { doubleFor } from '@/lib/schedule/doubles';
-import { transferSummary } from '@/lib/schedule/transfers';
 import { DoubleBadge, useMyDoubles } from './DoubleInfo';
 import { useMockStore } from '@/lib/mock/store';
+import { swapNote } from '@/lib/personal/contacts';
 import type { MockState, Shift } from '@/lib/types';
 import { PERIOD_TONE, TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
@@ -22,6 +22,8 @@ export interface ShiftCardProps extends Omit<ComponentProps<'div'>, 'children'> 
   shift: Shift;
   /** Mostra o nome do grupo (útil quando o usuário está em vários). Padrão: true. */
   showGroup?: boolean;
+  /** Dentro do painel do dia: sem a data nem o selo de emenda, que o próprio painel já diz. */
+  compact?: boolean;
   /** Mostra avatares dos colegas escalados no mesmo turno/grupo. */
   showCoworkers?: boolean;
   /** Link ao clicar (ex.: `/plantao/${shift.id}`). */
@@ -34,12 +36,6 @@ export interface ShiftCardProps extends Omit<ComponentProps<'div'>, 'children'> 
 
 const WORKING = ['scheduled', 'swapped'];
 const MAX_COWORKERS = 6;
-
-/** "Trocado com Fulano" (um salto) ou "Original de Fulano · com Ciclano (2 trocas)"; null se não foi trocado. */
-function swapLabel(state: MockState, shift: Shift, currentUserId: string): string | null {
-  const nameOf = (id: string) => firstName(userById(state, id)?.name ?? '?');
-  return transferSummary(shift, { nameOf, viewerId: currentUserId });
-}
 
 /** Colegas escalados no mesmo grupo/turno/horário (exceto o próprio plantão). */
 function coworkersOf(state: MockState, shift: Shift) {
@@ -62,7 +58,7 @@ function useShiftCardData(shift: Shift, showCoworkers: boolean) {
   return {
     group: groupById(state, shift.groupId),
     dbl: shift.assignedUserId === currentUserId ? doubleFor(shift.id, myDoubles) : undefined,
-    swapText: swapLabel(state, shift, currentUserId),
+    swapText: swapNote(state, shift, currentUserId),
     leavePending: hasPendingLeave(state, shift.id),
     coworkers: showCoworkers ? coworkersOf(state, shift) : [],
   };
@@ -103,10 +99,37 @@ function CoworkerRow({ users, className }: { users: ReturnType<typeof coworkersO
   );
 }
 
+/** Data, horário e selos; `compact` deixa só o horário e o status. */
+function ShiftCardHeader({
+  shift,
+  compact,
+  dblHours,
+  leavePending,
+  className,
+}: {
+  shift: Shift;
+  compact: boolean;
+  dblHours?: number;
+  leavePending: boolean;
+  className?: string;
+}) {
+  return (
+    <div data-slot="shift-card-header" className={cn('flex flex-wrap items-center gap-x-2 gap-y-1', className)}>
+      {compact ? null : <span className="font-medium">{formatDayShort(shift.startsAt)}</span>}
+      <span className={cn('num', compact ? 'font-medium' : 'text-sm text-muted-foreground')}>
+        {shiftTimeLabel(shift)}
+      </span>
+      <ShiftStatusBadge status={shift.status} kind={shift.kind} />
+      <ShiftCardFlags dblHours={compact ? undefined : dblHours} leavePending={leavePending} />
+    </div>
+  );
+}
+
 /** Cartão de plantão: data, horário, grupo, status, "trocado com X" e colegas opcionais. */
 export function ShiftCard({
   shift,
   showGroup = true,
+  compact = false,
   showCoworkers = false,
   href,
   footer,
@@ -142,15 +165,13 @@ export function ShiftCard({
         <TurnIcon shift={shift} className="size-5" aria-hidden />
       </div>
       <div className="min-w-0 flex-1">
-        <div
-          data-slot="shift-card-header"
-          className={cn('flex flex-wrap items-center gap-x-2 gap-y-1', classNames.header)}
-        >
-          <span className="font-medium">{formatDayShort(shift.startsAt)}</span>
-          <span className="text-sm text-muted-foreground num">{shiftTimeLabel(shift)}</span>
-          <ShiftStatusBadge status={shift.status} kind={shift.kind} />
-          <ShiftCardFlags dblHours={dbl?.hours} leavePending={leavePending} />
-        </div>
+        <ShiftCardHeader
+          shift={shift}
+          compact={compact}
+          dblHours={dbl?.hours}
+          leavePending={leavePending}
+          className={classNames.header}
+        />
         <div data-slot="shift-card-meta" className={cn('mt-0.5 text-sm text-muted-foreground', classNames.meta)}>
           {shiftTurnLabel(shift)}
           {showGroup && group ? ` · ${group.name}` : ''}

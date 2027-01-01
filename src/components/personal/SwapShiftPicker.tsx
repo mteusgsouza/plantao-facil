@@ -17,7 +17,7 @@ export interface SwapShiftPickerProps extends Omit<ComponentProps<'div'>, 'onCha
 }
 
 /**
- * Escolha de qual plantão pessoal a pessoa passou adiante na troca (uma só). Aberta enquanto nada foi escolhido;
+ * Escolha de qual plantão pessoal a pessoa vai trocar (uma só). Aberta enquanto nada foi escolhido;
  * ao escolher, recolhe e mostra só o plantão escolhido, que reabre a lista ao ser tocado.
  */
 export function SwapShiftPicker({
@@ -41,7 +41,7 @@ export function SwapShiftPicker({
       data-slot="swap-shift-picker"
       data-state={collapsed ? 'collapsed' : 'open'}
       role="radiogroup"
-      aria-label="Plantão que você trocou"
+      aria-label="Plantão que você vai trocar"
       {...props}
       className={cn('flex flex-col gap-2', className, classNames?.root)}
     >
@@ -58,7 +58,7 @@ export function SwapShiftPicker({
               data-slot="swap-shift-toggle"
               className={cn('flex items-center gap-1 text-xs text-muted-foreground', classNames?.toggle)}
             >
-              Trocar <ChevronDown className="size-4" aria-hidden />
+              Mudar <ChevronDown className="size-4" aria-hidden />
             </span>
           }
         />

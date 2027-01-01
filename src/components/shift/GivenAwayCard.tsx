@@ -1,32 +1,36 @@
 'use client';
 
 import Link from 'next/link';
-import type { ComponentProps } from 'react';
-import { firstName, formatRange } from '@/lib/format';
+import type { ComponentProps, ReactNode } from 'react';
+import { formatRange } from '@/lib/format';
 import { groupById } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
-import { counterpartName, isContactUserId } from '@/lib/personal/contacts';
+import { counterpartShortName, isUnnamedCounterpart } from '@/lib/personal/contacts';
+import { personalSwapOf, swapOtherSide } from '@/lib/personal/swaps';
 import { givenAwayLabel, type GivenAway } from '@/lib/schedule/givenAway';
 import { cn } from '@/lib/utils';
 import { ShiftChip } from './ShiftChip';
 
 export interface GivenAwayCardProps extends Omit<ComponentProps<'div'>, 'children'> {
   given: GivenAway;
-  classNames?: Partial<Record<'root' | 'chip' | 'text' | 'meta', string>>;
+  /** Ação no canto do cartão (ex.: "Desfazer"). */
+  action?: ReactNode;
+  classNames?: Partial<Record<'root' | 'chip' | 'text' | 'meta' | 'action', string>>;
 }
 
 const NO_CLASSES: NonNullable<GivenAwayCardProps['classNames']> = {};
 
 /**
  * Cartão discreto de um plantão que a pessoa passou adiante ("Trocado com Ana"). Só informa; na escala pessoal (P-09)
- * leva ao detalhe, onde a própria pessoa desfaz a troca que registrou.
+ * diz quando ela paga e leva ao detalhe da troca que ela registrou.
  */
-export function GivenAwayCard({ given, className, classNames = NO_CLASSES, ...props }: GivenAwayCardProps) {
+export function GivenAwayCard({ given, action, className, classNames = NO_CLASSES, ...props }: GivenAwayCardProps) {
   const { state } = useMockStore();
   const { shift, toUserId, type } = given;
-  const contact = isContactUserId(toUserId);
-  const name = contact ? counterpartName(state, toUserId) : firstName(counterpartName(state, toUserId));
+  const name = isUnnamedCounterpart(state, toUserId) ? undefined : counterpartShortName(state, toUserId);
   const group = groupById(state, shift.groupId);
+  const swap = personalSwapOf(state, shift.id);
+  const payback = swap ? swapOtherSide(state, swap) : undefined;
   return (
     <div
       data-slot="given-away-card"
@@ -54,7 +58,13 @@ export function GivenAwayCard({ given, className, classNames = NO_CLASSES, ...pr
           {group?.name ? `${group.name} · ` : ''}
           <span className="num">{formatRange(shift.startsAt, shift.endsAt)}</span>
         </p>
+        {payback ? <p className={cn('text-xs num', classNames.meta)}>{payback}</p> : null}
       </div>
+      {action ? (
+        <div data-slot="given-away-action" className={cn('relative z-10 shrink-0', classNames.action)}>
+          {action}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { firstName } from '../format';
+import { transferSummary } from '../schedule/transfers';
 import {
   CONTACT_ICONS,
   type ContactIcon,
@@ -9,14 +11,14 @@ import {
 
 /** Prefixo do "usuário" que representa um contato pessoal (P-09) quando o plantão passou adiante numa troca pessoal. */
 const CONTACT_PREFIX = 'contact:';
-/** Contato apagado depois da troca: a troca continua registrada, só sem nome. */
+/** Troca sem pessoa informada (ou com ela apagada depois): a troca vale igual, só não mostra nome. */
 const REMOVED_CONTACT = `${CONTACT_PREFIX}removed`;
 
 export const COLORS: GroupColor[] = ['teal', 'rose', 'violet', 'sky', 'lime', 'orange'];
 export const DEFAULT_CONTACT_ICON: ContactIcon = 'user';
 export const DEFAULT_CONTACT_COLOR: GroupColor = 'sky';
 
-/** Id usado em `Shift.assignedUserId` / histórico para o contato `contactId` (ausente = contato apagado). */
+/** Id usado em `Shift.assignedUserId` / histórico para o contato `contactId` (ausente = pessoa não informada). */
 export const contactUserId = (contactId?: string | null): string =>
   contactId ? `${CONTACT_PREFIX}${contactId}` : REMOVED_CONTACT;
 
@@ -41,6 +43,22 @@ export const contactByUserId = (state: MockState, userId: string): PersonalConta
 export function counterpartName(state: MockState, userId: string): string {
   if (isContactUserId(userId)) return contactByUserId(state, userId)?.name ?? 'outra pessoa';
   return state.users.find((u) => u.id === userId)?.name || 'outra pessoa';
+}
+
+/** Nome curto para cartões ("Trocado com Ana"): primeiro nome de quem usa o app; contato pessoal vai como foi escrito. */
+export function counterpartShortName(state: MockState, userId: string): string {
+  const user = state.users.find((u) => u.id === userId);
+  return user?.name ? firstName(user.name) : counterpartName(state, userId);
+}
+
+/** Troca pessoal sem nome para mostrar: a pessoa não informou com quem trocou, ou apagou o colega depois. */
+export const isUnnamedCounterpart = (state: MockState, userId: string): boolean =>
+  isContactUserId(userId) && !contactByUserId(state, userId);
+
+/** "Trocado com Ana" do cartão do plantão; nada se não foi trocado ou se a troca pessoal não tem nome. */
+export function swapNote(state: MockState, shift: Shift, viewerId: string): string | null {
+  if ([shift.originalUserId, shift.assignedUserId].some((id) => isUnnamedCounterpart(state, id))) return null;
+  return transferSummary(shift, { nameOf: (id) => counterpartShortName(state, id), viewerId });
 }
 
 /** O plantão está numa escala pessoal (P-09)? */

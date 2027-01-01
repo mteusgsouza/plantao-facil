@@ -29,7 +29,7 @@ function useScrollToHash(ready: boolean) {
   }, [ready]);
 }
 
-/** "Minhas escalas" (`/escala`): escalas de grupo e pessoais numa lista só, "Adicionar escala" e contatos (G-06, P-09). */
+/** "Minhas escalas" (`/escala`): escalas de grupo e pessoais numa lista só, "Adicionar escala" e colegas de troca (G-06, P-09). */
 export function MyScheduleView(props: ComponentProps<'div'>) {
   const router = useRouter();
   const {
@@ -83,8 +83,8 @@ export function MyScheduleView(props: ComponentProps<'div'>) {
                       className={CARD_CLASS}
                       row={personal}
                       busy={busy}
-                      onEnd={(id) => act(() => endPersonalSchedule(id), 'Escala encerrada')}
-                      onDelete={(id) => act(() => deletePersonalSchedule(id), 'Escala excluída')}
+                      onEnd={(id) => act(() => endPersonalSchedule(id), 'Próximos plantões tirados')}
+                      onDelete={(id) => act(() => deletePersonalSchedule(id), 'Escala apagada')}
                     />
                   );
                 return team ? (

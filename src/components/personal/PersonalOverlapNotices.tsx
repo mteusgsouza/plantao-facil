@@ -8,7 +8,7 @@ import { useBusy } from '@/lib/ui/useBusy';
 import { cn } from '@/lib/utils';
 import { PersonalOverlapNotice } from './PersonalOverlapNotice';
 
-/** Avisos "sua escala pessoal repete um grupo" (P-09). Encerrar chama o banco; "Manter" só esconde nesta visita. */
+/** Avisos "sua escala pessoal repete um grupo" (P-09). "Tirar próximos plantões" encerra a pessoal no banco; "Manter" só esconde nesta visita. */
 export function PersonalOverlapNotices({ className, ...props }: Omit<ComponentProps<'div'>, 'children'>) {
   const { state, now, currentUserId, endPersonalSchedule } = useMockStore();
   const { busy, run } = useBusy();
@@ -26,8 +26,8 @@ export function PersonalOverlapNotices({ className, ...props }: Omit<ComponentPr
           onEnd={() =>
             void run(async () => {
               const r = await endPersonalSchedule(o.group.id);
-              if (r.ok) toast.success('Escala pessoal encerrada');
-              else toast.error(r.error ?? 'Não foi possível encerrar.');
+              if (r.ok) toast.success('Próximos plantões tirados');
+              else toast.error(r.error ?? 'Não foi possível tirar os plantões.');
             })
           }
         />

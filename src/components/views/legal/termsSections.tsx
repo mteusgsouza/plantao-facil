@@ -78,9 +78,9 @@ export const TERMS_SECTIONS: LegalSection[] = [
           funcionar, como descrito na <Link href={PRIVACY_PATH}>Política de Privacidade</Link>.
         </p>
         <p>
-          Você pode cadastrar escalas pessoais, sem grupo, e guardar contatos pessoais para registrar trocas. Só você vê
-          essas informações. Os contatos são dados de terceiros que você digita: informe apenas o nome (ou um apelido) e
-          não inclua dados sensíveis ou pessoais além disso; você é responsável por esse conteúdo e pode editá-lo ou
+          Você pode cadastrar escalas pessoais, sem grupo, e guardar o nome de colegas com quem trocou. Só você vê essas
+          informações. Esses nomes são dados de terceiros que você digita: informe apenas o nome (ou um apelido) e não
+          inclua dados sensíveis ou pessoais além disso; você é responsável por esse conteúdo e pode editá-lo ou
           apagá-lo quando quiser. Trocas pessoais são um registro seu: não dependem de aceite e não substituem a
           confirmação da instituição. Uma escala pessoal que coincide com um plantão de grupo seu impede aceitar trocas
           e extras nesse horário.

@@ -50,13 +50,14 @@ export interface PersonalScheduleResult {
 }
 export interface RegisterPersonalSwapInput {
   shiftId: string;
-  contactId: string;
+  /** Com quem trocou (opcional). */
+  contactId?: string;
   note?: string;
   /** Plantão recebido em troca (dia, turno, início e duração): obrigatório (P-09), no mesmo mês do passado. */
   received: PersonalExtraSlot;
 }
 export interface SaveContactInput extends ContactInput {
-  /** Ausente = contato novo. */
+  /** Ausente = colega novo. */
   id?: string;
 }
 export interface SaveContactResult extends ActionResult {
@@ -137,7 +138,7 @@ export function createRemotePersonalActions(d: RemotePersonalDeps) {
       guarded(() =>
         registerPersonalSwapRemote({
           shiftId: input.shiftId,
-          contactId: input.contactId,
+          contactId: input.contactId ?? null,
           note: input.note?.trim() || null,
           received: input.received,
         }),
@@ -149,7 +150,7 @@ export function createRemotePersonalActions(d: RemotePersonalDeps) {
       if (!d.getAuthUserId()) return NO_SESSION;
       const { id, ...fields } = input;
       const name = fields.name.trim();
-      if (!name) return { ok: false, error: 'Escreva o nome do contato.' };
+      if (!name) return { ok: false, error: 'Escreva o nome do colega.' };
       const r = id
         ? await updateContactRemote(id, { ...fields, name })
         : await createContactRemote({ ...fields, name });

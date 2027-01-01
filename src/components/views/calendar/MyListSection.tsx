@@ -28,7 +28,7 @@ export function MyListSection({ items, className, ...props }: MyListSectionProps
       </Link>
       {canSwap ? (
         <Button variant="outline" className="h-11" onClick={() => setSwapOpen(true)}>
-          <Repeat aria-hidden /> Registrar troca
+          <Repeat aria-hidden /> Trocar plantão
         </Button>
       ) : null}
       <RegisterSwapDialog open={swapOpen} onOpenChange={setSwapOpen} />

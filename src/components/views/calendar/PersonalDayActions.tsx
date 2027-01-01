@@ -21,7 +21,13 @@ export function PersonalDayActions({ shift, ...props }: PersonalDayActionsProps)
   const absence = state.absences.find((a) => a.shiftId === shift.id);
   return (
     <>
-      <PersonalShiftActions shift={shift} absent={absent} onMarkAbsence={() => setAbsenceOpen(true)} {...props} />
+      <PersonalShiftActions
+        variant="compact"
+        shift={shift}
+        absent={absent}
+        onMarkAbsence={() => setAbsenceOpen(true)}
+        {...props}
+      />
       <AbsenceDialog shiftId={shift.id} current={absence} open={absenceOpen} onOpenChange={setAbsenceOpen} />
     </>
   );

@@ -16,7 +16,7 @@ import type { ContactIcon, GroupColor } from '@/lib/types';
 import { groupColorVars } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 
-/** Conjunto fechado de ícones dos contatos pessoais (o banco só aceita estes nomes). */
+/** Conjunto fechado de ícones dos colegas de troca (o banco só aceita estes nomes). */
 export const CONTACT_ICON_COMPONENTS: Record<ContactIcon, LucideIcon> = {
   user: User,
   heart: Heart,
@@ -49,7 +49,7 @@ export interface ContactAvatarProps extends Omit<ComponentProps<'span'>, 'color'
   classNames?: Partial<Record<'root' | 'icon', string>>;
 }
 
-/** Bolinha do contato pessoal: o ícone escolhido sobre a cor escolhida (tokens `--grp-*`). */
+/** Bolinha do colega de troca: o ícone escolhido sobre a cor escolhida (tokens `--grp-*`). */
 export function ContactAvatar({ icon, color, className, classNames, style, ...props }: ContactAvatarProps) {
   const Icon = CONTACT_ICON_COMPONENTS[icon];
   const vars = groupColorVars(color);

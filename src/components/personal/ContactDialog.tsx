@@ -24,9 +24,9 @@ import { CONTACT_ICON_COMPONENTS, CONTACT_ICON_LABEL, ContactAvatar } from './Co
 export interface ContactDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Ausente = contato novo. */
+  /** Ausente = colega novo. */
   contact?: PersonalContact;
-  /** Chamado com o id do contato salvo (para já selecioná-lo numa troca). */
+  /** Chamado com o id do colega salvo (para já selecioná-lo numa troca). */
   onSaved?: (id: string) => void;
   className?: string;
 }
@@ -78,7 +78,7 @@ function ContactForm({
     void run(async () => {
       const r = await saveContact({ id: contact?.id, name, color, icon });
       if (!r.ok) return void toast.error(r.error ?? 'Não foi possível salvar.');
-      toast.success(contact ? 'Contato atualizado' : 'Contato criado');
+      toast.success(contact ? 'Colega atualizado' : 'Colega adicionado');
       if (r.id) onSaved?.(r.id);
       onDone();
     });
@@ -87,7 +87,7 @@ function ContactForm({
       if (!contact) return;
       const r = await deleteContact(contact.id);
       if (!r.ok) return void toast.error(r.error ?? 'Não foi possível apagar.');
-      toast.success('Contato apagado');
+      toast.success('Colega apagado');
       setConfirmDelete(false);
       onDone();
     });
@@ -108,7 +108,7 @@ function ContactForm({
             }}
           />
         </div>
-        <ColorSwatchPicker value={color} onChange={setColor} label="Cor do contato" />
+        <ColorSwatchPicker value={color} onChange={setColor} label="Cor do colega" />
         <IconPicker value={icon} onChange={setIcon} />
       </div>
       <DialogFooter>
@@ -119,11 +119,11 @@ function ContactForm({
             disabled={busy}
             onClick={() => setConfirmDelete(true)}
           >
-            Apagar contato
+            Apagar colega
           </Button>
         ) : null}
         <Button className="h-11" disabled={busy || !name.trim()} onClick={save}>
-          Salvar contato
+          Salvar colega
         </Button>
       </DialogFooter>
       {contact ? (
@@ -131,8 +131,8 @@ function ContactForm({
           open={confirmDelete}
           onOpenChange={setConfirmDelete}
           title={`Apagar ${contact.name}?`}
-          description="As trocas já registradas com esse contato continuam no seu calendário, só que sem o nome dele."
-          confirmLabel="Apagar contato"
+          description="As trocas já registradas continuam no seu calendário, só que sem o nome."
+          confirmLabel="Apagar colega"
           destructive
           busy={busy}
           onConfirm={remove}
@@ -142,14 +142,16 @@ function ContactForm({
   );
 }
 
-/** Criar, editar e apagar um contato pessoal (P-09): nome livre, cor e ícone de um conjunto fechado. Só o dono vê. */
+/** Criar, editar e apagar um colega de troca (P-09): nome livre, cor e ícone de um conjunto fechado. Só o dono vê. */
 export function ContactDialog({ open, onOpenChange, contact, onSaved, className }: ContactDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent data-slot="contact-dialog" className={className}>
         <DialogHeader>
-          <DialogTitle>{contact ? 'Editar contato' : 'Novo contato'}</DialogTitle>
-          <DialogDescription>Só você vê seus contatos. A pessoa não recebe nada.</DialogDescription>
+          <DialogTitle>{contact ? 'Editar colega' : 'Adicionar colega'}</DialogTitle>
+          <DialogDescription>
+            É só um nome para você lembrar com quem trocou. Só você vê, e a pessoa não recebe nada.
+          </DialogDescription>
         </DialogHeader>
         {open ? (
           <ContactForm

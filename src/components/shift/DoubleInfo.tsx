@@ -12,6 +12,7 @@ import {
   type Double,
 } from '@/lib/schedule/doubles';
 import type { Shift } from '@/lib/types';
+import { TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 
 /** Plantões emendados do usuário atual (todos os grupos), recalculados quando os plantões mudam. */
@@ -66,17 +67,32 @@ export function DoubleBadge({
   );
 }
 
-/** Linha "Emenda com seu plantão noturno extra: 24h seguidas, de seg 07h até ter 07h". */
+/**
+ * Linha "Emenda com seu plantão noturno extra: 24h seguidas, de seg 07h até ter 07h". `plain`: uma linha discreta, só
+ * "24h seguidas, de … até …", para o painel do dia.
+ */
 export function DoubleLine({
   shift,
   doubles,
+  variant = 'box',
   className,
   ...props
-}: Omit<ComponentProps<'p'>, 'children'> & { shift: Shift; doubles: Double[] }) {
+}: Omit<ComponentProps<'p'>, 'children'> & { shift: Shift; doubles: Double[]; variant?: 'box' | 'plain' }) {
   const d = doubleFor(shift.id, doubles);
   if (!d) return null;
   const other = d.first.id === shift.id ? d.second : d.first;
   const w = doubleWarning(d, shift.id);
+  if (variant === 'plain')
+    return (
+      <p
+        data-slot="double-line"
+        data-variant="plain"
+        {...props}
+        className={cn('flex items-center gap-1.5 text-xs font-medium num', TONES.warn.text, className)}
+      >
+        <Zap className="size-3.5 shrink-0" aria-hidden /> {w.seguidas}
+      </p>
+    );
   return (
     <p
       data-slot="double-line"

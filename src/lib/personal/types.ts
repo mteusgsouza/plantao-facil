@@ -28,7 +28,7 @@ export interface PersonalVacation {
   to: string;
   groupId?: string;
 }
-/** Troca registrada pela própria pessoa na escala pessoal (sem pedido nem aceite). `contactId` ausente = contato apagado. */
+/** Troca registrada pela própria pessoa na escala pessoal (sem pedido nem aceite). `contactId` ausente = pessoa não informada (ou apagada). */
 export interface PersonalSwap {
   id: string;
   groupId: string;

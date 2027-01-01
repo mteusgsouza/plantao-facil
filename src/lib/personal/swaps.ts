@@ -1,13 +1,16 @@
 import { endOfMonth, format, parseISO, startOfDay, startOfMonth } from 'date-fns';
+import { formatDayShort } from '../format';
+import { dutyWindow } from '../schedule/dutyWindow';
+import { shiftDurationHours, shiftTimeLabel, shiftWhenLabel } from '../schedule/shiftTurn';
 import type { MockState, PersonalContact, PersonalSwap, Shift } from '../types';
 import { isPersonalShift } from './contacts';
-import { withPeriod, type PeriodStarts, type SlotDraft } from './slot';
+import type { SlotDraft } from './slot';
 
 export interface PersonalSwapInfo {
   swap: PersonalSwap;
   /** `given`: o plantão que a pessoa passou adiante; `received`: o que ela recebeu em troca. */
   role: 'given' | 'received';
-  /** Ausente se o contato foi apagado. */
+  /** Ausente se a pessoa não foi informada (ou foi apagada depois). */
   contact?: PersonalContact;
 }
 
@@ -58,21 +61,22 @@ export function swappableShiftsInMonth(state: MockState, userId: string, day: st
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
 
-/** Motivo de não dar para registrar a troca ainda (ou nada se o recebido está no mesmo mês). */
+/** O que ainda falta no diálogo de troca, na ordem dos campos (plantão, dia); nada se dá para registrar. */
 export function swapReceivedError(shift: Pick<Shift, 'startsAt'> | undefined, day: string): string | undefined {
-  if (!shift) return 'Escolha o plantão que você trocou.';
-  if (!day) return 'Escolha o dia da troca.';
-  if (!isSameSwapMonth(shift, day)) return 'O dia da troca precisa ser no mesmo mês do seu plantão.';
+  if (!shift) return 'Escolha o plantão que você vai trocar.';
+  if (!day) return 'Escolha o dia em que você vai pagar o plantão.';
+  if (!isSameSwapMonth(shift, day)) return 'O dia de pagar precisa ser no mesmo mês do plantão.';
   return undefined;
 }
 
 /**
- * "Registrar troca" num dia sem plantão pessoal trabalhando (P-09): a pessoa recebe esse dia e escolhe qual plantão do
- * mês passou adiante. Precisa de pelo menos um plantão pessoal ativo no mesmo mês.
+ * "Trazer um plantão para este dia" (P-09): só em dia em que a pessoa não trabalha em nenhuma escala pessoal (nem
+ * pagando outra troca) e com pelo menos um plantão pessoal ativo no mesmo mês para trazer.
  */
 export function canRegisterSwapOnDay(state: MockState, userId: string, day: string, dayShifts: Shift[]): boolean {
   const busy = dayShifts.some(
-    (s) => isPersonalShift(state, s) && s.assignedUserId === userId && s.status === 'scheduled',
+    (s) =>
+      isPersonalShift(state, s) && s.assignedUserId === userId && (s.status === 'scheduled' || s.status === 'swapped'),
   );
   return !busy && swappableShiftsInMonth(state, userId, day).length > 0;
 }
@@ -105,21 +109,44 @@ export function swapCandidates({ state, userId, now, shift, receivedDate }: Cand
     : upcomingSwappableShifts(state, userId, now);
 }
 
-/** O que ainda falta no diálogo de troca, na ordem dos campos (plantão, contato, dia); nada se dá para registrar. */
-export function swapFormError(input: {
-  shift?: Pick<Shift, 'startsAt'>;
-  contactId?: string;
-  day: string;
-}): string | undefined {
-  if (input.shift && !input.contactId) return 'Escolha ou cadastre a pessoa com quem você trocou.';
-  return swapReceivedError(input.shift, input.day);
+/**
+ * Rascunho do dia de pagar ao escolher o plantão: paga-se com o mesmo horário e duração dele (dá para mudar), e o dia já
+ * escolhido só fica se cair no mesmo mês (outro plantão pode ser de outro mês).
+ */
+export function draftForShift(draft: SlotDraft, shift: Shift | undefined): SlotDraft {
+  if (!shift) return { ...draft, date: '' };
+  return {
+    date: draft.date && isSameSwapMonth(shift, draft.date) ? draft.date : '',
+    period: shift.period,
+    start: format(new Date(shift.startsAt), 'HH:mm'),
+    hours: Math.min(24, Math.max(1, Math.round(shiftDurationHours(shift)))),
+  };
+}
+
+/** Resumo antes de registrar (L-04): quem faz o plantão e em que dia a pessoa paga, com dia e horário nas duas pontas. */
+export function swapSummary(
+  shift: Shift,
+  draft: SlotDraft,
+  contactName?: string,
+): { covered: string; payback: string } {
+  const start = new Date(shift.startsAt);
+  const window = dutyWindow(format(start, 'HH:mm'), shiftDurationHours(shift));
+  return {
+    covered: `${contactName ?? 'Outra pessoa'} faz o seu plantão de ${formatDayShort(start)}, ${window}.`,
+    payback: `Você paga em ${formatDayShort(parseISO(draft.date))}, ${dutyWindow(draft.start, draft.hours)}.`,
+  };
 }
 
 /**
- * Rascunho do plantão da troca ao escolher outro plantão: o turno volta ao início padrão da escala dele e o dia da troca
- * só fica se ainda cair no mesmo mês (outro plantão pode ser de outro mês).
+ * A outra ponta da troca, para mostrar no dia de cada plantão: quando a pessoa paga, ou qual plantão ela está pagando.
+ * O horário só aparece quando é diferente do plantão ao lado do qual o texto fica.
  */
-export function draftForShift(draft: SlotDraft, shift: Shift | undefined, group?: PeriodStarts): SlotDraft {
-  const next = withPeriod(draft, draft.period, group);
-  return { ...next, date: shift && isSameSwapMonth(shift, draft.date) ? draft.date : '' };
+export function swapOtherSide(state: MockState, { swap, role }: PersonalSwapInfo): string | undefined {
+  const find = (id?: string) => state.shifts.find((s) => s.id === id);
+  const [own, other] = [find(swap.shiftId), find(swap.receivedShiftId)];
+  const shown = role === 'given' ? other : own;
+  if (!shown) return undefined;
+  const sameTime = own && other && shiftTimeLabel(own) === shiftTimeLabel(other);
+  const when = sameTime ? formatDayShort(shown.startsAt) : shiftWhenLabel(shown);
+  return role === 'given' ? `Você paga em ${when}` : `Você paga aqui o plantão de ${when}`;
 }

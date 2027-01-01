@@ -1,7 +1,7 @@
 import { addDays, differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
 import { isPersonalGroupId } from '../mock/selectors';
 import type { MockState, PersonalVacation, Shift } from '../types';
-import { canMarkPersonalDayOff, swapFormError } from './swaps';
+import { canMarkPersonalDayOff, swapReceivedError } from './swaps';
 
 /** Férias pessoais (P-09): no máximo este intervalo de uma vez. */
 export const VACATION_MAX_DAYS = 120;
@@ -127,14 +127,15 @@ export function vacationBlockError(
   return hit ? 'Esse dia está nas suas férias. Desfaça as férias para marcar plantão nele.' : undefined;
 }
 
-/** O que falta no diálogo de troca (plantão, contato, dia, mês) e, por último, se o dia da troca cai nas férias. */
+/** O que falta no diálogo de troca (plantão, dia, mês) e, por último, se o dia da troca cai nas férias. */
 export function swapDialogError(input: {
   shift?: Pick<Shift, 'startsAt' | 'groupId'>;
-  contactId?: string;
   day: string;
   vacations: readonly PersonalVacation[];
 }): string | undefined {
-  return swapFormError(input) ?? vacationBlockError(input.vacations, input.day, input.shift?.groupId);
+  return (
+    swapReceivedError(input.shift, input.day) ?? vacationBlockError(input.vacations, input.day, input.shift?.groupId)
+  );
 }
 
 export interface VacationChangePlan {

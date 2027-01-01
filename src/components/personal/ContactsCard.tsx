@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { ContactAvatar } from './ContactAvatar';
 import { ContactDialog } from './ContactDialog';
 
-/** "Seus contatos" em Minhas escalas (P-09): quem aparece nas trocas pessoais. Criar, editar e apagar; só o dono vê. */
+/** "Colegas de troca" em Minhas escalas (P-09): quem aparece nas trocas pessoais. Criar, editar e apagar; só o dono vê. */
 export function ContactsCard({ className, ...props }: Omit<ComponentProps<'section'>, 'children'>) {
   const { state } = useMockStore();
   const [editing, setEditing] = useState<PersonalContact | 'new' | null>(null);
@@ -20,9 +20,9 @@ export function ContactsCard({ className, ...props }: Omit<ComponentProps<'secti
       className={cn('flex flex-col gap-3 rounded-xl border bg-card p-4', className)}
     >
       <div>
-        <h2 className="font-display text-base font-semibold">Seus contatos</h2>
+        <h2 className="font-display text-base font-semibold">Colegas de troca</h2>
         <p className="text-xs text-muted-foreground">
-          Pessoas com quem você troca plantão. Só você vê, e elas não recebem nada.
+          Nomes para lembrar com quem você trocou plantão. Só você vê, e as pessoas não recebem nada.
         </p>
       </div>
       {state.contacts.length ? (
@@ -43,7 +43,7 @@ export function ContactsCard({ className, ...props }: Omit<ComponentProps<'secti
         </ul>
       ) : null}
       <Button variant="outline" className="h-11" onClick={() => setEditing('new')}>
-        <Plus aria-hidden /> Novo contato
+        <Plus aria-hidden /> Adicionar colega
       </Button>
       <ContactDialog
         open={editing !== null}

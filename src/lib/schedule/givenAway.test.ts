@@ -65,6 +65,7 @@ describe('givenAwayShifts', () => {
 describe('givenAwayLabel', () => {
   it('descreve cada tipo', () => {
     expect(givenAwayLabel('swap', 'Ana')).toBe('Trocado com Ana');
+    expect(givenAwayLabel('swap')).toBe('Plantão trocado');
     expect(givenAwayLabel('cover', 'Ana')).toBe('Coberto por Ana');
     expect(givenAwayLabel('return', 'Ana')).toBe('Devolvido para Ana');
     expect(givenAwayLabel('undo', 'Ana')).toBe('Troca desfeita: voltou para Ana');
