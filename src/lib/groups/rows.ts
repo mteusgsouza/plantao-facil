@@ -213,25 +213,29 @@ export interface NotificationPrefsRow {
   post_night_silence: boolean;
 }
 export interface RemoteSnapshot {
+  /** Início da busca (ISO, A-12): nada antes dele veio do banco. Ausente = começo do mês anterior. */
+  since?: string;
+  /** Até quando gerar os plantões (ISO): o fim do período aberto na tela. Ausente = janela padrão. */
+  until?: string;
   groups: GroupRow[];
   members: MemberRow[];
   joinRequests: JoinRequestRow[];
-  /** Regras ativas e as desativadas dentro da janela de geração (`ended_at` desde o começo do mês anterior). */
+  /** Regras ativas e as desativadas dentro da janela de geração (`ended_at` desde `since`). */
   patterns: PatternRow[];
   /** Pedidos de mudança de escala (o próprio e, para o gerente, os do grupo). */
   patternRequests: PatternRequestRow[];
   people: PersonRow[];
-  /** Compromissos do próprio usuário que terminam desde o começo do mês anterior (A-12). Ausente = não buscados: os locais ficam como estão. */
+  /** Compromissos do próprio usuário que terminam desde `since` (A-12). Ausente = não buscados: os locais ficam como estão. */
   personalEvents?: PersonalEventRow[];
-  /** Plantões que mudaram de mãos e terminam desde o começo do mês anterior, com a cadeia permitida (A-14). */
+  /** Plantões que mudaram de mãos e terminam desde `since`, com a cadeia permitida (A-14). */
   overrides?: ShiftOverrideRow[];
   /** Pedidos de troca, desfazer e devolver (os pendentes e os recentes) em que a pessoa é parte ou gerente do grupo. */
   swapRequests?: SwapRequestRow[];
-  /** Faltas/atestados dos plantões que terminam desde o começo do mês anterior (a pessoa e, para gerente, o grupo). */
+  /** Faltas/atestados dos plantões que terminam desde `since` (a pessoa e, para gerente, o grupo). */
   absences?: ShiftAbsenceRow[];
   /** Pedidos de folga (pendentes e recentes) da pessoa e, para gerente, do grupo. */
   leaves?: LeaveRequestRow[];
-  /** Extras não cancelados que terminam desde o começo do mês anterior, com os convites que a pessoa pode ver. */
+  /** Extras não cancelados que terminam desde `since`, com os convites que a pessoa pode ver. */
   extras?: ExtraShiftRow[];
   /** Ofertas de extra (pendentes e recentes) da pessoa e, para gerente, do grupo. */
   extraOffers?: ExtraOfferRow[];

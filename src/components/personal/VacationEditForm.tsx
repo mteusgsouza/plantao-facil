@@ -9,7 +9,14 @@ import { FormField } from '@/components/common/FormField';
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
 import { useMockStore } from '@/lib/mock/store';
-import { vacationChangePlan, vacationDayCount, vacationLabel, vacationPlan } from '@/lib/personal/vacation';
+import { useShiftRange } from '@/lib/mock/useShiftRange';
+import {
+  vacationChangePlan,
+  vacationDayCount,
+  vacationLabel,
+  vacationPlan,
+  vacationSpan,
+} from '@/lib/personal/vacation';
 import type { PersonalVacation } from '@/lib/types';
 import { useBusy } from '@/lib/ui/useBusy';
 import { cn } from '@/lib/utils';
@@ -36,6 +43,8 @@ export function VacationEditForm({ vacation, onDone, className, ...props }: Vaca
   const [from, setFrom] = useState(vacation.from);
   const [to, setTo] = useState(vacation.to);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  useShiftRange(...vacationSpan(vacation, now));
+  useShiftRange(...vacationSpan({ from, to }, now));
   const plan = vacationChangePlan({ state, userId: currentUserId, vacation, range: { from, to }, now });
   // Mesmas datas ainda salvam se há plantão do período sem folga (ex.: a escala mudou depois das férias).
   const unchanged = from === vacation.from && to === vacation.to && !plan.on.length && !plan.off.length;

@@ -5,10 +5,12 @@ import { eachDayOfInterval, endOfMonth, startOfMonth } from 'date-fns';
 import { AlertTriangle, CalendarCheck, Moon, Stethoscope, Sun, UserPlus } from 'lucide-react';
 import { ManagerGate } from '@/components/common/ManagerGate';
 import { PageHeader } from '@/components/common/PageHeader';
+import { RangeNotice } from '@/components/common/RangeNotice';
 import { StatTile } from '@/components/common/StatTile';
 import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { groupById, staffingForDay } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { useShiftRange } from '@/lib/mock/useShiftRange';
 import { LEVEL_TONE, TONES } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils';
 import { NeedyShiftsList } from './NeedyShiftsList';
@@ -39,6 +41,7 @@ function Body({ groupId }: { groupId: string }) {
   const [month, setMonth] = useState(() => startOfMonth(now));
   const [selected, setSelected] = useState<Date | undefined>(undefined);
   const group = groupById(state, groupId)!;
+  const status = useShiftRange(month, endOfMonth(month));
 
   const days = useMemo(() => eachDayOfInterval({ start: startOfMonth(month), end: endOfMonth(month) }), [month]);
   const kpi = useMemo(() => staffingKpi(state, groupId, days, month), [state, groupId, days, month]);
@@ -47,6 +50,7 @@ function Body({ groupId }: { groupId: string }) {
   return (
     <div>
       <PageHeader title="Lotação" subtitle={group.name} />
+      <RangeNotice status={status} className="mb-3" />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <StatTile label="Turnos ok" value={kpi.ok} tone="ok" icon={CalendarCheck} />
         <StatTile label="Em alerta" value={kpi.warn} tone="warn" icon={AlertTriangle} />

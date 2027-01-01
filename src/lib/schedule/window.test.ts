@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generationWindow, windowStart } from './window';
+import { fetchStart, generationWindow, windowStart } from './window';
 
 const ymd = (d: Date) => [d.getFullYear(), d.getMonth() + 1, d.getDate()];
 
@@ -42,5 +42,35 @@ describe('generationWindow', () => {
     const anchor = new Date(2030, 0, 1).toISOString();
     expect(ymd(generationWindow(anchor, new Date(2031, 0, 15)).from)).toEqual([2030, 12, 1]);
     expect(ymd(generationWindow(anchor, new Date(2030, 6, 15)).from)).toEqual([2030, 6, 1]);
+  });
+});
+
+describe('generationWindow com período aberto na tela', () => {
+  const now = new Date(2027, 6, 15, 9);
+  const anchor = new Date(2026, 0, 1, 7).toISOString();
+
+  it('cresce para os dois lados', () => {
+    const shown = { from: new Date(2026, 11, 25), to: new Date(2029, 1, 1) };
+    expect(generationWindow(anchor, now, shown)).toEqual(shown);
+  });
+
+  it('nunca encolhe a janela padrão', () => {
+    const shown = { from: new Date(2027, 7, 1), to: new Date(2027, 8, 1) };
+    expect(generationWindow(anchor, now, shown)).toEqual(generationWindow(anchor, now));
+  });
+});
+
+describe('fetchStart', () => {
+  const now = new Date(2027, 6, 15, 9);
+
+  it('dentro da janela padrão é o começo dela', () => {
+    expect(ymd(fetchStart(new Date(2027, 5, 1), now))).toEqual([2027, 6, 1]);
+    expect(ymd(fetchStart(new Date(2030, 0, 1), now))).toEqual([2027, 6, 1]);
+  });
+
+  it('antes dela é o ano inteiro, com os dias de dezembro que a grade de janeiro mostra', () => {
+    expect(ymd(fetchStart(new Date(2027, 4, 1), now))).toEqual([2026, 12, 25]);
+    expect(ymd(fetchStart(new Date(2026, 11, 28), now))).toEqual([2026, 12, 25]);
+    expect(ymd(fetchStart(new Date(2026, 11, 24), now))).toEqual([2025, 12, 25]);
   });
 });

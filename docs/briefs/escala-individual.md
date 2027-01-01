@@ -11,7 +11,8 @@
 
 ## 0. Decisões do usuário (2026-12-07) — valem sobre o resto do documento
 
-1. **Sobreposição bloqueia.** Ninguém está em dois plantões ao mesmo tempo: troca/extra de grupo que bata com plantão
+1. **Sobreposição bloqueia.** (Mudou em 2027-01-01: cadastrar ou mudar a escala pessoal só avisa; ver P-09 em
+   `docs/regras.md`.) Ninguém está em dois plantões ao mesmo tempo: troca/extra de grupo que bata com plantão
    pessoal é recusada (como já é entre grupos). "Se a pessoa entrar num grupo, a escala dela vai ser a que definir no
    grupo; se estiver sozinha, a escala solo dela."
 2. **Várias escalas pessoais, com nome.** "A pessoa pode ter 2 empregos e ter 2, 3 escalas… cadastra o que quiser, mesmo

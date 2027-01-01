@@ -65,6 +65,9 @@ const eslintConfig = defineConfig([
     'out/**',
     'build/**',
     'coverage/**',
+    // Relatórios gerados pelo Playwright (`npm run test:e2e`).
+    'playwright-report/**',
+    'test-results/**',
     'next-env.d.ts',
     // Service worker em JS puro (roda fora do bundle, com globais do worker) e Edge Functions (Deno, `npm:`/`Deno`).
     'public/sw.js',

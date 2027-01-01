@@ -63,10 +63,15 @@ export function mergeSchedules(i: MergeSchedulesInput): Pick<MockState, 'pattern
     (x) => !isRemote(x.groupId) || (x.kind === 'regular' && !!x.scheduleId && pendingIds.has(x.scheduleId)),
   );
   const rules = snap.patterns.map((row) => ({ row, pattern: toPattern(row, authUserId) }));
+  // Período aberto na tela (A-12): antes do que foi buscado faltariam trocas e faltas, então nada é gerado.
+  const shown = {
+    from: snap.since ? new Date(snap.since) : undefined,
+    to: snap.until ? new Date(snap.until) : undefined,
+  };
   const generate = (pattern: SchedulePattern) => {
     const group = groups.find((g) => g.id === pattern.groupId);
     if (!group) return [];
-    const { from, to } = generationWindow(pattern.anchorStart, nowD);
+    const { from, to } = generationWindow(pattern.anchorStart, nowD, shown);
     return generateShifts(pattern, group, from, to);
   };
   // Regra desativada (P-02): só ficam os plantões que começam antes de `ended_at`; os futuros somem.
@@ -78,14 +83,15 @@ export function mergeSchedules(i: MergeSchedulesInput): Pick<MockState, 'pattern
     });
   const keptIds = new Set(kept.map((x) => x.id));
   const taken = new Set([...keptIds, ...overrideIds, ...past.map((x) => x.id)]);
+  const ownerKey = (x: Shift) => `${x.groupId}|${x.assignedUserId}`;
+  const pastByOwner = new Map<string, Shift[]>();
+  for (const x of past) {
+    const mine = pastByOwner.get(ownerKey(x));
+    if (mine) mine.push(x);
+    else pastByOwner.set(ownerKey(x), [x]);
+  }
   const overlapsPast = (x: Shift) =>
-    past.some(
-      (y) =>
-        y.groupId === x.groupId &&
-        y.assignedUserId === x.assignedUserId &&
-        y.startsAt < x.endsAt &&
-        y.endsAt > x.startsAt,
-    );
+    !!pastByOwner.get(ownerKey(x))?.some((y) => y.startsAt < x.endsAt && y.endsAt > x.startsAt);
   const current = rules
     .filter(({ pattern }) => pattern.active)
     .flatMap(({ pattern }) => generate(pattern))

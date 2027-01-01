@@ -8,11 +8,13 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { MonthSwitcher } from '@/components/common/MonthSwitcher';
 import { PageHeader } from '@/components/common/PageHeader';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { RangeNotice } from '@/components/common/RangeNotice';
 import { ShiftCard } from '@/components/shift/ShiftCard';
 import { Button } from '@/components/ui/button';
 import { formatMonth } from '@/lib/format';
 import { groupsForUser, monthlyStats, shiftsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { useShiftRange } from '@/lib/mock/useShiftRange';
 import { DayNightSplit } from './DayNightSplit';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { MonthStatsGrid } from './MonthStatsGrid';
@@ -31,6 +33,7 @@ function MyMonthBody() {
   const stats = monthlyStats(state, { userId: currentUserId, groupId, month, now });
   const a = startOfMonth(month);
   const b = endOfMonth(month);
+  const status = useShiftRange(a, b);
   const shifts = shiftsForUser(state, currentUserId, { from: a, to: b, groupId }).filter(
     (s) => new Date(s.startsAt) >= a,
   );
@@ -71,6 +74,7 @@ function MyMonthBody() {
         value={groupId ?? 'all'}
         onChange={(v) => setGroupId(v === 'all' ? undefined : v)}
       />
+      <RangeNotice status={status} className="mb-4" />
       <MonthStatsGrid stats={stats} />
       <DayNightSplit className="mt-5" day={day} night={working.length - day} />
 
@@ -84,13 +88,13 @@ function MyMonthBody() {
               </li>
             ))}
           </ul>
-        ) : (
+        ) : status === 'ready' ? (
           <EmptyState
             icon={CalendarX}
             title="Sem plantões neste mês"
             description="Troque de mês ou de grupo para ver outros períodos."
           />
-        )}
+        ) : null}
       </section>
     </div>
   );

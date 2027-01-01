@@ -1,5 +1,6 @@
-import { addDays, endOfDay, endOfMonth, endOfWeek, parseISO, startOfWeek } from 'date-fns';
+import { addDays, endOfDay, endOfWeek, parseISO, startOfWeek } from 'date-fns';
 import { useMemo } from 'react';
+import type { DayMark } from '@/components/calendar/MonthGrid';
 import { personalEventsForUser, shiftsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
 import { givenAwayShifts, type GivenAway } from '@/lib/schedule/givenAway';
@@ -23,14 +24,14 @@ function groupByDay<T>(items: T[], getDate: (it: T) => string) {
   return map;
 }
 
-/** Plantões e compromissos do mês visível (por dia) e itens da lista dos próximos 30 dias. */
-export function useMyCalendarData(month: Date, groupFilter: string) {
+/** Plantões e compromissos do período visível (mês ou ano, por dia) e itens da lista dos próximos 30 dias. */
+export function useMyCalendarData(shown: { from: Date; to: Date }, groupFilter: string) {
   const { state, now, currentUserId } = useMockStore();
   const groupId = groupFilter === 'all' ? undefined : groupFilter;
 
   const { shiftsByDay, eventsByDay, givenByDay } = useMemo(() => {
-    const from = startOfWeek(month, { weekStartsOn: 1 });
-    const to = endOfWeek(endOfMonth(month), { weekStartsOn: 1 });
+    const from = startOfWeek(shown.from, { weekStartsOn: 1 });
+    const to = endOfWeek(shown.to, { weekStartsOn: 1 });
     return {
       shiftsByDay: groupByDay(shiftsForUser(state, currentUserId, { from, to, groupId }), (s) => s.startsAt),
       eventsByDay: groupByDay(personalEventsForUser(state, currentUserId, from, to), (e) => e.startsAt),
@@ -40,7 +41,7 @@ export function useMyCalendarData(month: Date, groupFilter: string) {
         (g) => g.shift.startsAt,
       ),
     };
-  }, [state, currentUserId, month, groupId]);
+  }, [state, currentUserId, shown, groupId]);
 
   const listItems = useMemo<CalendarItem[]>(() => {
     const to = endOfDay(addDays(now, 30));
@@ -62,14 +63,6 @@ export function useMyCalendarData(month: Date, groupFilter: string) {
   return { shiftsByDay, eventsByDay, givenByDay, listItems };
 }
 
-export interface DayMark {
-  key: string;
-  color: string;
-  label: string;
-  /** Apagada: plantão em folga aprovada. */
-  muted?: boolean;
-}
-
 /** Um segmento por plantão (cor do grupo); o rótulo acessível vai no 1º segmento de cada grupo. */
 export function buildDayMarks(
   shifts: Shift[],
@@ -85,9 +78,12 @@ export function buildDayMarks(
     const n = active.filter((x) => x.groupId === g.id).length;
     const first = !seen.has(g.id);
     seen.add(g.id);
+    const { strong, soft, fg } = groupColorVars(g.color);
     marks.push({
       key: s.id,
-      color: groupColorVars(g.color).strong,
+      color: strong,
+      soft,
+      fg,
       label: first ? `${n} ${n === 1 ? 'plantão' : 'plantões'} na ${g.name}` : '',
       muted: s.status === 'day_off',
     });

@@ -19,8 +19,18 @@ import { formatMonth } from '@/lib/format';
 import { useMockStore } from '@/lib/mock/store';
 import { cn } from '@/lib/utils';
 
-/** `muted`: atividade apagada (ex.: plantão em folga aprovada). */
-type DayMark = { key: string; color: string; label: string; muted?: boolean };
+/** Uma atividade do dia. */
+export interface DayMark {
+  key: string;
+  /** Cor da barra (qualquer cor CSS). */
+  color: string;
+  label: string;
+  /** Atividade apagada (ex.: plantão em folga aprovada). */
+  muted?: boolean;
+  /** Fundo e texto do dia na visão do ano (`MiniMonth`). */
+  soft?: string;
+  fg?: string;
+}
 type MonthGridPart =
   'root' | 'header' | 'title' | 'weekdays' | 'weekday' | 'grid' | 'cell' | 'dayNumber' | 'content' | 'marks' | 'mark';
 

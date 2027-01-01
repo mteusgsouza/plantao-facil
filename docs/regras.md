@@ -94,7 +94,9 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **P-05** Conflito = sobreposição real de horário (não "mesmo dia"). Descanso mínimo (`minRestHours`) só gera aviso,
   não bloqueia. Em grupo real o **banco** confere a sobreposição ao aceitar uma troca ou um extra, olhando as regras da
   pessoa em TODOS os grupos **e escalas pessoais** (mais os plantões trocados e os extras aceitos); o cliente só antecipa o
-  aviso. Plantão de escala pessoal passado adiante (`given_away`, P-09) não conta.
+  aviso. Plantão de escala pessoal passado adiante (`given_away`, P-09) não conta. **Cadastrar ou mudar uma escala
+  pessoal nunca bloqueia por sobreposição**, só avisa (P-09); no assistente, só escala de grupo que bate com outro grupo
+  não salva.
 - **P-06** `originalUserId` nunca muda; `assignedUserId` é quem está com o plantão. Toda transferência fica em
   `Shift.history` (`swap`, `cover`, `undo`, `return`, `extra`, `leave`).
 - **P-07** Status contam para lotação/agenda só se `scheduled` ou `swapped`. Falta → `absent`, atestado →
@@ -152,9 +154,11 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   passado); (3) **visão de lista** do calendário, sem nada fixo: ela escolhe o plantão (ativos de hoje em diante), depois
   contato, dia (do mês do plantão escolhido), turno, início e duração. Trocas antigas sem recebido continuam exibidas e
   se desfazem (`undo_personal_swap`).
-  Sem aceite e sem antecedência mínima (T-05 não vale); `undo_personal_swap` volta tudo. **Sobreposição bloqueia**
-  (decisão do usuário, P-05): a escala pessoal não pode bater com plantão de grupo (`personal_check_overlap`, 120 dias) e
-  vice-versa (aceitar troca ou extra em grupo, V-08). Ao ser **aprovado num grupo**, o app avisa da sobreposição, pelo
+  Sem aceite e sem antecedência mínima (T-05 não vale); `undo_personal_swap` volta tudo. **Sobreposição no cadastro só
+  avisa** (decisão do usuário em 2027-01-01): criar ou mudar uma escala pessoal salva sempre, mesmo batendo com outra
+  pessoal ou com um grupo. Motivo: quem cadastrou errado, ou tem duas escalas, precisa conseguir corrigir o horário de uma
+  sem ser barrado pela outra. Continua bloqueando o plantão avulso: aceitar troca ou extra em grupo (V-08), marcar extra
+  pessoal e registrar troca pessoal (P-05). Ao ser **aprovado num grupo**, o app avisa da sobreposição, pelo
   nome da escala pessoal, e oferece "Encerrar escala pessoal" com um toque (nada automático); no assistente de escala de
   grupo, "Usar {escala pessoal}" preenche o rascunho. Onboarding: terceira opção **"Só minha escala"**. "Se a pessoa
   entrar num grupo, a escala dela vai ser a que definir no grupo; se estiver sozinha, a escala solo dela."
@@ -162,9 +166,10 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   escalas pessoais (ex.: outro hospital que não usa o app), e quem começou sozinho pode entrar ou criar grupos depois;
   as escalas de grupo e as pessoais convivem e são independentes. O onboarding **não é escolha exclusiva**: o texto diz
   "Você pode ter mais de uma escala. Comece por uma; depois adicione outras em Mais › Minhas escalas." (G-06 diz onde).
-  O termo **"Escala pessoal" fica** (o usuário quis manter), só com explicação melhor onde aparece. **Sobreposição
-  continua bloqueando** (P-05): o assistente mostra na revisão qual escala ou grupo bate e em quantos dias, e explica que
-  por isso não dá para salvar.
+  O termo **"Escala pessoal" fica** (o usuário quis manter), só com explicação melhor onde aparece. Na
+  revisão, o assistente mostra qual escala ou grupo bate e em quantos dias, e diz que dá para salvar e acertar depois em
+  Minhas escalas (`OverlapAlert`). **Cada visita ao assistente abre limpa** (2027-01-01): as escolhas feitas numa escala
+  nunca aparecem ao abrir outra; depois de salvar, voltar não reabre o assistente (A-26).
 
 ## Plantões emendados
 
@@ -442,6 +447,15 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   plantões negociáveis. Se a pessoa tem outro plantão no mesmo dia, a célula mostra só o dela (o apagado fica no
   painel). Privacidade (T-06): só aparece o que passa pela própria cadeia da pessoa (`lib/schedule/givenAway`).
 - **C-11** Férias (P-09; pedido do usuário em 2026-12-08): todo dia de um período de férias da pessoa tem fundo próprio na grade do mês do Meu calendário (token `--tone-vacation`, `data-vacation=start|middle|end|single` na célula, claro e escuro; fundo leve do tom + filete de 3px no topo, formando uma faixa contínua na semana, sem cantos arredondados — decisão do usuário em 2026-12-08), inclusive dias sem plantão; vence o fundo normal, não o dia selecionado. Legenda: "Férias". Painel do dia: "Férias de 10/12 a 24/12 · 15 dias" + "Dia de férias: não dá para marcar plantão.". **Férias bloqueiam plantão novo** (pedido do usuário em 2026-12-08: o período serve para a pessoa não marcar plantão nele): no dia de férias o painel esconde "Marcar extra", "Registrar troca" e "Quero fazer extra neste dia"; os diálogos de extra e de troca recusam dia de férias (`vacationBlockError`); o banco também recusa (gatilho `extra_shifts_personal_vacation` em `20261218000000_personal_vacation_guard.sql`, que cobre extra pessoal e plantão da troca). Vale o período da mesma escala ou o de todas. **Alterar férias** (pedido do usuário em 2026-12-08): o painel de um dia de férias tem "Alterar férias", e a lista "Férias já marcadas" do diálogo de férias abre o mesmo formulário: mudar o primeiro/último dia ou "Excluir férias" (vermelho, com confirmação: o período sai e as folgas dele voltam a ser plantão). Mudar as datas é uma transação só (`change_personal_vacation`, `20261219000000_personal_vacation_change.sql`): tira a folga dos plantões que saem, muda o período e dá folga nos que entram (`vacationChangePlan`); com as mesmas datas, salvar ainda dá folga nos plantões do período que estão sem (ex.: a escala mudou depois das férias). Mudar a escala pessoal já aplica as férias marcadas: os plantões novos que caem no período viram folga logo depois de salvar (`vacationGaps` em `savePersonalSchedule`; se falhar, o aviso diz que a escala foi salva e as férias não).
+- **C-12** Ano inteiro (pedido do usuário em 2027-01-01): o Meu calendário tem três visões, **Mês**, **Ano** e **Lista**. "Ano"
+  mostra os 12 meses pequenos de uma vez (2 colunas no celular, 4 no desktop; `calendar/MiniMonth`), com setas de ano em
+  ano (`MonthSwitcher unit="year"`), o total do ano e o de cada mês (a mesma conta de "Meu mês": folga, falta e atestado
+  não contam; `schedule/yearOverview`). Dia com plantão tem o fundo suave da cor da escala e a barra do rodapé (C-03);
+  folga aprovada fica só com a barra apagada; férias têm o fundo próprio (C-11); hoje é contornado (C-02). Compromissos
+  pessoais ficam fora: a visão é da escala. Os dias são pequenos demais para tocar (C-04), então **o mês inteiro é o
+  botão** e abre a visão Mês nele. O filtro de escala vale nas três visões.
+- **C-13** A prévia do assistente de escala mostra um calendário só, com setas para **qualquer mês** (`previewMonthShifts`).
+  A conferência de coincidências continua nos próximos dois meses, e o aviso diz isso.
 
 ## Arquitetura e processo
 
@@ -502,7 +516,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   `decide_join_request` (aprovar cria a regra a partir da escala do pedido; escala inválida de pedido antigo não
   impede a entrada) e `set_my_on_duty` (G-09). O jsonb do `PatternDraft` (camelCase) é validado no banco; sem
   `anchorStart` vale o início de hoje em America/Sao_Paulo. **Cada aparelho gera os plantões** das regras ativas com
-  `generateShifts` (ids `sh_<regra>_<yyyyMMddHH>`, janela do começo do mês anterior até hoje + 4 meses (A-12)) em `mergeRemote`
+  `generateShifts` (ids `sh_<regra>_<yyyyMMddHH>`, janela de A-12) em `mergeRemote`
   (`src/lib/groups/mergeSchedules.ts`): todos do grupo veem os plantões de todos. Extras
   continuam locais (a mesclagem preserva os `extra`); trocas vêm do banco (A-14); faltas, atestados e folgas, também (A-15). Regra desativada (trocada, ou gerente que deixou de fazer plantão) guarda `ended_at`: o app busca também as inativas com `ended_at` na janela de geração e gera só os plantões que **começam antes** dele (os passados ficam, os futuros somem, P-02); plantões da regra nova que se sobreponham a esses passados não são gerados. Os plantões só são gravados quando mudam de mãos (A-14). **Migração dos
   dados locais:** na primeira mesclagem, a regra ativa local de quem faz plantão num grupo real, sem regra nem pedido
@@ -514,16 +528,24 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   (`now()`; testes fixam com `setClock`, e `src/test/setup.ts` fixa em `SEED_NOW` = 2026-12-01 09:00). O `now` do store
   (`useNow`, `src/lib/useNow.ts`) atualiza a cada minuto e ao voltar o foco; no servidor e na hidratação vale um valor fixo
   (o Next 16 com `cacheComponents` proíbe `new Date()` ao pré-renderizar) e só passa ao relógio real quando `hydrated`;
-  telas que guardam mês/dia no estado inicial montam esse estado só depois de hidratar. Janela de geração dos plantões
-  (`schedule/window.ts`): início = começo do mês anterior ao de hoje; fim = max(hoje, âncora) + 4 meses. A consulta de
-  regras inativas usa `ended_at >= início da janela`. Os dados do seed (fixture de teste) têm datas fixas em torno de
+  telas que guardam mês/dia no estado inicial montam esse estado só depois de hidratar. **Dá para ver a escala em qualquer
+  mês, passado ou futuro** (pedido do usuário em 2027-01-01). O app abre com a janela padrão (`schedule/window.ts`: do
+  começo do mês anterior até max(hoje, âncora) + 4 meses) e a amplia conforme a pessoa navega. Toda tela que mostra um
+  período chama `useShiftRange(de, até)` (`mock/useShiftRange.ts`, regra em `mock/shiftRange.ts`): para a frente os
+  plantões são gerados na hora, sem limite e sem rede; para trás o snapshot é buscado de novo desde o começo daquele
+  **ano** (`fetchStart`), porque trocas, faltas, folgas, extras, compromissos e regras encerradas só existem no banco, e
+  nada é gerado antes do que foi buscado (`RemoteSnapshot.since`). Enquanto o ano antigo não chega, a tela avisa
+  (`RangeNotice`) em vez de parecer "sem plantões", e o CSV do relatório fica desligado. Férias (C-11) e o detalhe do
+  plantão (data no id) ampliam a janela do mesmo jeito. A janela ampliada vale só na memória: o aparelho guarda a padrão
+  (`toStored`). As consultas que crescem com o período são paginadas (`allRows`; o PostgREST corta em 1000 linhas sem
+  avisar). Pedidos e notificações continuam na janela padrão. Nada aparece antes do início da escala. Os dados do seed (fixture de teste) têm datas fixas em torno de
   `SEED_NOW` (nov/2026–fev/2027) e servem só de fixture dos testes (`src/test/`, Vitest): a UI nunca os carrega (A-21).
 - **A-13** Agenda pessoal na conta (Fase 4, `supabase/migrations/20261205020000_personal_events.sql`): `personal_events`
   (`id`, `user_id` = quem criou, `title` ≤ 120, `starts_at`, `ends_at` > início, `all_day`, `note` ≤ 500, `source`
   `manual`|`google`; a Fase 9 usa `google`, A-18) com RLS **só do dono** para ler, criar, editar e apagar (V-01): colega e gerente do
   mesmo grupo não veem nada. O app só grava as colunas de conteúdo (grant por coluna): `user_id` é o do token e `source` é
   sempre `manual`; desde a Fase 9 o app também só edita e apaga os `manual` (A-18). Nenhuma função `security definer` lê a tabela, e `group_people` continua sem tocá-la. O snapshot traz os
-  compromissos que terminam desde o começo do mês anterior (janela de A-12; sem limite no futuro) e `mergeRemote`
+  compromissos que terminam desde o começo da janela de A-12 (sem limite no futuro) e `mergeRemote`
   (`src/lib/agenda/personalEvents.ts`) troca os do usuário logado pelos do banco, de forma pura e idempotente; ficam os de
   outros usuários, os pendentes e os antigos ainda não enviados. Criar com sessão
   guarda no aparelho como `pending` (id uuid) e envia na hora; falha não perde nada (fica local e pendente, aviso discreto,
@@ -699,8 +721,7 @@ insert/update` na tabela do evento, que chama `notify_user`/`notify_managers`: n
   `end_personal_schedule`, `delete_personal_schedule`, `set_personal_day_off(p_shift, p_on)`,
   `register_personal_swap(p_shift, p_contact, p_note, p_received)` e `undo_personal_swap`; falta e atestado usam as RPCs
   já existentes. Helpers internos: `is_personal_group`, `personal_group_of` (mesmo erro para "não existe", "não é
-  pessoal" e "é de outra pessoa"), `personal_shift_lock`, `personal_check_overlap` (120 dias; erro desfaz a
-  transação). **Cliente:** `lib/personal/` (tipos, contatos, trocas), `groups/personalApi.ts`, `groups/mergePersonal.ts`,
+  pessoal" e "é de outra pessoa"), `personal_shift_lock` (`personal_check_overlap` saiu, A-26). **Cliente:** `lib/personal/` (tipos, contatos, trocas), `groups/personalApi.ts`, `groups/mergePersonal.ts`,
   `mock/remotePersonalActions.ts`, `schedule/personalOverlap.ts` (aviso ao ser aprovado num grupo), `components/personal/`
   (contatos, troca, aviso de sobreposição) e `views/calendar/PersonalShiftActions.tsx`. Testes:
   `supabase/tests/database/personal_schedule.test.sql` (pgTAP) e Vitest (`lib/personal`, `mergePersonal`).
@@ -731,6 +752,13 @@ hours?}`; sem horário usa `extra_slot_range`; dia de 60 dias atrás a um ano à
   `display-mode: standalone`) ou quando a pessoa toca em "Agora não"/"Entendi" ou recusa o pedido nativo (lembrado em
   `localStorage`). Regras puras em `src/lib/pwa/install.ts` (`installOffer`, `pickAppPrompt`, Vitest). O manifest ganhou
   `id: '/calendario'` explícito (o mesmo que o Chrome já calculava pelo `start_url`, então quem instalou não muda).
+- **A-26** Sobreposição liberada na escala pessoal (P-09; `supabase/migrations/20270101000000_personal_overlap_allowed.sql`,
+  pgTAP em `personal_schedule.test.sql`). `create_personal_schedule` e `set_personal_schedule` deixam de chamar
+  `personal_check_overlap`, que foi removida; `has_shift_overlap` não muda. **Cliente:** `computePreview` devolve
+  `overlaps` (o que bate) e `blocked` (só escala de grupo) e `OverlapAlert` mostra bloqueio ou aviso. **Assistente limpo:**
+  com `cacheComponents` o Next guarda a tela escondida com o estado dela (`<Activity>`), então `/escala/nova` reabria com
+  as escolhas da escala anterior; o assistente usa `key` com `bfcacheId` + parâmetros, e salvar navega com `replace`. E2e:
+  `07-editar-escala-pessoal`.
 
 ## Horizonte de melhorias
 
@@ -793,5 +821,7 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 | Service worker só de push, sem cache nem offline (A-05 antiga)                                                                                          | Push + offline seguro: só assets estáticos e página offline (A-05, H-03)                                                                                                                          | —         |
 | "Começar do zero" / "Carregar dados de exemplo" em Mais; grupos de exemplo e "Simular aceite/recusa"; rodapé "Mock · dados fictícios"; "Ver como" local | Nada de dado fictício em nenhum ambiente (A-21)                                                                                                                                                   | —         |
 | "Mais › Minha escala" (`/escala`) escondida numa linha de Mais, botão "Nova escala pessoal" e entrar/criar grupo só no `/onboarding` (G-06, G-04)       | Bloco "Minhas escalas" no topo de Mais, `/escala` = "Minhas escalas" e "Adicionar escala" com as três opções (G-06; decisão de 2026-12-08)                                                        | —         |
-| Para ter escala era preciso entrar num grupo (G-04, A-11)                                                                                               | Escalas pessoais sem grupo, várias e com nome; sobreposição com grupo bloqueia (P-09, A-22)                                                                                                       | —         |
+| Para ter escala era preciso entrar num grupo (G-04, A-11)                                                                                               | Escalas pessoais sem grupo, várias e com nome (P-09, A-22)                                                                                                                                        | —         |
+| Criar ou mudar escala pessoal era recusado se batesse com outra escala ou grupo (P-09, A-22)                                                            | Salva sempre e só avisa, para a pessoa poder corrigir o horário (P-09, A-26; pedido do usuário em 2027-01-01)                                                                                     | —         |
+| Plantões só do mês anterior até 4 meses à frente; prévia do assistente com dois meses fixos (A-12)                                                      | Qualquer mês, visão do ano inteiro e prévia que anda por todos os meses (A-12, C-12, C-13; pedido do usuário em 2027-01-01)                                                                       | —         |
 | Nome do usuário atual vinha do usuário de exemplo `u1` ("Mateus Lima (você)")                                                                           | Nome e foto do perfil real em todo lugar (A-21)                                                                                                                                                   | —         |

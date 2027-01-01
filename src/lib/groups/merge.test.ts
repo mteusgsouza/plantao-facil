@@ -360,3 +360,31 @@ describe('mergeRemote: notificações e preferências (A-17)', () => {
     expect(mergeRemote(base, snap({ notificationPrefs: null }), ME, NOW).prefs).toEqual(base.prefs);
   });
 });
+
+describe('mergeRemote: período aberto na tela (A-12)', () => {
+  const now = new Date(2027, 6, 15, 9);
+  const starts = (over: Partial<RemoteSnapshot>) =>
+    mergeRemote(createSeedState(), snap({ patterns: [rule()], ...over }), ME, now)
+      .shifts.filter((x) => x.scheduleId === 'pat-1')
+      .map((x) => x.startsAt)
+      .sort();
+
+  it('sem período, só a janela padrão (mês anterior a +4 meses)', () => {
+    const s = starts({});
+    expect(s[0].slice(0, 7)).toBe('2027-06');
+    expect(s.at(-1)!.slice(0, 7)).toBe('2027-11');
+  });
+
+  it('`until` gera os meses à frente; `since` gera os buscados, nunca antes da âncora', () => {
+    const s = starts({ since: '2026-01-01T03:00:00.000Z', until: '2029-02-01T03:00:00.000Z' });
+    expect(s[0]).toBe('2026-12-01T10:00:00.000Z');
+    expect(s.at(-1)!.slice(0, 7)).toBe('2029-01');
+    expect(new Set(s).size).toBe(s.length);
+  });
+
+  it('fechar o período volta à janela padrão, sem sobra', () => {
+    const wide = mergeRemote(createSeedState(), snap({ patterns: [rule()], until: '2029-02-01T03:00:00Z' }), ME, now);
+    const back = mergeRemote(wide, snap({ patterns: [rule()] }), ME, now);
+    expect(back.shifts).toEqual(mergeRemote(createSeedState(), snap({ patterns: [rule()] }), ME, now).shifts);
+  });
+});

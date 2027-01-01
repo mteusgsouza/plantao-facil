@@ -154,7 +154,7 @@ export function mergeRemote(state: MockState, snap: RemoteSnapshot, authUserId: 
       local: state.personalEvents,
       rows: snap.personalEvents,
       authUserId,
-      from: windowStart(now ?? clockNow()),
+      from: snap.since ? new Date(snap.since) : windowStart(now ?? clockNow()),
     }),
     patternRequests: [...state.patternRequests.filter((r) => !isRemote(r.groupId)), ...joins, ...changes],
     contacts: snap.personalContacts ? snap.personalContacts.map(toContact) : state.contacts,

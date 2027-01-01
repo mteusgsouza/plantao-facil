@@ -1,4 +1,4 @@
-import { addDays, format, startOfDay } from 'date-fns';
+import { addDays, format, isValid, parse, startOfDay } from 'date-fns';
 import type { Group, Period, SchedulePattern, Shift } from '../types';
 
 const HOUR = 3_600_000;
@@ -16,6 +16,13 @@ export function periodFor(start: Date, group: Pick<Group, 'dayStart' | 'nightSta
 
 export function shiftId(patternId: string, start: Date) {
   return `sh_${patternId}_${format(start, 'yyyyMMddHH')}`;
+}
+
+/** Dia e hora de início guardados no id (`sh_<regra>_<yyyyMMddHH>`); nada se o id for de outro tipo. */
+export function startOfShiftId(id: string): Date | undefined {
+  const stamp = /^sh_.+_(\d{10})$/.exec(id)?.[1];
+  const start = stamp ? parse(stamp, 'yyyyMMddHH', new Date(0)) : undefined;
+  return start && isValid(start) ? start : undefined;
 }
 
 /** Instante local do dia `day` as `time` ('HH:mm'). */

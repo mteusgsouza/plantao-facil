@@ -2,6 +2,7 @@
 
 import type { ComponentProps } from 'react';
 import { Info, Pencil } from 'lucide-react';
+import type { Group, SchedulePattern } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import type { PreviewResult } from './computePreview';
 import { SchedulePreview } from './SchedulePreview';
@@ -13,6 +14,8 @@ export interface StepReviewProps extends ComponentProps<'div'> {
   rows: ReviewRow[];
   onEdit: (step: StepId) => void;
   preview: PreviewResult | null;
+  group: Group;
+  pattern: SchedulePattern;
   now: Date;
   /** Nome do grupo cuja escala atual será substituída (se houver). */
   replacesIn?: string;
@@ -57,12 +60,14 @@ function PersonalOverlapNote({ overlap }: { overlap: PreviewResult['personalOver
   );
 }
 
-/** Passo final: resumo editável, prévia de dois meses e avisos de colisão. */
+/** Passo final: resumo editável, prévia de qualquer mês e avisos de colisão. */
 export function StepReview({
   summaryLine,
   rows,
   onEdit,
   preview,
+  group,
+  pattern,
   now,
   replacesIn,
   direct = true,
@@ -81,7 +86,7 @@ export function StepReview({
           ))}
         </ul>
       </div>
-      {preview ? <SchedulePreview preview={preview} now={now} /> : null}
+      {preview ? <SchedulePreview preview={preview} group={group} pattern={pattern} now={now} /> : null}
       {preview ? <PersonalOverlapNote overlap={preview.personalOverlap} /> : null}
       {replacesIn ? (
         <p className="flex items-start gap-2 text-sm text-muted-foreground">

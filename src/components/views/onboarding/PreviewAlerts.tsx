@@ -1,45 +1,52 @@
 'use client';
 
 import { useState, type ComponentProps } from 'react';
-import { Ban, CheckCircle2, ChevronDown, Info } from 'lucide-react';
+import { Ban, CheckCircle2, ChevronDown, Info, TriangleAlert } from 'lucide-react';
 import { whereLabel } from '@/lib/schedule/placeLabel';
 import { cn } from '@/lib/utils';
 import { conflictLine, type PreviewConflict } from './computePreview';
 import { doubleDayLabel, doubleSummaryText, type DoubleSummaryItem } from './doubleSummary';
 
-export interface BlockingAlertProps extends ComponentProps<'div'> {
-  blocking: PreviewConflict[];
+export interface OverlapAlertProps extends ComponentProps<'div'> {
+  overlaps: PreviewConflict[];
+  /** Impede salvar (escala de grupo); senão é só aviso (escala pessoal, P-09). */
+  blocked: boolean;
 }
 
-/** Sobreposição real com plantões existentes: bloqueia a confirmação. */
-export function BlockingAlert({ blocking, className, ...props }: BlockingAlertProps) {
-  const where = whereLabel(blocking.map((c) => ({ name: c.otherGroup ?? '', personal: c.otherPersonal })));
+/** Sobreposição real com plantões existentes: bloqueia a escala de grupo; na pessoal só avisa. */
+export function OverlapAlert({ overlaps, blocked, className, ...props }: OverlapAlertProps) {
+  const Icon = blocked ? Ban : TriangleAlert;
+  const where = whereLabel(overlaps.map((c) => ({ name: c.otherGroup ?? '', personal: c.otherPersonal })));
   return (
     <div
-      data-slot="blocking-alert"
-      role="alert"
+      data-slot="overlap-alert"
+      data-blocked={blocked ? '' : undefined}
+      role={blocked ? 'alert' : 'status'}
       {...props}
-      className={cn('tone-critical rounded-xl border p-3 text-sm', className)}
+      className={cn('rounded-xl border p-3 text-sm', blocked ? 'tone-critical' : 'tone-warn', className)}
     >
       <p className="flex items-start gap-2 font-semibold">
-        <Ban className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
         <span>
-          {blocking.length === 1 ? 'Em 1 dia' : `Em ${blocking.length} dias`} essa escala bate no mesmo horário de
+          {overlaps.length === 1 ? 'Em 1 dia' : `Em ${overlaps.length} dias`} essa escala bate no mesmo horário de
           plantões que você já tem {where}
         </span>
       </p>
       <p className="mt-1 pl-6">
-        O Meu Plantão não guarda dois plantões ao mesmo tempo, nem entre escalas diferentes (de grupo ou pessoais). Por
-        isso não dá para salvar assim.
+        {blocked
+          ? 'O Meu Plantão não guarda dois plantões de grupo no mesmo horário. Por isso não dá para salvar assim.'
+          : 'Dá para salvar mesmo assim e acertar depois em Minhas escalas. Até lá, esses dias ficam com dois plantões no calendário.'}
       </p>
       <ul className="mt-2 max-h-44 space-y-1 overflow-auto pl-6 num">
-        {blocking.map((c) => (
+        {overlaps.map((c) => (
           <li key={c.shift.id}>{conflictLine(c)}</li>
         ))}
       </ul>
-      <p className="mt-2 pl-6 font-medium">
-        Mude o horário no passo Turno (em “Outro horário”, ex.: 07h30) ou os dias da escala.
-      </p>
+      {blocked ? (
+        <p className="mt-2 pl-6 font-medium">
+          Mude o horário no passo Turno (em “Outro horário”, ex.: 07h30) ou os dias da escala.
+        </p>
+      ) : null}
     </div>
   );
 }

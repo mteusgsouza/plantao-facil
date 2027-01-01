@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { spDay } from './support/dates';
 import { createFreshUser, type FreshUser } from './support/newUser';
 
-/** Dia `n` dias depois de hoje em São Paulo, `yyyy-MM-dd` (para campos de data). */
-const spDay = (n: number) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(Date.now() + n * 86_400_000));
+/** Dia da troca: o dia livre seguinte ao plantão de amanhã; se já for outro mês, hoje (a troca é no mesmo mês). */
+const swapDay = () => (spDay(2).slice(0, 7) === spDay(1).slice(0, 7) ? spDay(2) : spDay(0));
 /** Nome do botão do dia no mês (ex.: "9 de dezembro"). */
 const spDayName = (n: number) =>
   new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'long' }).format(
@@ -25,6 +25,8 @@ test('usuário sem grupo cadastra escala pessoal, registra troca e folga', async
   user = await createFreshUser(browser, testInfo.project.use, 'Davi Solo');
   const page = user.page;
   const next = () => page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  // Espera o detalhe abrir: a lista do calendário também tem "Registrar troca" e some só depois da navegação.
+  const detail = page.getByRole('heading', { name: 'Detalhe do plantão' });
 
   // Onboarding: só a escala pessoal.
   await page.goto('/onboarding');
@@ -52,29 +54,32 @@ test('usuário sem grupo cadastra escala pessoal, registra troca e folga', async
   const shifts = page.locator('a[href^="/plantao/"]');
   await expect(shifts.first()).toBeVisible();
   await shifts.first().click();
+  await expect(detail).toBeVisible();
 
-  // Registrar troca com contato novo.
+  // Registrar troca com contato novo (sem contatos, o botão é "Cadastrar contato").
   await page.getByRole('button', { name: 'Registrar troca' }).click();
   const swap = page.getByRole('dialog', { name: 'Registrar troca' });
-  await swap.getByRole('button', { name: 'Novo contato' }).click();
+  await swap.getByRole('button', { name: 'Cadastrar contato' }).click();
   const contact = page.getByRole('dialog', { name: 'Novo contato' });
   await contact.getByLabel('Nome').fill('Marina Troca');
   await contact.getByRole('radiogroup', { name: 'Cor do contato' }).getByRole('radio').nth(1).click();
   await contact.getByRole('radiogroup', { name: 'Ícone' }).getByRole('radio').nth(1).click();
   await contact.getByRole('button', { name: 'Salvar contato' }).click();
+  await swap.getByLabel('Dia da troca').fill(swapDay());
   await swap.getByRole('button', { name: 'Registrar troca' }).click();
-  await expect(page.getByText('Você passou este plantão para Marina Troca')).toBeVisible();
+  await expect(page.getByText('Você trocou este plantão com Marina Troca')).toBeVisible();
 
   // Desfazer a troca.
   await page.getByRole('button', { name: 'Desfazer troca' }).click();
   await page.getByRole('dialog', { name: 'Desfazer troca?' }).getByRole('button', { name: 'Desfazer troca' }).click();
-  await expect(page.getByText('Você passou este plantão para')).toHaveCount(0);
+  await expect(page.getByText('Você trocou este plantão com')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Registrar troca' })).toBeVisible();
 
   // Folga em outro plantão.
   await page.goto('/calendario');
   await page.getByRole('radio', { name: 'Lista' }).click();
   await page.locator('a[href^="/plantao/"]').nth(1).click();
+  await expect(detail).toBeVisible();
   await page.getByRole('button', { name: 'Marcar folga' }).click();
   await expect(page.getByRole('button', { name: 'Desfazer folga' })).toBeVisible();
   await page.getByRole('button', { name: 'Desfazer folga' }).click();
@@ -86,12 +91,12 @@ test('usuário sem grupo cadastra escala pessoal, registra troca e folga', async
   await page.getByRole('button', { name: 'Marcar férias' }).click();
   const vacation = page.getByRole('dialog', { name: 'Marcar férias' });
   await vacation.getByLabel('Último dia').fill(spDay(10));
-  await vacation.getByRole('button', { name: /Marcar folga em [1-9]/ }).click();
+  await vacation.getByRole('button', { name: /Marcar \d+ dias de férias/ }).click();
   await expect(page.getByText('Férias marcadas')).toBeVisible();
   await page.getByRole('button', { name: 'Marcar férias' }).click();
   await vacation.getByLabel('Último dia').fill(spDay(10));
   await vacation.getByRole('button', { name: /Desfazer \d+ folgas? do período/ }).click();
-  await expect(page.getByText('Folgas desfeitas')).toBeVisible();
+  await expect(page.getByText('Férias desfeitas')).toBeVisible();
 
   // Painel do dia: ações do plantão pessoal e "Marcar extra" num dia livre; o extra sai com "Tirar extra".
   await page.goto('/calendario');
@@ -105,6 +110,7 @@ test('usuário sem grupo cadastra escala pessoal, registra troca e folga', async
   await page.goto('/calendario');
   await page.getByRole('radio', { name: 'Lista' }).click();
   await page.locator('a[href^="/plantao/rx_"]').first().click();
+  await expect(detail).toBeVisible();
   await page.getByRole('button', { name: 'Tirar extra' }).click();
   await page.getByRole('dialog', { name: 'Tirar este extra?' }).getByRole('button', { name: 'Tirar extra' }).click();
   await expect(page.getByText('Extra tirado')).toBeVisible();
@@ -112,9 +118,7 @@ test('usuário sem grupo cadastra escala pessoal, registra troca e folga', async
   // Grupo: sem a escala pessoal, sem rolagem horizontal.
   await page.goto('/grupo');
   await expect(page.getByText('Você não participa de nenhum grupo')).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: /Entrar com código/ }).or(page.getByText('Entrar com código')),
-  ).toBeVisible();
+  await expect(page.getByRole('main').getByText('Adicionar escala')).toBeVisible();
   await expect(page.getByText('Hospital e2e')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });

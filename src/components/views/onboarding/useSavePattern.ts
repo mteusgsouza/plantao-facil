@@ -46,7 +46,8 @@ export function useSavePattern(i: SavePatternInput) {
     if (error || !r.groupId) return void toast.error(error ?? 'Não foi possível salvar a escala.');
     const { title, description } = savedToast({ direct: true, personal: true, join: false, label, groupName: '' });
     toast.success(title, { description });
-    router.push(i.fromOnboarding ? '/calendario' : '/escala');
+    // `replace`: voltar não reabre o assistente já salvo (salvar de novo criaria outra escala).
+    router.replace(i.fromOnboarding ? '/calendario' : '/escala');
   };
 
   const saveTeam = async (grp: Group, pattern: PatternDraft, label: string) => {
@@ -67,7 +68,7 @@ export function useSavePattern(i: SavePatternInput) {
       managerName: managersOfGroup(store.state, grp.id)[0]?.name,
     });
     toast.success(title, { description });
-    router.push(join ? '/calendario' : '/escala');
+    router.replace(join ? '/calendario' : '/escala');
   };
 
   const save = () => {

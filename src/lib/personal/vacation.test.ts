@@ -3,6 +3,8 @@ import { createEmptyState } from '../mock/emptyState';
 import type { MockState, Shift } from '../types';
 import {
   VACATION_MAX_DAYS,
+  lastVacationDay,
+  vacationSpan,
   vacationDayCount,
   swapDialogError,
   vacationBlockError,
@@ -186,5 +188,23 @@ describe('vacationGaps', () => {
     };
     expect(vacationGaps(s, 'u1', 'gp', NOW)).toEqual([{ vacation: s.vacations[0], onIds: ['a', 'c'] }]);
     expect(vacationGaps(s, 'u1', 'gp2', NOW).map((g) => g.vacation.id)).toEqual(['v', 'w']);
+  });
+});
+
+describe('dias que precisam de plantões gerados (A-12)', () => {
+  it('lastVacationDay é o dia seguinte ao último das férias mais distantes', () => {
+    expect(lastVacationDay([])).toBeUndefined();
+    const v = [
+      { id: 'a', from: '2027-07-01', to: '2027-07-30' },
+      { id: 'b', from: '2027-01-01', to: '2027-01-10' },
+    ];
+    expect(lastVacationDay(v)).toEqual(new Date(2027, 6, 31));
+  });
+  it('vacationSpan usa o intervalo válido, ou só hoje', () => {
+    expect(vacationSpan({ from: '2027-07-01', to: '2027-07-30' }, NOW)).toEqual([
+      new Date(2027, 6, 1),
+      new Date(2027, 6, 30),
+    ]);
+    expect(vacationSpan({ from: '2027-07-01', to: '' }, NOW)).toEqual([NOW, NOW]);
   });
 });

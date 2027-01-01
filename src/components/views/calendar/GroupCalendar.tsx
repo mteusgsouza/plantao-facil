@@ -1,6 +1,6 @@
 'use client';
 
-import { addDays, addWeeks, format, startOfMonth, startOfWeek } from 'date-fns';
+import { addDays, addWeeks, endOfMonth, format, startOfMonth, startOfWeek } from 'date-fns';
 import { Users } from 'lucide-react';
 import { useState } from 'react';
 import { MonthGrid } from '@/components/calendar/MonthGrid';
@@ -8,10 +8,12 @@ import { AddScheduleButton } from '@/components/common/AddScheduleButton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { InviteDialog } from '@/components/common/InviteDialog';
 import { PageHeader } from '@/components/common/PageHeader';
+import { RangeNotice } from '@/components/common/RangeNotice';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { formatDayLong } from '@/lib/format';
 import { groupById, teamGroupsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { useShiftRange } from '@/lib/mock/useShiftRange';
 import { DayRoster } from './DayRoster';
 import { GroupMonthCell } from './GroupMonthCell';
 import { GroupNav } from './GroupNav';
@@ -29,6 +31,13 @@ export function GroupCalendar(props: React.ComponentProps<'div'>) {
   return hydrated ? <GroupCalendarBody {...props} /> : <ViewSkeleton rows={4} />;
 }
 
+/** Primeiro e último dia da visão aberta. */
+function shownDays(view: View, at: { selected: Date; weekStart: Date; month: Date }): [Date, Date] {
+  if (view === 'day') return [at.selected, at.selected];
+  if (view === 'week') return [at.weekStart, addDays(at.weekStart, 6)];
+  return [at.month, endOfMonth(at.month)];
+}
+
 function GroupCalendarBody({ className, ...props }: React.ComponentProps<'div'>) {
   const { state, now, currentUserId, viewAs, activeGroupId, setActiveGroupId } = useMockStore();
   const [view, setView] = useState<View>('week');
@@ -36,6 +45,7 @@ function GroupCalendarBody({ className, ...props }: React.ComponentProps<'div'>)
   const [month, setMonth] = useState(() => startOfMonth(now));
   const [selected, setSelected] = useState<Date>(() => now);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const status = useShiftRange(...shownDays(view, { selected, weekStart, month }));
 
   const groups = teamGroupsForUser(state, currentUserId);
   const group = groupById(state, activeGroupId) ?? groups[0];
@@ -88,6 +98,7 @@ function GroupCalendarBody({ className, ...props }: React.ComponentProps<'div'>)
           ) : null}
         </div>
 
+        <RangeNotice status={status} />
         {view === 'day' ? (
           <>
             <GroupNav

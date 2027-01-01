@@ -1,16 +1,18 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { addMonths, startOfMonth } from 'date-fns';
+import { addMonths, endOfMonth, startOfMonth } from 'date-fns';
 import { ChevronLeft, ChevronRight, Download, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ManagerGate } from '@/components/common/ManagerGate';
 import { PageHeader } from '@/components/common/PageHeader';
+import { RangeNotice } from '@/components/common/RangeNotice';
 import { Button } from '@/components/ui/button';
 import { formatMonth } from '@/lib/format';
 import { dutyMembersOfGroup, groupById, monthlyStats } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { useShiftRange } from '@/lib/mock/useShiftRange';
 import { downloadCsv } from '@/lib/download';
 import { ReportCards } from './ReportCards';
 import { ReportTable } from './ReportTable';
@@ -28,6 +30,7 @@ function useReport(groupId: string) {
   const { state, now } = useMockStore();
   const [month, setMonth] = useState(() => startOfMonth(now));
   const [sort, setSort] = useState<SortState>({ key: 'name', dir: 'asc' });
+  const status = useShiftRange(month, endOfMonth(month));
 
   const rows = useMemo(() => {
     const list = dutyMembersOfGroup(state, groupId).map(({ user }): ReportRow => {
@@ -42,13 +45,13 @@ function useReport(groupId: string) {
     setSort((s) =>
       s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' ? 'asc' : 'desc' },
     );
-  return { month, setMonth, sort, setSort, toggleSort, rows, totals };
+  return { month, setMonth, status, sort, setSort, toggleSort, rows, totals };
 }
 
 function Body({ groupId }: { groupId: string }) {
   const { state } = useMockStore();
   const group = groupById(state, groupId)!;
-  const { month, setMonth, sort, setSort, toggleSort, rows, totals } = useReport(groupId);
+  const { month, setMonth, status, sort, setSort, toggleSort, rows, totals } = useReport(groupId);
 
   const exportCsv = () => {
     downloadCsv(buildCsv(rows), csvFileName(group.name, month));
@@ -61,7 +64,7 @@ function Body({ groupId }: { groupId: string }) {
         title="Relatório"
         subtitle={group.name}
         action={
-          <Button className="h-11" onClick={exportCsv} disabled={rows.length === 0}>
+          <Button className="h-11" onClick={exportCsv} disabled={rows.length === 0 || status !== 'ready'}>
             <Download /> <span className="hidden sm:inline">Exportar</span> CSV
           </Button>
         }
@@ -86,6 +89,7 @@ function Body({ groupId }: { groupId: string }) {
         </Button>
       </div>
 
+      <RangeNotice status={status} className="mb-3" />
       {rows.length === 0 ? (
         <EmptyState icon={FileText} title="Sem membros" description="Este grupo ainda não tem membros." />
       ) : (
