@@ -52,8 +52,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   12,2:1), `--accent` = âmbar bem suave com texto marinho (10,8:1), anel de foco marinho médio (5,6:1). **Escuro:**
   `--primary`, `--brand` = âmbar com texto marinho (6,8:1; âmbar sobre o fundo 10,7:1), anel âmbar, fundos com leve
   tom marinho. Tudo por tokens em `globals.css`; os únicos hex ficam em `src/lib/ui/theme.ts` (`theme_color`: marinho
-  `#24306e` no claro, `#0b0f1a` no escuro = `--background`) e em `public/offline.html` (estático). Pares de texto novos
-  ≥ 4,5:1 (AA). Cores semânticas de turno/status (`tone-*`, `--grp-*`) não mudaram.
+  `#24306e` no claro, `#0b0f1a` no escuro = `--background`) e em `public/offline.html` e
+  `supabase/templates/*.html` (estáticos). Pares de texto novos ≥ 4,5:1 (AA). Cores semânticas de turno/status (`tone-*`, `--grp-*`) não mudaram.
 - **M-06** "Escala" continua sendo usado quando significa escala de plantão (aba do menu, "Escala do grupo",
   onboarding). Só a marca mudou.
 
@@ -398,8 +398,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   em `https://meu-plantao.mateusgsouza.com.br/…`, sem login (fora de `PROTECTED_PREFIXES`), estáticas, linkadas na
   landing, no login e em Mais. São exigidas pela verificação da marca no Google OAuth. Contato e data ficam em
   `views/legal/legalInfo.ts`. Descrevem os dois logins (A-27): com Google (nome, e-mail, foto) e com e-mail e senha
-  (e-mail, senha só como hash no Supabase, nome informado), e o serviço de envio de e-mails como operador (genérico, o
-  provedor não é citado). **Devem ser revisadas no mesmo commit** sempre que mudar o que o app coleta ou os
+  (e-mail, senha só como hash no Supabase, nome informado), e o Resend como operador do envio de e-mails. **Devem ser revisadas no mesmo commit** sempre que mudar o que o app coleta ou os
   escopos do Google (ex.: a integração com o Google Agenda, V-05 e A-18, já está descrita; a escala pessoal e os contatos
   pessoais, P-09 e V-08, também). Texto sem
   revisão jurídica. O usuário autorizou (2026-12-01) ajustar regras, Termos e Política sempre que uma mudança exigir,
@@ -831,6 +830,9 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
   - **Código em vez de link:** os e-mails (`supabase/templates/`) trazem um código de 6 números (`{{ .Token }}`)
     digitado no app. O app é PWA instalado: um link abriria em outro navegador e a sessão se perderia. Nova senha:
     código, depois `updateUser`; aceito o código, uma falha na senha repete só a senha. "Reenviar código" espera 60 s.
+  - **Visual dos e-mails** (pedido do usuário em 2027-01-01): em pt-BR, com a logo, as cores da marca (M-05) e o código
+    em destaque; sem link nem botão. Layout em tabela com estilo embutido, porque leitores de e-mail ignoram CSS
+    moderno. A logo é o `icon-192.png` do site publicado.
   - **Confirmação de e-mail sempre ligada:** o Supabase junta contas pelo e-mail verificado; sem confirmação, alguém
     cadastraria o e-mail de outra pessoa e teria acesso quando ela entrasse com o Google.
   - **Senha regravada após o código do cadastro:** repetir o cadastro de um e-mail não confirmado não troca a senha no

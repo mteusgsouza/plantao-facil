@@ -1,9 +1,100 @@
 <!doctype html>
 <html lang="pt-BR">
-  <body style="font-family: Arial, sans-serif; color: #111827">
-    <p>Seu código para confirmar o e-mail no <strong>Meu Plantão</strong>:</p>
-    <p style="font-size: 32px; font-weight: bold; letter-spacing: 8px">{{ .Token }}</p>
-    <p>Digite o código no app. Ele vale por pouco tempo.</p>
-    <p style="color: #6b7280">Se não foi você que pediu, ignore este e-mail.</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>Confirme seu e-mail</title>
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #eef2ff">
+    <div style="display: none; max-height: 0; overflow: hidden; opacity: 0">
+      Seu código é {{ .Token }}. Ele vale por 1 hora.
+    </div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#eef2ff">
+      <tr>
+        <td align="center" style="padding: 32px 16px">
+          <table
+            role="presentation"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            bgcolor="#ffffff"
+            style="max-width: 480px; border-radius: 16px; overflow: hidden; font-family: Arial, Helvetica, sans-serif"
+          >
+            <tr>
+              <td width="50%" height="6" bgcolor="#ffb347" style="font-size: 0; line-height: 0">&nbsp;</td>
+              <td width="50%" height="6" bgcolor="#24306e" style="font-size: 0; line-height: 0">&nbsp;</td>
+            </tr>
+            <tr>
+              <td colspan="2" align="center" style="padding: 32px 24px 0">
+                <img
+                  src="https://meu-plantao.mateusgsouza.com.br/icon-192.png"
+                  width="64"
+                  height="64"
+                  alt=""
+                  style="display: block; border: 0; border-radius: 14px"
+                />
+                <p style="margin: 12px 0 0; font-size: 18px; font-weight: bold; color: #24306e">Meu Plantão</p>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" align="center" style="padding: 24px 24px 0">
+                <h1 style="margin: 0; font-size: 24px; line-height: 30px; color: #111827">Confirme seu e-mail</h1>
+                <p style="margin: 8px 0 0; font-size: 16px; line-height: 24px; color: #374151">
+                  Digite este código no app para terminar seu cadastro.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" align="center" style="padding: 24px 24px 0">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td
+                      align="center"
+                      bgcolor="#eef2ff"
+                      style="
+                        padding: 20px 8px 20px 16px;
+                        border-radius: 12px;
+                        font-size: 36px;
+                        line-height: 40px;
+                        font-weight: bold;
+                        letter-spacing: 8px;
+                        color: #24306e;
+                      "
+                    >
+                      {{ .Token }}
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin: 12px 0 0; font-size: 14px; line-height: 20px; color: #4b5563">
+                  O código vale por 1 hora.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" align="center" style="padding: 24px 24px 32px">
+                <p style="margin: 0; font-size: 13px; line-height: 20px; color: #4b5563">
+                  Não passe este código para ninguém. Se não foi você que pediu, ignore este e-mail.
+                </p>
+              </td>
+            </tr>
+          </table>
+          <p
+            style="
+              margin: 16px 0 0;
+              font-family: Arial, Helvetica, sans-serif;
+              font-size: 12px;
+              line-height: 18px;
+              color: #4b5563;
+            "
+          >
+            Meu Plantão: seus plantões, trocas e folgas num lugar só.
+          </p>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>

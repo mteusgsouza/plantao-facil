@@ -240,14 +240,15 @@ http://127.0.0.1:54324 (Mailpit). Depois de mudar `config.jsonc`, rode `npx supa
 Faça tudo isto **antes** de publicar o código. O `supabase/config.jsonc` vale só para o banco local: em produção as
 opções ficam no painel do Supabase.
 
-1. **SMTP próprio** (Project Settings › Authentication › SMTP Settings): escolha um serviço de envio de e-mails e
+1. **SMTP próprio** (Authentication › Emails › SMTP Settings): escolha um serviço de envio de e-mails e
    cadastre servidor, usuário, senha e remetente. O envio padrão do Supabase só entrega para a equipe do projeto, 2 por
    hora.
-2. **Templates** (Authentication › Emails): em "Confirm signup" e "Reset password", cole o assunto (em
-   `supabase/config.jsonc`) e o conteúdo de `supabase/templates/confirmation.html` e `recovery.html`. Os dois precisam
-   mostrar `{{ .Token }}` e não ter link.
+2. **Templates** (Authentication › Emails › Templates; o painel só libera a edição depois do SMTP próprio): em "Confirm
+   signup" e "Reset password", cole o assunto (em `supabase/config.jsonc`) e o conteúdo de
+   `supabase/templates/confirmation.html` e `recovery.html`. Os dois precisam mostrar `{{ .Token }}` e não ter link.
 3. **Provedor Email** (Authentication › Sign In / Providers › Email): ligado, com **"Confirm email" ligado**, senha
-   mínima **8** e código (Email OTP) de **6** dígitos. Deixe "Require current password" desligado.
+   mínima **8** e código (Email OTP) de **6** dígitos, com validade de **3600** segundos (os e-mails dizem
+   1 hora). Deixe "Require current password" desligado.
 4. **"Confirm phone" ligado** (Authentication › Sign In / Providers › Phone), mesmo com o login por celular desligado:
    sem ele, o cadastro revela se um e-mail já tem conta.
 5. **Manual linking** ligado (Authentication › Sign In / Providers): sem ele, quem usa e-mail não conecta o Google

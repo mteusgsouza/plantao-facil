@@ -149,7 +149,7 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           <li>Supabase: banco de dados e autenticação.</li>
           <li>Vercel: hospedagem do site.</li>
           <li>Google: login (se você escolher entrar com o Google) e, se você ativar, Google Agenda.</li>
-          <li>Serviço de envio de e-mails, para os códigos de confirmação e de nova senha.</li>
+          <li>Resend: envio dos e-mails com os códigos de confirmação e de nova senha.</li>
           <li>
             Serviço de push do seu navegador (Google, Apple ou Mozilla, conforme o navegador), só se você ativar os
             avisos no aparelho: ele entrega o aviso ao seu aparelho.
