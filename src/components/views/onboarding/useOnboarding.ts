@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useSearchParams } from 'next/navigation';
-import { withProfile } from '@/lib/auth/profile';
+import { withProfile, type Profile } from '@/lib/auth/profile';
 import { updateMyProfile, useAuthProfile } from '@/lib/auth/useAuthProfile';
 import { nowIso } from '@/lib/clock';
 import { userById } from '@/lib/mock/selectors';
@@ -40,41 +40,57 @@ export const INITIAL_GROUP: GroupForm = {
   onDuty: false,
 };
 
+/** A foto só vem do Google: com ela, o nome salvo veio de lá. */
+const nameSource = (profile: Profile | null): 'none' | 'google' | 'saved' =>
+  !profile?.full_name?.trim() ? 'none' : profile.avatar_url ? 'google' : 'saved';
+
 const isGroupReady = (f: GroupForm, found: boolean) =>
   f.mode === 'personal' ? true : f.mode === 'join' ? found : f.name.trim().length > 0;
 
 /** Estado do onboarding (4 passos) e o grupo que a pessoa encontra pelo convite (`?code=` já vem preenchido). */
 export function useOnboarding() {
-  const { state, hydrated, currentUserId, createGroup } = useMockStore();
+  const { state, hydrated, currentUserId, createGroup, refreshRemote } = useMockStore();
   const [step, setStep] = useState(0);
   const [name, setName] = useState<string | null>(null);
   const params = useSearchParams();
   const [form, setForm] = useState<GroupForm>(() => ({ ...INITIAL_GROUP, code: params.get('code') ?? '' }));
   const { busy: creating, run } = useBusy();
+  const { busy: savingName, run: runSave } = useBusy();
   const [notif, setNotif] = useState(true);
   const [createdGroupId, setCreatedGroupId] = useState<string | null>(null);
 
-  const { profile } = useAuthProfile();
-  // Nome, e-mail e foto do Google (perfil real).
+  const { profile, loading: loadingProfile } = useAuthProfile();
+  // Nome, e-mail e foto do perfil real.
   const me = withProfile(userById(state, currentUserId), profile);
   const lookup = useInviteLookup(form.code);
 
   const advance = () => setStep((s) => Math.min(ONBOARDING_STEPS.length - 1, s + 1));
   // Link de convite (`?code=`, G-08) com grupo achado: o passo do grupo é pulado (já é "entrar neste grupo").
   const invited = !!params.get('code') && form.mode === 'join' && lookup.status === 'found';
-  /** No passo 1, grava no perfil o nome que a pessoa confirmou (se mudou). */
+  const leaveProfileStep = () => (invited ? setStep(GROUP_STEP + 1) : advance());
+  /** No passo 1, grava no perfil o nome que a pessoa confirmou (se mudou); só segue se gravou. */
   const next = () => {
+    if (step !== 0) return advance();
     const typed = name?.trim();
-    if (step === 0 && profile && typed && typed !== profile.full_name)
-      void updateMyProfile(profile.id, { full_name: typed });
-    if (step === 0 && invited) return setStep(GROUP_STEP + 1);
-    advance();
+    if (!profile || !typed || typed === profile.full_name) return leaveProfileStep();
+    void runSave(async () => {
+      const saved = await updateMyProfile(profile.id, { full_name: typed });
+      if (!saved.ok) {
+        toast.error('Não foi possível salvar seu nome. Tente de novo.');
+        return;
+      }
+      void refreshRemote();
+      leaveProfileStep();
+    });
   };
 
   return {
-    hydrated,
+    // Espera o perfil para o campo do nome não aparecer vazio e se preencher sozinho.
+    hydrated: hydrated && !loadingProfile,
     step,
     me,
+    nameSource: nameSource(profile),
+    savingName,
     shownName: name ?? me?.name ?? '',
     setName,
     form,

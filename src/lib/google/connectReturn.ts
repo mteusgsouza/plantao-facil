@@ -18,3 +18,9 @@ export function decideConnect(args: {
   if (args.previousUserId !== args.userId) return 'other-account';
   return args.refreshToken ? 'save' : 'no-token';
 }
+
+/** O Google ou o Supabase devolveram a pessoa sem `code`: o `?google=` que as Preferências mostram. */
+export function connectErrorResult(params: URLSearchParams): 'em-uso' | 'negado' | 'erro-google' {
+  if (params.get('error_code') === 'identity_already_exists') return 'em-uso';
+  return params.get('error') === 'access_denied' ? 'negado' : 'erro-google';
+}

@@ -24,7 +24,7 @@ export function LandingCta({ className, classNames, ...props }: LandingCtaProps)
         >
           Sua equipe organizada a partir de hoje
         </h2>
-        <p className="text-muted-foreground">Entre com Google e tenha sua escala no calendário em minutos.</p>
+        <p className="text-muted-foreground">Crie sua conta e tenha sua escala no calendário em minutos.</p>
         <LandingCtaButton />
       </div>
     </section>

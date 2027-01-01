@@ -8,8 +8,8 @@ export const TERMS_SECTIONS: LegalSection[] = [
     title: 'Aceitação',
     body: (
       <p>
-        Ao entrar no {APP_NAME} com sua conta Google, você declara que leu e concorda com estes termos e com a{' '}
-        <Link href={PRIVACY_PATH}>Política de Privacidade</Link>. Se não concordar, não use o app.
+        Ao entrar no {APP_NAME}, com o Google ou com e-mail e senha, você declara que leu e concorda com estes termos e
+        com a <Link href={PRIVACY_PATH}>Política de Privacidade</Link>. Se não concordar, não use o app.
       </p>
     ),
   },
@@ -29,11 +29,11 @@ export const TERMS_SECTIONS: LegalSection[] = [
     title: 'Sua conta',
     body: (
       <ul>
-        <li>O login é feito com sua conta Google.</li>
+        <li>O login é feito com sua conta Google ou com e-mail e senha.</li>
         <li>Você precisa ter 18 anos ou mais.</li>
         <li>
-          Você é responsável pelos dados que insere e por manter o acesso à sua conta Google seguro. Avise-nos se
-          suspeitar de uso indevido.
+          Você é responsável pelos dados que insere e por manter seu acesso seguro: a conta Google ou a senha. Não
+          compartilhe a senha nem os códigos recebidos por e-mail. Avise-nos se suspeitar de uso indevido.
         </li>
       </ul>
     ),

@@ -34,6 +34,7 @@ function FieldNote({
     <p
       id={id}
       data-slot={error ? 'form-field-error' : 'form-field-hint'}
+      role={error ? 'alert' : undefined}
       className={cn(
         'text-xs',
         error ? 'text-destructive' : 'text-muted-foreground',

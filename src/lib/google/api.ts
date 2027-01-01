@@ -1,3 +1,4 @@
+import { connectMethod } from '../auth/identities';
 import { supabaseBrowser } from '../supabase/client';
 import { connectOAuthOptions, GOOGLE_COLUMNS, type GoogleIntegrationRow } from './integration';
 
@@ -17,9 +18,17 @@ export async function fetchGoogleIntegration(): Promise<GoogleIntegrationRow | n
   return data ?? null;
 }
 
-/** Abre o consentimento do Google com o escopo de leitura da agenda; volta em `/auth/callback?connect=google_calendar`. */
+/**
+ * Abre o consentimento do Google com o escopo de leitura da agenda; volta em `/auth/callback?connect=google_calendar`.
+ * Conta sem Google (e-mail e senha) usa `linkIdentity`: `signInWithOAuth` trocaria de usuário (A-27).
+ */
 export async function connectGoogle(email?: string | null) {
-  return supabaseBrowser().auth.signInWithOAuth(connectOAuthOptions({ origin: window.location.origin, email }));
+  const auth = supabaseBrowser().auth;
+  const { data, error } = await auth.getUser();
+  if (error) return { error };
+  const method = connectMethod(data.user?.identities, email);
+  const options = connectOAuthOptions({ origin: window.location.origin, email: method.loginHint });
+  return method.kind === 'link' ? auth.linkIdentity(options) : auth.signInWithOAuth(options);
 }
 
 /** Sincroniza agora (Edge Function com o JWT do usuário). */

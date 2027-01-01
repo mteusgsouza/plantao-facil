@@ -109,7 +109,7 @@ export const MANAGER_BENEFITS: LandingItem[] = [
 ];
 
 export const STEPS = [
-  { title: 'Entre com sua conta Google', text: 'Sem criar senha nem preencher cadastro.' },
+  { title: 'Crie sua conta', text: 'Entre com o Google, sem criar senha, ou com e-mail e senha.' },
   { title: 'Conte como é sua escala', text: 'O app preenche seu calendário dos próximos meses.' },
   {
     title: 'Crie seu grupo, aceite um convite ou use sozinho',

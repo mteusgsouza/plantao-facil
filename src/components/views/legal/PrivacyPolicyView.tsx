@@ -16,8 +16,8 @@ export function PrivacyPolicyView(props: Omit<ComponentProps<typeof LegalPage>, 
       summary={
         <>
           <p>
-            Você entra com a sua conta Google e nós guardamos só o que o app precisa para organizar plantões, trocas,
-            folgas e extras com o seu grupo.
+            Você entra com o Google ou com e-mail e senha, e nós guardamos só o que o app precisa para organizar
+            plantões, trocas, folgas e extras com o seu grupo.
           </p>
           <p>
             Não vendemos seus dados, não mostramos anúncios e não usamos suas informações para treinar inteligência

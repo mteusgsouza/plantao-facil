@@ -15,8 +15,9 @@ export const PRIVACY_GOOGLE_SECTION: LegalSection = {
       </p>
       <ul>
         <li>
-          <code>openid</code>, <code>email</code> e <code>profile</code> (sempre, no login): permitem identificar você e
-          receber seu nome, e-mail e foto de perfil. Não dão acesso a nenhum outro dado da sua conta.
+          <code>openid</code>, <code>email</code> e <code>profile</code> (quando você entra com o Google ou conecta a
+          agenda): permitem identificar você e receber seu nome, e-mail e foto de perfil. Não dão acesso a nenhum outro
+          dado da sua conta.
         </li>
         <li>
           <code>https://www.googleapis.com/auth/calendar.events.readonly</code> (só se você ligar a integração com o
@@ -28,6 +29,11 @@ export const PRIVACY_GOOGLE_SECTION: LegalSection = {
         </li>
       </ul>
       <p>O escopo de agenda é pedido só quando você toca em “Conectar com o Google” em Preferências, nunca no login.</p>
+      <p>
+        Se você usa e-mail e senha e conecta a agenda, a conta Google escolhida fica ligada à sua conta do {APP_NAME} e
+        também passa a servir para entrar. Desligar a integração apaga os eventos e a credencial da agenda; para
+        desfazer a ligação de login, escreva para <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>.
+      </p>
 
       <h3>Como usamos</h3>
       <ul>

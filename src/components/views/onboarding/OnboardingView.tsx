@@ -28,6 +28,7 @@ function StepContent({ o }: { o: Onboarding }) {
           name={o.shownName}
           onNameChange={o.setName}
           invitedTo={o.invited ? o.invite?.groupName : undefined}
+          nameSource={o.nameSource}
         />
       );
     case 1:
@@ -80,7 +81,8 @@ function OnboardingContent() {
         step={o.step}
         lastStep={ONBOARDING_STEPS.length - 1}
         groupReady={o.groupReady}
-        busy={o.creating}
+        busy={o.creating || o.savingName}
+        nameMissing={!o.shownName.trim()}
         mode={o.form.mode}
         managerOnly={o.managerOnly}
         onInviteTeam={() => {

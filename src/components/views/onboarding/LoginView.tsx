@@ -3,9 +3,8 @@ import type { ComponentProps } from 'react';
 import { AnimatedBackdrop } from '@/components/common/AnimatedBackdrop';
 import { BrandOrbit } from '@/components/common/BrandOrbit';
 import { cn } from '@/lib/utils';
-import { GoogleButton } from './GoogleButton';
-import { LoginError } from './LoginError';
 import { LoginFeatures } from './LoginFeatures';
+import { SignInPanel } from './SignInPanel';
 
 const LINK = 'font-medium text-foreground underline underline-offset-4';
 
@@ -22,7 +21,8 @@ function BrandSide() {
           Seus plantões, trocas e folgas num lugar só
         </h1>
       </div>
-      <LoginFeatures className="w-full max-w-xs" />
+      {/* No celular saem de cena nas telas de e-mail, para o formulário ficar à vista. */}
+      <LoginFeatures className="w-full max-w-xs max-md:group-has-[[data-screen]:not([data-screen=start])]/login:hidden" />
     </section>
   );
 }
@@ -47,11 +47,7 @@ function SignInSide() {
           <h2 className="font-display text-3xl font-bold tracking-tight">Boas-vindas</h2>
           <p className="text-muted-foreground">Entre para ver sua escala, pedir trocas e acompanhar o seu grupo.</p>
         </div>
-        <div className="space-y-3">
-          <LoginError />
-          <GoogleButton>Entrar com Google</GoogleButton>
-          <p className="text-center text-xs text-muted-foreground">Sem senha. Usamos só seu nome, e-mail e foto.</p>
-        </div>
+        <SignInPanel />
         <p className="text-center text-xs text-balance text-muted-foreground">
           Ao entrar, você concorda com os{' '}
           <Link href="/terms-of-service" className={LINK}>
@@ -68,13 +64,16 @@ function SignInSide() {
   );
 }
 
-/** Tela de entrada: marca em destaque (logo na órbita dia/noite) e botão de entrar. */
+/** Tela de entrada: marca em destaque (logo na órbita dia/noite) e as formas de entrar. */
 export function LoginView({ className, ...props }: ComponentProps<'main'>) {
   return (
     <main
       data-slot="login-view"
       {...props}
-      className={cn('relative isolate flex min-h-dvh flex-col overflow-x-hidden md:grid md:grid-cols-2', className)}
+      className={cn(
+        'group/login relative isolate flex min-h-dvh flex-col overflow-x-hidden md:grid md:grid-cols-2',
+        className,
+      )}
     >
       <AnimatedBackdrop />
       <BrandSide />

@@ -29,6 +29,11 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
           <strong>Login com Google:</strong> nome, e-mail, foto de perfil e o identificador da sua conta Google.
         </li>
         <li>
+          <strong>Login com e-mail e senha:</strong> seu e-mail, a senha (guardada pelo Supabase só como hash, um código
+          embaralhado: nem nós conseguimos ler) e o nome que você informar. Enviamos ao seu e-mail os códigos para
+          confirmar o cadastro e para criar uma senha nova.
+        </li>
+        <li>
           <strong>Preferências do perfil e dos avisos:</strong> fuso horário, horário de silêncio e quando você quer ser
           lembrado dos plantões.
         </li>
@@ -142,7 +147,8 @@ export const PRIVACY_SECTIONS_A: LegalSection[] = [
         <ul>
           <li>Supabase: banco de dados e autenticação.</li>
           <li>Vercel: hospedagem do site.</li>
-          <li>Google: login e, se você ativar, Google Agenda.</li>
+          <li>Google: login (se você escolher entrar com o Google) e, se você ativar, Google Agenda.</li>
+          <li>Serviço de envio de e-mails, para os códigos de confirmação e de nova senha.</li>
           <li>
             Serviço de push do seu navegador (Google, Apple ou Mozilla, conforme o navegador), só se você ativar os
             avisos no aparelho: ele entrega o aviso ao seu aparelho.

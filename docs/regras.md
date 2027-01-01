@@ -25,11 +25,16 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   landing `md`).
 - **M-07** Tela de entrada (`/login`): a logo é o destaque, grande no centro de uma órbita com sol (âmbar) e lua
   (marinho), seguida do nome, da frase "Seus plantões, trocas e folgas num lugar só" e de três linhas do que o app faz.
-  No celular o botão "Entrar com Google" fica num painel fixo embaixo; no desktop, coluna à direita.
+  No celular as formas de entrar ficam num painel embaixo; no desktop, coluna à direita. O painel abre com "Entrar com
+  Google" (primeiro), "ou" e "Entrar com e-mail"; este troca o conteúdo do painel, na mesma rota, com "Voltar": entrar,
+  criar conta, confirmar e-mail, esqueci a senha e nova senha (A-27). Nas telas de e-mail, no celular, as três linhas
+  do que o app faz saem de cena. Nada de celular/SMS na tela.
 - **M-08** Landing page em `/` (pública; logado vai direto ao calendário, A-08): navbar fixo com âncoras
   (Funcionalidades · Para o gestor · Como funciona · Sua agenda; no celular num menu lateral), hero com a frase da
   marca (M-07) sobre o fundo animado `common/AnimatedBackdrop` (o mesmo do login; parado com movimento reduzido),
   funcionalidades, seção de destaque com os benefícios para o gestor, 3 passos de facilidade, "Sua agenda" e CTA final.
+  A landing diz que se entra com o Google ou com e-mail e senha ("sem senha" vale só para o Google; A-27), e o bloco
+  "Por que pedimos sua conta Google" deixa claro que o Google é opcional.
   Usar **sozinho, sem grupo** (P-09; pedido do usuário em 2026-12-07) aparece no hero ("Use sozinho ou com a sua
   equipe"), no cartão "Sua equipe ainda não usa o app?", no 3º passo e em "Visível só para você".
   Todo botão de ação diz "Usar grátis" (ou "Criar meu grupo grátis") e leva a `/login`. Textos simples, sem termo
@@ -301,7 +306,7 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   entrar" fica desabilitado. O link de convite é `<origem>/onboarding?code=<código>`, que já preenche o código.
   **Convite por link** (pedido do usuário em 2026-12-08): o botão "Convidar" fica em Grupo (`/grupo`) para **qualquer
   membro** de grupo de equipe, além de Membros do gerente (`components/common/InviteDialog`: copiar o link ou, no
-  celular, "Enviar convite" pela folha de compartilhar). Quem abre o link sem sessão faz login com o Google e o código
+  celular, "Enviar convite" pela folha de compartilhar). Quem abre o link sem sessão faz login (Google ou e-mail, A-27) e o código
   **não se perde** (`/login?next=/onboarding?code=…`; `postLoginPath` mantém o `next` do onboarding mesmo no primeiro
   acesso). Com o grupo achado, o onboarding mostra "Seu convite é para o grupo X" e **pula o passo do grupo** (vai de
   "Você" para "Permissões"; Voltar volta para "Você"); o assistente de escala já vem com o grupo. A entrada continua
@@ -343,7 +348,8 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   plantões vivem só no app (fonte única) e os avisos vêm do próprio app (push e sininho, N-01/N-02). Evento importado
   é **só leitura no app** (não se edita nem exclui; muda-se no Google; o app também não cria evento com origem
   Google). O consentimento é **incremental**: o login pede só os escopos básicos e "Conectar com o Google" pede o de
-  agenda. O refresh token fica cifrado no servidor (Vault), nunca no navegador. Conectado = importando (sem opções);
+  agenda. Quem entra com e-mail e senha também pode conectar: o Google escolhido é ligado à conta atual (A-18),
+  sem trocar de usuário. O refresh token fica cifrado no servidor (Vault), nunca no navegador. Conectado = importando (sem opções);
   sincroniza a cada 15 min ou em "Sincronizar agora". **Desligar** (confirmação simples) apaga os eventos importados e o
   token e o revoga no Google, sem tocar na agenda do Google; **revogar** o acesso no Google faz a integração virar
   "desconectada" com aviso na próxima sincronização (até 15 min), sem quebrar o app. Escopo e uso descritos na
@@ -371,7 +377,9 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
 - **V-03** Páginas legais públicas: `/privacy-policy` (Política de Privacidade, LGPD) e `/terms-of-service` (Termos de Uso),
   em `https://meu-plantao.mateusgsouza.com.br/…`, sem login (fora de `PROTECTED_PREFIXES`), estáticas, linkadas na
   landing, no login e em Mais. São exigidas pela verificação da marca no Google OAuth. Contato e data ficam em
-  `views/legal/legalInfo.ts`. **Devem ser revisadas no mesmo commit** sempre que mudar o que o app coleta ou os
+  `views/legal/legalInfo.ts`. Descrevem os dois logins (A-27): com Google (nome, e-mail, foto) e com e-mail e senha
+  (e-mail, senha só como hash no Supabase, nome informado), e o serviço de envio de e-mails como operador (genérico, o
+  provedor não é citado). **Devem ser revisadas no mesmo commit** sempre que mudar o que o app coleta ou os
   escopos do Google (ex.: a integração com o Google Agenda, V-05 e A-18, já está descrita; a escala pessoal e os contatos
   pessoais, P-09 e V-08, também). Texto sem
   revisão jurídica. O usuário autorizou (2026-12-01) ajustar regras, Termos e Política sempre que uma mudança exigir,
@@ -479,13 +487,14 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   ver a escala exige internet.
 - **A-06** Testes rodam sempre no fuso `America/Sao_Paulo` (fixado em `vitest.config.mts`), igual em qualquer
   máquina e no CI.
-- **A-07** Backend: **Supabase** (decidido em 2026-12-01, comparado com Neon). Login com Google é o Supabase Auth com
-  provedor Google (credenciais OAuth do Google Cloud; `access_type=offline` para guardar o refresh token do Google
+- **A-07** Backend: **Supabase** (decidido em 2026-12-01, comparado com Neon). O login (Google e e-mail e senha,
+  A-27) é o Supabase Auth; o do Google usa o provedor Google (credenciais OAuth do Google Cloud; `access_type=offline` para guardar o refresh token do Google
   Agenda). Motivo: o app depende de peças que o Supabase já traz juntas: RLS para a privacidade, `pg_cron` a cada
   minuto para as notificações, Edge Functions/webhooks para o sync com o Google Agenda e Storage para atestados. Neon
   exigiria montar auth, cron, storage e jobs à parte. Plano gratuito pausa após 1 semana sem uso (só afeta dev).
-- **A-08** Auth e sessão (Fase 1): login só com Google pelo Supabase Auth (`signInWithOAuth`, `access_type=offline`,
-  `prompt=consent`), volta em `/auth/callback` (troca o código pela sessão em cookies) e segue para `/onboarding` no
+- **A-08** Auth e sessão (Fase 1): login com Google pelo Supabase Auth (`signInWithOAuth`, `access_type=offline`,
+  `prompt=consent`, volta em `/auth/callback`, que troca o código pela sessão em cookies) ou com e-mail e senha (A-27,
+  direto no navegador, sem passar pelo callback). Nos dois casos segue para `/onboarding` no
   primeiro acesso (`profiles.onboarded_at` vazio) ou para a página pedida (`?next=`, só caminhos internos) /
   `/calendario`. `src/proxy.ts` (o antigo middleware no Next 16) renova a sessão a cada requisição e faz a checagem
   otimista: rotas do app, `/onboarding` e `/escala/**` sem sessão → `/login?next=…`; `/` (landing, M-08) e `/login`
@@ -493,7 +502,9 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   por teste pgTAP em `supabase/tests/database/profiles_rls.test.sql`). O app usa só a chave publicável; a chave
   secreta/service role nunca vai para o código. "Sair" em Mais encerra a sessão e volta ao login.
 - **A-09** Migração gradual do mock: nome, e-mail e foto do usuário logado vêm do perfil real (`withProfile` em Mais
-  e no onboarding); grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13, inclusive os importados do Google, A-18); notificações e preferências de aviso de quem tem sessão vêm do banco (A-17); extras e ofertas de extra de grupo real vêm do banco (A-16); trocas de grupo real vêm do banco (A-14). **A
+  e no onboarding). Conta sem nome (e-mail e senha) fica **sem nome, nunca com o e-mail** (o e-mail é privado e os
+  colegas veem o nome): o passo "Você" do onboarding começa vazio e o nome é obrigatório para seguir, gravado em
+  `profiles.full_name`; grupos e escalas dos grupos reais vêm do Supabase (A-10, A-11); compromissos pessoais vêm do Supabase (A-13, inclusive os importados do Google, A-18); notificações e preferências de aviso de quem tem sessão vêm do banco (A-17); extras e ofertas de extra de grupo real vêm do banco (A-16); trocas de grupo real vêm do banco (A-14). **A
   pessoa logada começa limpa**: sem grupos, escalas, plantões, pedidos, compromissos e notificações
   (`createEmptyState` em `mock/emptyState.ts`: só a pessoa logada, sem nome, que vem do perfil); não há grupos nem
   pessoas de exemplo (A-21). O servidor renderiza o mesmo estado limpo (sem grupos piscando) e o grupo
@@ -650,9 +661,13 @@ insert/update` na tabela do evento, que chama `notify_user`/`notify_managers`: n
 
 - **A-18** Google Agenda **só leitura** (Fase 9 e 9b; `supabase/migrations/20261210000000_google_calendar.sql`, depois
   `20261213000000_google_import_only.sql`; Edge Function `google-sync`, `supabase/cron/google-sync.cron.sql`; V-05).
-  **Consentimento:** `signInWithOAuth` do Supabase de novo, com `scopes` (só `calendar.events.readonly`),
-  `access_type=offline`, `prompt=consent`, `include_granted_scopes=true` e `login_hint`; escolhido porque
-  `linkIdentity` não liga a mesma conta Google duas vezes e um OAuth próprio exigiria o segredo do cliente no servidor
+  **Consentimento:** conta que já tem Google repete o `signInWithOAuth`; conta sem Google (e-mail e senha, A-27) usa
+  `linkIdentity`, com os mesmos escopos e parâmetros e sem `login_hint` (exige "manual linking" ligado), porque
+  `signInWithOAuth` com um Google de outro e-mail criaria ou entraria em outra conta. Volta com erro (Google já ligado
+  a outra conta, consentimento negado, sem `code`) vai às Preferências com a mensagem, não ao login. No caso comum:
+  `signInWithOAuth` do Supabase de novo, com `scopes` (só `calendar.events.readonly`),
+  `access_type=offline`, `prompt=consent`, `include_granted_scopes=true` e `login_hint` (o e-mail da identidade
+  Google); escolhido porque `linkIdentity` não liga a mesma conta Google duas vezes e um OAuth próprio exigiria o segredo do cliente no servidor
   do Next e outro redirect. A volta (`/auth/callback?connect=google_calendar`, servidor) confere que a sessão é do mesmo
   usuário (outra conta Google → sessão encerrada, nada guardado) e grava o `provider_refresh_token` pela RPC
   `save_google_connection`, que o põe no **Supabase Vault**. **Tabelas:** `google_integrations` (RLS só do dono; o app lê
@@ -696,7 +711,7 @@ insert/update` na tabela do evento, que chama `notify_user`/`notify_managers`: n
   porque precisa de Docker. Só local: `next build` + `next start` em porta própria (3200) contra o Supabase local, nunca
   produção (URL fora de 127.0.0.1/localhost aborta). Sessão de teste: usuários criados no banco local no setup (admin API
   com a service role local, só no código de teste) e cookies do `@supabase/ssr` injetados no `storageState`; o app não
-  tem login alternativo. Fluxos: grupo e escala + entrada por código, troca, extra, sem rolagem horizontal, offline.
+  tem login só de teste. O login com e-mail (A-27) é testado pela tela, lendo o código no Mailpit local. Fluxos: grupo e escala + entrada por código, troca, extra, sem rolagem horizontal, offline.
 - **A-21** **Só dado real** (decisão do usuário em 2026-12-07: "agora só vai ter dado real em produção"): o app não
   oferece dados fictícios nem grupos de exemplo, em nenhum ambiente. O estado inicial é `createEmptyState`
   (`mock/emptyState.ts`: só a pessoa logada, sem nome; o nome e a foto vêm do perfil via `group_people()` em
@@ -773,6 +788,23 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
   - testes de componentes (jsdom + Testing Library) para fluxos críticos: aceitar extra/troca com emenda, pedidos;
   - testes rodando em ordem aleatória (`sequence.shuffle`) para pegar dependência entre testes.
 
+- **A-27** **Login com e-mail e senha** (decisão do usuário em 2027-01-01): entra-se com o Google **ou** com e-mail e
+  senha. **Celular fica para depois** (SMS é cobrado por mensagem); nada de celular aparece na tela.
+  - **Código em vez de link:** os e-mails (`supabase/templates/`) trazem um código de 6 números (`{{ .Token }}`)
+    digitado no app. O app é PWA instalado: um link abriria em outro navegador e a sessão se perderia. Nova senha:
+    código, depois `updateUser`; aceito o código, uma falha na senha repete só a senha. "Reenviar código" espera 60 s.
+  - **Confirmação de e-mail sempre ligada:** o Supabase junta contas pelo e-mail verificado; sem confirmação, alguém
+    cadastraria o e-mail de outra pessoa e teria acesso quando ela entrasse com o Google.
+  - **Senha regravada após o código do cadastro:** repetir o cadastro de um e-mail não confirmado não troca a senha no
+    Supabase, então valeria a de quem cadastrou primeiro. Por isso, confirmado o código, o app grava a senha digitada
+    por quem confirmou (`same_password` é sucesso); se falhar, mostra o erro e repete só essa etapa.
+  - **Não revelar se um e-mail tem conta:** cadastro e "Esqueci a senha" respondem igual nos dois casos, com textos
+    neutros. O Supabase só responde assim com "Confirm email" **e** "Confirm phone" ligados (este vale mesmo sem login
+    por celular); o app trata `user_already_exists` como envio feito. Conta criada pelo Google ganha senha em "Esqueci
+    a senha".
+  - Senha de 8 caracteres ou mais. Senha e código nunca vão para log, URL ou armazenamento. Validação e mensagens em
+    `lib/auth/emailAuth.ts`.
+
 ---
 
 ## Decisões substituídas
@@ -825,3 +857,4 @@ Ideias aprovadas para fazer depois, sem data. Ao implementar uma, transforme-a e
 | Criar ou mudar escala pessoal era recusado se batesse com outra escala ou grupo (P-09, A-22)                                                            | Salva sempre e só avisa, para a pessoa poder corrigir o horário (P-09, A-26; pedido do usuário em 2027-01-01)                                                                                     | —         |
 | Plantões só do mês anterior até 4 meses à frente; prévia do assistente com dois meses fixos (A-12)                                                      | Qualquer mês, visão do ano inteiro e prévia que anda por todos os meses (A-12, C-12, C-13; pedido do usuário em 2027-01-01)                                                                       | —         |
 | Nome do usuário atual vinha do usuário de exemplo `u1` ("Mateus Lima (você)")                                                                           | Nome e foto do perfil real em todo lugar (A-21)                                                                                                                                                   | —         |
+| Login só com Google (A-07, A-08, M-07)                                                                                                                  | Google ou e-mail e senha, com código por e-mail; celular adiado por custo (A-27; decisão de 2027-01-01)                                                                                           | —         |

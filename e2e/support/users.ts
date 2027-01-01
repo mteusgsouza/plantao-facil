@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-/** Pessoas de teste. O app só tem login com Google; no e2e a sessão é injetada (veja `global-setup.ts`). */
+/** Pessoas de teste. A sessão delas é injetada (veja `global-setup.ts`); o login pela tela é o spec 09. */
 export const PEOPLE = {
   gerente: { key: 'gerente', name: 'Ana Gerente' },
   membro: { key: 'membro', name: 'Bruno Membro' },

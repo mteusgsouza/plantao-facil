@@ -73,6 +73,15 @@ export function googleReturnMessage(param: string | null): { kind: 'ok' | 'error
       return { kind: 'ok', text: 'Google Agenda conectado. Sincronizando…' };
     case 'sem-token':
       return { kind: 'error', text: 'O Google não enviou a autorização. Tente conectar de novo.' };
+    case 'em-uso':
+      return {
+        kind: 'error',
+        text: 'Essa conta do Google já é usada por outra conta do Meu Plantão. Escolha outra conta do Google.',
+      };
+    case 'negado':
+      return { kind: 'error', text: 'Você não autorizou o acesso, então a agenda não foi conectada.' };
+    case 'erro-google':
+      return { kind: 'error', text: 'O Google não concluiu a conexão. Tente de novo.' };
     case 'erro':
       return { kind: 'error', text: 'Não foi possível guardar a conexão com o Google. Tente de novo.' };
     default:

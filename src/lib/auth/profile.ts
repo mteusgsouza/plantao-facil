@@ -25,7 +25,8 @@ export function withProfile(mock: User | undefined, profile: Profile | null | un
   const base: User = mock ?? { id: profile.id, name: '', email: '', quietStart: '22:00', quietEnd: '06:00' };
   return {
     ...base,
-    name: profile.full_name?.trim() || base.name || profile.email || '',
+    // Sem nome fica vazio: o e-mail é privado e nunca vira nome.
+    name: profile.full_name?.trim() || base.name,
     email: profile.email ?? base.email,
     avatarUrl: profile.avatar_url ?? base.avatarUrl,
     quietStart: hhmmFromTime(profile.quiet_start, base.quietStart),
