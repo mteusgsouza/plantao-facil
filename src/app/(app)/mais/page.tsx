@@ -2,10 +2,10 @@
 
 import Link from 'next/link';
 import { Bell, CalendarDays, ChevronRight, FileText, Settings, UserCog, Users, type LucideIcon } from 'lucide-react';
+import { AvatarPicker } from '@/components/common/AvatarPicker';
 import { MySchedulesCard } from '@/components/common/MySchedulesCard';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ThemePicker } from '@/components/common/ThemePicker';
-import { UserAvatar } from '@/components/common/UserAvatar';
 import { MANAGER_NAV } from '@/components/shell/nav';
 import { SignOutButton } from '@/components/shell/SignOutButton';
 import { withProfile } from '@/lib/auth/profile';
@@ -46,13 +46,10 @@ export default function MaisPage() {
   return (
     <div>
       <PageHeader title="Mais" />
-      <div className="mb-4 flex items-center gap-3 rounded-xl border bg-card p-3">
-        <UserAvatar user={me} size="lg" />
-        <div className="min-w-0">
-          <p className="truncate font-medium">{me?.name || 'Sem nome'}</p>
-          <p className="truncate text-sm text-muted-foreground">{me?.email}</p>
-        </div>
-      </div>
+      <AvatarPicker user={me} profile={profile} layout="row" className="mb-4 rounded-xl border bg-card p-3">
+        <p className="truncate font-medium">{me?.name || 'Sem nome'}</p>
+        <p className="truncate text-sm text-muted-foreground">{me?.email}</p>
+      </AvatarPicker>
       <MySchedulesCard className="mb-4" />
       <section className="mb-4 space-y-2 rounded-xl border bg-card p-3">
         <h2 className="text-sm font-medium">Tema</h2>

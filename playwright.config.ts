@@ -29,7 +29,7 @@ export default defineConfig({
     // Celular 375x812 (viewport do projeto, CLAUDE.md); é o que vale para o produto.
     // O projeto "grupo" monta o grupo pela interface (fluxo 1); os demais usam esse grupo e só rodam se ele passar.
     { name: 'grupo', testMatch: '**/01-grupo.spec.ts', use: { ...mobile } },
-    { name: 'mobile', testMatch: '**/0[2-9]-*.spec.ts', dependencies: ['grupo'], use: { ...mobile } },
+    { name: 'mobile', testMatch: '**/{0[2-9],1[0-9]}-*.spec.ts', dependencies: ['grupo'], use: { ...mobile } },
   ],
   webServer: {
     // Build de produção + `next start`: é o que roda na Vercel e é onde o service worker (offline) se registra.

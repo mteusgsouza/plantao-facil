@@ -1,14 +1,17 @@
 'use client';
 
 import type { ComponentProps } from 'react';
-import { UserAvatar } from '@/components/common/UserAvatar';
+import { AvatarPicker } from '@/components/common/AvatarPicker';
 import { FormField } from '@/components/common/FormField';
+import type { Profile } from '@/lib/auth/profile';
 import { firstName } from '@/lib/format';
 import type { User } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 export interface StepProfileProps extends ComponentProps<'div'> {
   me: User | undefined;
+  /** Perfil salvo: sem ele (sem sessão), a foto não pode ser trocada. */
+  profile?: Profile | null;
   name: string;
   onNameChange: (v: string) => void;
   /** Veio por link de convite: nome do grupo (o passo do grupo é pulado). */
@@ -26,6 +29,7 @@ const INTRO = {
 /** Passo 1: confirma o nome que veio com a conta ou pergunta o nome (conta de e-mail). */
 export function StepProfile({
   me,
+  profile = null,
   name,
   onNameChange,
   invitedTo,
@@ -36,7 +40,7 @@ export function StepProfile({
   return (
     <div data-slot="step-profile" {...props} className={cn('space-y-6', className)}>
       <div className="flex flex-col items-center gap-3 text-center">
-        <UserAvatar user={me ? { ...me, name: name || me.name } : undefined} size="lg" className="size-20 text-2xl" />
+        <AvatarPicker user={me ? { ...me, name: name || me.name } : undefined} profile={profile} />
         <h1 className="font-display text-3xl font-bold tracking-tight">
           {name.trim() ? `Olá, ${firstName(name.trim())}` : 'Olá!'}
         </h1>

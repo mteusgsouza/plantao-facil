@@ -1,6 +1,8 @@
 'use client';
 
 import type { ComponentProps } from 'react';
+import { cycleStartTimes } from '@/lib/schedule/dutyWindow';
+import { hhmmLabel } from '@/lib/schedule/startPresets';
 import { cn } from '@/lib/utils';
 import type { Group } from '@/lib/types';
 import { StartPicker } from './StartPicker';
@@ -35,6 +37,7 @@ export function StepShift({
   className,
   ...props
 }: StepShiftProps) {
+  const starts = cycle && startKind && !invalid ? cycleStartTimes(otherTime, cycle.cycleHours) : [];
   return (
     <div data-slot="step-shift" {...props} className={cn('space-y-4', className)}>
       <StartPicker
@@ -55,7 +58,12 @@ export function StepShift({
         summaryHours={cycle ? cycle.dutyHours : startKind === 'other' ? otherDuration : 12}
         kindHours={cycle ? cycle.dutyHours : 12}
       />
-      {cycle ? <p className="text-sm text-muted-foreground">Plantão de {cycle.dutyHours} h por ciclo.</p> : null}
+      {starts.length > 1 ? (
+        <p data-slot="step-shift-alternates" className="text-sm text-muted-foreground num">
+          Nessa escala o horário muda a cada plantão: {starts.map(hhmmLabel).join(', depois ')}
+          {starts.length > 2 ? '…' : ', e assim por diante'}. Marque o do próximo.
+        </p>
+      ) : null}
       {startKind && invalid ? <p className="text-sm text-critical-fg">Informe valores válidos.</p> : null}
     </div>
   );

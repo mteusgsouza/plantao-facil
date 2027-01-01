@@ -13,12 +13,14 @@ interface Input {
   shift: Shift;
   /** O plantão tem falta/atestado registrado. */
   absent: boolean;
+  /** Nome do botão de trocar (com o lugar, se o dia tiver mais de um plantão). */
+  swapLabel?: string;
   onSwap: () => void;
   onMarkAbsence: () => void;
 }
 
 /** O que dá para fazer num plantão da escala pessoal (P-09), da mais usada para a menos usada. */
-export function usePersonalShiftItems({ shift, absent, onSwap, onMarkAbsence }: Input) {
+export function usePersonalShiftItems({ shift, absent, swapLabel = 'Trocar plantão', onSwap, onMarkAbsence }: Input) {
   const { now, setPersonalDayOff, clearAbsence } = useMockStore();
   const { busy, run } = useBusy();
   const act = (call: () => Promise<ActionResult>, done: string) =>
@@ -32,7 +34,7 @@ export function usePersonalShiftItems({ shift, absent, onSwap, onMarkAbsence }: 
 
   const working = isPersonalWorking(shift);
   const items: ActionItem[] = [];
-  if (working) items.push({ key: 'swap', label: 'Trocar plantão', icon: Repeat, onSelect: onSwap });
+  if (working) items.push({ key: 'swap', label: swapLabel, icon: Repeat, onSelect: onSwap });
   if (canMarkPersonalDayOff(shift, now))
     items.push({ key: 'day-off', label: 'Marcar folga', icon: CalendarOff, onSelect: dayOff(true) });
   if (shift.status === 'day_off')

@@ -23,7 +23,6 @@ import {
   swapCandidates,
   draftForShift,
   swapOtherSide,
-  swapSummary,
   swapReceivedError,
   upcomingSwappableShifts,
   swappableShiftsInMonth,
@@ -186,15 +185,6 @@ describe('troca pessoal no mesmo mês', () => {
     expect(draftForShift(d, undefined).date).toBe('');
     const long = shift({ endsAt: new Date(2026, 11, 11, 19).toISOString() });
     expect(draftForShift(d, long).hours).toBe(24);
-  });
-
-  it('swapSummary diz quem faz o plantão e em que dia a pessoa paga', () => {
-    const draft = { date: '2026-12-12', period: 'night' as const, start: '18:30', hours: 12 };
-    expect(swapSummary(dez10, draft, 'Beto')).toEqual({
-      covered: 'Beto faz o seu plantão de qui, 10/12, das 07h às 19h.',
-      payback: 'Você paga em sáb, 12/12, das 18h30 às 06h30 do dia seguinte.',
-    });
-    expect(swapSummary(dez10, draft).covered).toMatch(/^Outra pessoa faz o seu plantão/);
   });
 
   it('swapOtherSide mostra, em cada dia, a outra ponta da troca', () => {

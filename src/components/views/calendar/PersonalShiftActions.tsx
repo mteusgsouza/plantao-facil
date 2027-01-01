@@ -10,6 +10,7 @@ import { RegisterSwapDialog } from '@/components/personal/RegisterSwapDialog';
 import { UndoSwapButton } from '@/components/personal/UndoSwapButton';
 import { Button } from '@/components/ui/button';
 import { useMockStore } from '@/lib/mock/store';
+import { swapActionLabel } from '@/lib/personal/swapOutcome';
 import { personalSwapOf, swapOtherSide, type PersonalSwapInfo } from '@/lib/personal/swaps';
 import type { Shift } from '@/lib/types';
 import { useBusy } from '@/lib/ui/useBusy';
@@ -104,11 +105,17 @@ export function PersonalShiftActions({
   className,
   ...props
 }: PersonalShiftActionsProps) {
-  const { state } = useMockStore();
+  const { state, currentUserId } = useMockStore();
   const [swapOpen, setSwapOpen] = useState(false);
-  const { items, busy } = usePersonalShiftItems({ shift, absent, onMarkAbsence, onSwap: () => setSwapOpen(true) });
-  const info = personalSwapOf(state, shift.id);
   const compact = variant === 'compact';
+  const { items, busy } = usePersonalShiftItems({
+    shift,
+    absent,
+    onMarkAbsence,
+    swapLabel: compact ? swapActionLabel(state, currentUserId, shift) : undefined,
+    onSwap: () => setSwapOpen(true),
+  });
+  const info = personalSwapOf(state, shift.id);
 
   if (info)
     return (

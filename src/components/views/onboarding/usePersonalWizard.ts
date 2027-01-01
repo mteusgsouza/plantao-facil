@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { nextColor } from '@/lib/mock/actions/groups';
 import { personalGroupsForUser } from '@/lib/mock/selectors';
 import { useMockStore } from '@/lib/mock/store';
+import { sameNameSchedule } from '@/lib/schedule/wizardChecks';
 import type { Group } from '@/lib/types';
 
 /** Id do grupo provisório só para a prévia (a escala pessoal ainda não existe no banco). */
@@ -51,6 +52,8 @@ export function usePersonalWizard(param: string | null) {
     name,
     setName,
     nameOk: !isNew || name.trim().length > 0,
+    /** Nome repetido numa escala nova: talvez a pessoa queira corrigir a que já existe. */
+    sameName: isNew ? sameNameSchedule(personalGroupsForUser(state, currentUserId), name) : undefined,
     /** Mudar uma escala pessoal que não existe (apagada ou de outra conta), já com o banco carregado. */
     missing: !!param && !isNew && !existing && remoteReady,
   };

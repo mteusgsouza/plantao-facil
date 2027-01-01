@@ -51,10 +51,13 @@ function fixedHint(ctx: PatternCtx, startTime: string) {
   return c ? collisionText(c) : null;
 }
 
-/** Turnos que colidem com plantões existentes (só quando a escala já está definida até aqui). */
+/**
+ * Turnos que colidem com plantões existentes (só quando a escala já está definida até aqui). Só na escala de grupo, em que a
+ * sobreposição impede salvar; na pessoal seria alarme à toa no cartão, e os passos seguintes já mostram os dias (L-08, P-09).
+ */
 export function shiftHints(ctx: PatternCtx): Hints {
   const { group, type, cycle } = ctx;
-  if (!group || !type || type === 'weekdays') return {};
+  if (!group || group.personal || !type || type === 'weekdays') return {};
   if (cycle && cycle.dutyHours < 1) return {};
   const out: Hints = {};
   const kinds: [StartKind, string][] = [

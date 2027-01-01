@@ -1,4 +1,5 @@
 import type { User } from '../types';
+import { isUploadedAvatar } from './avatar';
 
 /** Linha de `public.profiles` (ver `supabase/migrations`). */
 export interface Profile {
@@ -28,8 +29,15 @@ export function withProfile(mock: User | undefined, profile: Profile | null | un
     // Sem nome fica vazio: o e-mail é privado e nunca vira nome.
     name: profile.full_name?.trim() || base.name,
     email: profile.email ?? base.email,
-    avatarUrl: profile.avatar_url ?? base.avatarUrl,
+    // O perfil manda: foto removida não pode continuar aparecendo pela cópia local.
+    avatarUrl: profile.avatar_url ?? undefined,
     quietStart: hhmmFromTime(profile.quiet_start, base.quietStart),
     quietEnd: hhmmFromTime(profile.quiet_end, base.quietEnd),
   };
+}
+
+/** De onde veio o nome salvo. Foto que não foi enviada pela pessoa veio do Google, e o nome junto. */
+export function nameSourceOf(profile: Profile | null | undefined): 'none' | 'google' | 'saved' {
+  if (!profile?.full_name?.trim()) return 'none';
+  return profile.avatar_url && !isUploadedAvatar(profile.avatar_url) ? 'google' : 'saved';
 }

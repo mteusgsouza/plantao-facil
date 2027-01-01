@@ -2,11 +2,15 @@
 
 import type { ComponentProps, ReactNode } from 'react';
 import { Clock, Moon, Sun } from 'lucide-react';
+import { FixHint } from '@/components/common/FixHint';
 import { FormField } from '@/components/common/FormField';
 import { OptionCard } from '@/components/common/OptionCard';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { periodLabel } from '@/lib/format';
 import { dutyPhrase } from '@/lib/schedule/dutyWindow';
 import { hhmmLabel, shiftWindow, startPresets } from '@/lib/schedule/startPresets';
+import { startTimeFix } from '@/lib/schedule/wizardChecks';
+import type { Period } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import type { StartKind } from './scale';
 
@@ -57,8 +61,13 @@ function Summary({ start, hours }: { start: string; hours?: number }) {
   );
 }
 
+type KindTimeFieldProps = Pick<StartPickerProps, 'other' | 'onOther' | 'summaryHours' | 'dayStart' | 'nightStart'> & {
+  kind: Period;
+};
+
 /** Diurno/Noturno: já vem com o início do grupo (07h/19h) e dá para ajustar (ex.: 19h30). */
-function KindTimeField({ other, onOther, summaryHours }: Pick<StartPickerProps, 'other' | 'onOther' | 'summaryHours'>) {
+function KindTimeField({ kind, other, onOther, summaryHours, dayStart, nightStart }: KindTimeFieldProps) {
+  const fix = startTimeFix(kind, other, { dayStart, nightStart });
   return (
     <div data-slot="start-picker-time" className="space-y-3 rounded-xl border bg-muted/40 p-3">
       <FormField
@@ -67,7 +76,14 @@ function KindTimeField({ other, onOther, summaryHours }: Pick<StartPickerProps, 
         classNames={{ input: 'w-36 num' }}
         inputProps={{ type: 'time', value: other, onChange: (e) => onOther(e.target.value) }}
       />
-      <Summary start={other} hours={summaryHours} />
+      {fix ? (
+        <FixHint actionLabel={`Usar ${hhmmLabel(fix)}`} onAction={() => onOther(fix)}>
+          Você marcou {periodLabel(kind)}, mas {hhmmLabel(other)} é {kind === 'night' ? 'de dia' : 'de noite'}. Quis
+          dizer {hhmmLabel(fix)}?
+        </FixHint>
+      ) : (
+        <Summary start={other} hours={summaryHours} />
+      )}
     </div>
   );
 }
@@ -168,7 +184,7 @@ export function StartPicker({
       </div>
       {kind === 'other' ? <OtherFields {...fields} /> : null}
       {kind === 'day' || kind === 'night' ? (
-        <KindTimeField other={other} onOther={onOther} summaryHours={summaryHours} />
+        <KindTimeField kind={kind} {...{ other, onOther, summaryHours, dayStart, nightStart }} />
       ) : null}
       {kind !== 'other' && kind !== 'day' && kind !== 'night' ? (
         <p data-slot="start-picker-tip" className="text-sm text-muted-foreground">

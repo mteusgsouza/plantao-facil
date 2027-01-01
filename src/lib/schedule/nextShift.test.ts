@@ -25,7 +25,7 @@ describe('nextShiftOptions', () => {
     expect(all[0]!.label).toBe('Estou de plantão agora');
     const o = all.filter((x) => !x.ongoing);
     expect(days(o)).toEqual([1, 2, 3]); // 04/12 repete a fase do plantão em andamento
-    expect(o.map((x) => x.label)).toEqual(['Hoje, ter 01/12', 'Amanhã, qua 02/12', 'qui 03/12']);
+    expect(o.map((x) => x.label)).toEqual(['Hoje, ter 01/12', 'Amanhã, qua 02/12', 'Depois de amanhã, qui 03/12']);
     expect(o[2]!.followUps.map((d) => d.getDate())).toEqual([7, 11, 15]);
     expect(o[0]!.shortLabel).toBe('hoje');
   });

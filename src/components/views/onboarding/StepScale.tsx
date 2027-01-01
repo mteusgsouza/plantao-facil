@@ -19,10 +19,9 @@ export function StepScale({ value, onChange, className, ...props }: StepScalePro
       <p className="flex items-start gap-2 rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
         <span>
-          <strong className="font-semibold text-foreground">Pares/ímpares</strong> seguem o dia do mês: num mês de 31
-          dias podem emendar dois plantões seguidos (dia 31 e dia 1).{' '}
-          <strong className="font-semibold text-foreground">12x36</strong> segue o ciclo contínuo, sempre com 36 h de
-          folga.
+          <strong className="font-semibold text-foreground">12x36</strong> é sempre dia sim, dia não.{' '}
+          <strong className="font-semibold text-foreground">Pares e ímpares</strong> seguem o dia do mês: do dia 31 para
+          o dia 1 são dois dias seguidos.
         </span>
       </p>
     </div>

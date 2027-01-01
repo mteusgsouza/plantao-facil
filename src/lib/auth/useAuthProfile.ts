@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { supabaseBrowser } from '../supabase/client';
 import type { Profile } from './profile';
+import { onProfileChange } from './profileEvents';
 
 const COLUMNS = 'id, full_name, email, avatar_url, timezone, quiet_start, quiet_end, onboarded_at';
 
@@ -27,9 +28,13 @@ export function useAuthProfile() {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       void load(session?.user?.id);
     });
+    const stopListening = onProfileChange((id, patch) =>
+      setProfile((current) => (current?.id === id ? { ...current, ...patch } : current)),
+    );
     return () => {
       alive = false;
       sub.subscription.unsubscribe();
+      stopListening();
     };
   }, []);
 

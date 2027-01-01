@@ -33,6 +33,8 @@ test('membro pede troca, colega aceita e o plantão mostra a troca', async ({ as
   await bruno.getByRole('radio', { name: 'Lista' }).click();
   await expect(bruno.getByText('Trocado com Carla').first()).toBeVisible();
   await bruno.getByText(offerLabel.replace(' ', ', ')).click();
-  await expect(bruno.getByText('Trocado', { exact: true })).toBeVisible();
+  // A lista também tem o selo "Trocado" e só some depois da navegação: espera o detalhe e olha o que está visível.
+  await expect(bruno.getByRole('heading', { name: 'Detalhe do plantão' })).toBeVisible();
+  await expect(bruno.getByText('Trocado', { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(bruno.getByText('Plantão original · Carla Colega')).toBeVisible();
 });

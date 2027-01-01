@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { spDay } from './support/dates';
 import { createFreshUser, type FreshUser } from './support/newUser';
 import { createPersonalSchedule } from './support/personalSchedule';
@@ -13,6 +13,25 @@ const spDayName = (n: number) =>
   new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'long' }).format(
     new Date(Date.now() + n * 86_400_000),
   );
+
+/** Engano comum (L-08): digitar dias (5x2) onde são horas. O app avisa, trava o "Continuar" e leva ao tipo certo. */
+async function daysTypedAsHours(page: Page) {
+  await page.getByRole('radio', { name: /Outra escala/ }).click();
+  await page.getByLabel('Horas de plantão').fill('5');
+  await page.getByLabel('Horas de folga').fill('2');
+  await expect(page.getByText(/Aqui são horas, não dias/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continuar', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Usar dias da semana' }).click();
+  await expect(page.getByRole('radio', { name: /Dias fixos da semana/ })).toBeChecked();
+}
+
+/** Engano comum (L-08): Noturno com 06:30 no lugar de 18:30. Um toque conserta. */
+async function nightTypedAsMorning(page: Page) {
+  await page.getByRole('radio', { name: /Noturno/ }).click();
+  await page.getByLabel('Começa às').fill('06:30');
+  await page.getByRole('button', { name: 'Usar 18h30' }).click();
+  await expect(page.getByLabel('Começa às')).toHaveValue('18:30');
+}
 
 /**
  * Fluxo 6: escala individual (sem grupo, P-09). Usuário novo escolhe "Só minha escala", cadastra um 12x36, vê os
@@ -41,11 +60,13 @@ test('usuário sem grupo cadastra escala pessoal, registra troca e folga', async
   await page.getByRole('button', { name: 'Cadastrar minha escala' }).click();
   await expect(page).toHaveURL(/\/escala\/nova\?from=onboarding&personal=new/);
 
-  // Assistente: nome, 12x36, turno, dia de início, revisão.
+  // Assistente: nome, 12x36, turno, dia de início, revisão. No caminho, os enganos comuns (L-08).
   await page.getByLabel('Nome da escala').fill('Hospital e2e');
   await next();
+  await daysTypedAsHours(page);
   await page.getByRole('radio', { name: /12x36/ }).click();
   await next();
+  await nightTypedAsMorning(page);
   await page.getByRole('radio', { name: /Diurno/ }).click();
   await next();
   await page.getByRole('radio', { name: /Amanhã/ }).click();
@@ -63,6 +84,7 @@ test('usuário sem grupo cadastra escala pessoal, registra troca e folga', async
   // Registrar troca adicionando um colega (opcional).
   await page.getByRole('button', { name: 'Trocar plantão' }).click();
   const swap = page.getByRole('dialog', { name: 'Trocar plantão' });
+  await swap.getByRole('button', { name: /Com quem foi/ }).click();
   await swap.getByRole('button', { name: 'Adicionar colega' }).click();
   const contact = page.getByRole('dialog', { name: 'Adicionar colega' });
   await contact.getByLabel('Nome').fill('Marina Troca');
@@ -184,14 +206,38 @@ test('troca pelos dois caminhos: do dia de plantão e trazendo para um dia livre
   await expect(shiftOf('Hospital Noite').locator('[data-period="night"]').first()).toBeVisible();
 
   // No dia de plantão: troca aquele plantão e diz em que dia paga, com o mesmo horário já preenchido.
-  await shiftOf('Clínica Dia').getByRole('button', { name: 'Trocar plantão' }).click();
+  // Com dois plantões no dia, o botão diz qual: ninguém troca o plantão errado sem perceber.
+  await expect(shiftOf('Hospital Noite').getByRole('button', { name: 'Trocar Hospital Noite' })).toBeVisible();
+  await shiftOf('Clínica Dia').getByRole('button', { name: 'Trocar Clínica Dia' }).click();
   const swap = page.getByRole('dialog', { name: 'Trocar plantão' });
   await expect(swap.getByText('Escolha o dia em que você vai pagar o plantão.')).toBeVisible();
   await swap.getByLabel(PAY_DAY).fill(swapDay());
+  await swap.getByRole('button', { name: /Com quem foi/ }).click();
   await swap.getByRole('radio', { name: 'Bia' }).click();
-  const summary = page.locator('[data-slot="swap-summary"]');
-  await expect(summary).toContainText(/Bia faz o seu plantão de .*, das 06h30 às 18h30\./);
-  await expect(summary).toContainText(/Você paga em .*, das 06h30 às 18h30\./);
+  // "Vai ficar assim": o lugar de cada plantão, o que sai, o que continua e o dia de pagar.
+  const outcome = page.locator('[data-slot="swap-outcome"]');
+  const line = (role: string) => outcome.locator(`[data-role="${role}"]`);
+  await expect(line('given')).toContainText(/Clínica Dia · 06h30–18h30.*Você não vai: Bia faz/);
+  await expect(line('stays')).toContainText(/Hospital Noite · 18h30–06h30.*continua igual/);
+  await expect(line('payback')).toContainText(/Clínica Dia · 06h30–18h30.*pagando a troca/);
+
+  // Pagar em outro turno avisa e volta ao horário certo num toque.
+  await swap.getByRole('button', { name: 'Mudar horário' }).click();
+  await swap.getByRole('radio', { name: 'Noturno' }).click();
+  await expect(swap.getByText(/é de dia, e você marcou para pagar à noite/)).toBeVisible();
+  await swap.getByRole('button', { name: 'Usar 06h30–18h30' }).click();
+  await expect(swap.locator('[data-slot="fix-hint"]')).toHaveCount(0);
+  await swap.getByRole('button', { name: 'Registrar troca' }).click();
+
+  // A mensagem repete o resultado e desfaz na hora; depois, registra de novo.
+  await expect(page.getByText(/Clínica Dia de .*: Bia faz\. Você paga em/)).toBeVisible();
+  await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
+  await expect(page.getByText('Troca desfeita')).toBeVisible();
+  await expect(given).toHaveCount(0);
+  await shiftOf('Clínica Dia').getByRole('button', { name: 'Trocar Clínica Dia' }).click();
+  await swap.getByLabel(PAY_DAY).fill(swapDay());
+  await swap.getByRole('button', { name: /Com quem foi/ }).click();
+  await swap.getByRole('radio', { name: 'Bia' }).click();
   await swap.getByRole('button', { name: 'Registrar troca' }).click();
   await expect(given).toContainText('Trocado com Bia');
   await expect(given).toContainText(/Você paga em .*\d{2}\/\d{2}$|Você paga em .*\d{2}\/\d{2}Desfazer/);
@@ -209,9 +255,10 @@ test('troca pelos dois caminhos: do dia de plantão e trazendo para um dia livre
     .getByRole('radio', { name: /Hospital Noite/ })
     .first()
     .click();
+  await bring.getByRole('button', { name: /Com quem foi/ }).click();
   await bring.getByRole('radio', { name: 'Bia' }).click();
   await expect(bring.getByLabel(PAY_DAY)).toHaveCount(0);
-  await expect(summary).toContainText(/Você paga em .*, das 18h30 às 06h30 do dia seguinte\./);
+  await expect(line('payback')).toContainText(/Hospital Noite · 18h30–06h30/);
   await bring.getByRole('button', { name: 'Registrar troca' }).click();
   await expect(shiftOf('Hospital Noite')).toContainText('Trocado com Bia');
   await expect(shiftOf('Hospital Noite')).toContainText(/Você paga aqui o plantão de/);

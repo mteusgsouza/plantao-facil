@@ -78,7 +78,7 @@ function ShiftStep({ w }: { w: ScheduleWizard }) {
 function StepContent({ w }: { w: ScheduleWizard }) {
   switch (w.current) {
     case 'name':
-      return <StepName name={w.personal.name} onChange={w.personal.setName} />;
+      return <StepName name={w.personal.name} existing={w.personal.sameName} onChange={w.personal.setName} />;
     case 'group':
       return <StepGroup groups={w.groups} selectedId={w.group?.id} onPick={w.pickGroup} />;
     case 'type':
@@ -97,6 +97,7 @@ function StepContent({ w }: { w: ScheduleWizard }) {
           weekdays={w.weekdays}
           onToggleWeekday={w.toggleWeekday}
           alternate={w.type === '12x36'}
+          todayOver={w.todayOver}
           options={w.nextOptions}
           extras={w.optionExtras}
           startTime={w.startTime}
@@ -117,6 +118,7 @@ function StepContent({ w }: { w: ScheduleWizard }) {
           now={w.now}
           replacesIn={w.replaces ? w.group.name : undefined}
           direct={w.direct}
+          keepsSwaps={w.keepsSwaps}
         />
       ) : null;
   }

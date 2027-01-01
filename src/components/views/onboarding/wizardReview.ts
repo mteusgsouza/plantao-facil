@@ -30,7 +30,7 @@ export interface ReviewInput {
 
 function scaleSummary(scale: ScaleValue | null, cycle: ResolvedCycle | null) {
   if (!scale) return '';
-  if (scale.type === 'custom') return `Personalizada (${cycle?.label ?? ''})`;
+  if (scale.type === 'custom') return cycle?.label ?? '';
   return SCALE_TYPES.find((x) => x.id === scale.type)?.title ?? '';
 }
 

@@ -78,7 +78,7 @@ function mergeUsers(users: User[], people: PersonRow[], authUserId: string): Use
       const cur = out[i];
       out[i] =
         id === CURRENT_USER_ID
-          ? { ...cur, name: p.full_name?.trim() || cur.name, avatarUrl: p.avatar_url ?? cur.avatarUrl }
+          ? { ...cur, name: p.full_name?.trim() || cur.name, avatarUrl: p.avatar_url ?? undefined }
           : { ...cur, name, avatarUrl: p.avatar_url ?? undefined };
     } else
       out.push({ id, name, email: '', avatarUrl: p.avatar_url ?? undefined, quietStart: '22:00', quietEnd: '06:00' });

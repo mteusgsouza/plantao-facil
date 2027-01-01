@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useSearchParams } from 'next/navigation';
-import { withProfile, type Profile } from '@/lib/auth/profile';
+import { nameSourceOf, withProfile } from '@/lib/auth/profile';
 import { updateMyProfile, useAuthProfile } from '@/lib/auth/useAuthProfile';
 import { nowIso } from '@/lib/clock';
 import { userById } from '@/lib/mock/selectors';
@@ -39,10 +39,6 @@ export const INITIAL_GROUP: GroupForm = {
   minNight: 2,
   onDuty: false,
 };
-
-/** A foto só vem do Google: com ela, o nome salvo veio de lá. */
-const nameSource = (profile: Profile | null): 'none' | 'google' | 'saved' =>
-  !profile?.full_name?.trim() ? 'none' : profile.avatar_url ? 'google' : 'saved';
 
 const isGroupReady = (f: GroupForm, found: boolean) =>
   f.mode === 'personal' ? true : f.mode === 'join' ? found : f.name.trim().length > 0;
@@ -89,7 +85,8 @@ export function useOnboarding() {
     hydrated: hydrated && !loadingProfile,
     step,
     me,
-    nameSource: nameSource(profile),
+    nameSource: nameSourceOf(profile),
+    profile,
     savingName,
     shownName: name ?? me?.name ?? '',
     setName,
