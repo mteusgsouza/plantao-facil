@@ -390,9 +390,10 @@ componentes) ficam no `CLAUDE.md`; contratos técnicos (assinaturas, seed, store
   gerente ficam em `leave_requests` (só a pessoa e os gerentes). **Sem upload de arquivo de atestado** em grupo real:
   só o tipo e uma observação curta (≤ 500); não há campo de anexo (dado de saúde). Quem registra,
   corrige ou remove: a pessoa (do plantão que está com ela) e qualquer gerente do grupo (de qualquer membro). Regra de
-  tempo: **falta só depois que o plantão começa; atestado a qualquer momento**. Plantão
+  tempo: **falta só depois que o plantão começa; atestado a qualquer momento**. Antes do início, "Falta" aparece
+  visivelmente travada, com o motivo na própria opção (pedido do usuário em 2027-01-01: parecia que o botão não funcionava). Plantão
   ausente ou de folga não pode receber outro registro. Na escala pessoal (P-09) só o dono existe e registra, com as
-  mesmas regras de tempo. O aviso de falta/atestado vai aos gerentes (ou à pessoa, se o gerente registrou) e **nunca diz o tipo**: só "Ausência registrada" (N-07).
+  mesmas regras de tempo, e os textos dizem "Só você vê este registro", sem citar gerente nem colegas. O aviso de falta/atestado vai aos gerentes (ou à pessoa, se o gerente registrou) e **nunca diz o tipo**: só "Ausência registrada" (N-07).
 - **V-03** Páginas legais públicas: `/privacy-policy` (Política de Privacidade, LGPD) e `/terms-of-service` (Termos de Uso),
   em `https://meu-plantao.mateusgsouza.com.br/…`, sem login (fora de `PROTECTED_PREFIXES`), estáticas, linkadas na
   landing, no login e em Mais. São exigidas pela verificação da marca no Google OAuth. Contato e data ficam em

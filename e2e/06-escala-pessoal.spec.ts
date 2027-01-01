@@ -122,8 +122,24 @@ test('usuário sem grupo cadastra escala pessoal, registra troca e folga', async
   // As outras ações do plantão ficam em "Mais"; as do dia, em "Adicionar".
   await page.getByRole('button', { name: 'Mais', exact: true }).click();
   await expect(page.getByRole('menuitem', { name: 'Marcar folga' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: 'Marcar falta / atestado' })).toBeVisible();
-  await page.keyboard.press('Escape');
+  await page.getByRole('menuitem', { name: 'Marcar falta / atestado' }).click();
+
+  // Plantão que ainda não começou: "Falta" travada com o motivo; atestado vale, e corrigir abre com o que foi salvo.
+  const absence = page.getByRole('dialog', { name: 'Marcar falta ou atestado' });
+  await expect(absence.getByText('Só você vê este registro.')).toBeVisible();
+  const missed = absence.getByRole('radio', { name: /Falta.*depois que o plantão começa/ });
+  await expect(missed).toBeDisabled();
+  await expect(absence.getByRole('radio', { name: 'Atestado' })).toBeChecked();
+  await absence.getByLabel('Observação (opcional)').fill('consulta');
+  await absence.getByRole('button', { name: 'Marcar atestado' }).click();
+  await page.getByRole('button', { name: 'Alterar falta / atestado' }).click();
+  const editAbsence = page.getByRole('dialog', { name: 'Alterar falta ou atestado' });
+  await expect(editAbsence.getByRole('radio', { name: 'Atestado' })).toBeChecked();
+  await expect(editAbsence.getByLabel('Observação (opcional)')).toHaveValue('consulta');
+  await editAbsence.getByRole('button', { name: 'Cancelar' }).click();
+  await page.getByRole('button', { name: 'Mais', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Remover registro' }).click();
+  await expect(page.getByRole('button', { name: 'Trocar plantão' })).toBeVisible();
   await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Marcar extra' }).click();
   const extra = page.getByRole('dialog', { name: 'Marcar extra' });
